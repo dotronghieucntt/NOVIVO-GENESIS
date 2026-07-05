@@ -17,6 +17,42 @@ class ChatRequest(BaseModel):
     history: list[dict] = []   # [{"role": "user"|"assistant", "content": "..."}]
     script_id: int | None = None
     script_context: str = ""
+    universe_id: int | None = None   # Focus AI on a specific universe
+
+
+def _build_universe_context(db: Session, universe_id: int) -> str:
+    """Build context string from a specific universe's data."""
+    from models.universe import Universe
+    u = db.query(Universe).filter(Universe.id == universe_id).first()
+    if not u:
+        return ""
+    lines = [f"\n=== 🌌 VŨ TRỤ ĐANG ĐƯỢC CHỌN: {u.name} (ID: {u.id}) ==="]
+    lines.append("⚠️ Khi tạo nội dung, hãy ưu tiên và tham chiếu vũ trụ này.")
+    if u.description:
+        lines.append(f"Mô tả vũ trụ: {u.description}")
+    if u.genre:
+        lines.append(f"Thể loại/Niche: {u.genre}")
+    if u.platform:
+        lines.append(f"Nền tảng phát hành: {u.platform}")
+    if u.lore_summary:
+        lines.append(f"Tóm tắt lore: {u.lore_summary}")
+    if u.unspoken_laws:
+        laws = u.unspoken_laws if isinstance(u.unspoken_laws, list) else []
+        if laws:
+            lines.append("Mười Điều Răn (Luật bất thành văn):")
+            for law in laws[:10]:
+                if isinstance(law, dict):
+                    lines.append(f"  - {law.get('law', str(law))}")
+                else:
+                    lines.append(f"  - {law}")
+    if u.characters:
+        names = [c.name for c in u.characters[:15] if c.name]
+        if names:
+            lines.append(f"Nhân vật ({len(u.characters)}): {', '.join(names)}")
+    ep_count = len(u.episodes) if u.episodes else u.episode_count or 0
+    lines.append(f"Số tập đã sản xuất: {ep_count}")
+    lines.append("=== HẾT CONTEXT VŨ TRỤ ===\n")
+    return "\n".join(lines)
 
 
 def _build_db_context(db: Session, user_id: int) -> str:
@@ -71,6 +107,8 @@ async def chat_stream(
     """Streaming chat endpoint — returns text/event-stream."""
     full_response = []
     db_context = _build_db_context(db, current_user.id)
+    if req.universe_id:
+        db_context = _build_universe_context(db, req.universe_id) + db_context
 
     async def event_generator():
         async for chunk in chat_with_agent(
@@ -80,6 +118,7 @@ async def chat_stream(
             db_context=db_context,
             db=db,
             owner_id=current_user.id,
+            universe_id=req.universe_id or 0,
         ):
             full_response.append(chunk)
             yield f"data: {chunk}\n\n"

@@ -6,7 +6,8 @@ import {
   X, ChevronDown, Filter, Sparkles, BookOpen, Clock, Tag,
   MoreHorizontal, ArrowRight, Copy, RotateCcw,
 } from 'lucide-react'
-import { planningApi } from '@/lib/api'
+import { planningApi, universeApi } from '@/lib/api'
+import { asArray, asStringArray } from '@/lib/normalize'
 import { useSettings } from '@/components/Layout/RightPanel'
 import { cn, formatDate, formatTime, KANBAN_STATUSES, STATUS_COLORS } from '@/lib/utils'
 import toast from 'react-hot-toast'
@@ -96,14 +97,14 @@ function AiTopicCard({ topic, index, onSelect, onSaveAsIdea, selected }) {
       transition={{ delay: index * 0.07 }}
       onClick={() => !selected && onSelect(topic)}
       className={cn(
-        'glass-card p-4 group transition-all duration-200 select-none cursor-pointer',
+        'glass-card p-5 group transition-all duration-200 select-none cursor-pointer',
         selected ? 'border-brand-500/60 shadow-lg shadow-brand-600/10' : 'hover:border-brand-500/30'
       )}
     >
-      <div className="flex items-start justify-between gap-2 mb-2">
+      <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2 flex-1">
           <div
-            className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
             style={{ background: `hsl(${260 + index * 30}, 70%, 55%)` }}
           >
             {index + 1}
@@ -122,34 +123,34 @@ function AiTopicCard({ topic, index, onSelect, onSaveAsIdea, selected }) {
       </div>
 
       {topic.angle && (
-        <p className="text-xs text-secondary mb-2">
+        <p className="text-xs text-secondary mb-3">
           <span className="text-brand-400 font-medium">Góc: </span>{topic.angle}
         </p>
       )}
       {topic.hook && (
-        <div className="rounded-lg px-3 py-1.5 mb-2 text-xs italic" style={{ background: 'rgba(139,92,246,0.08)', borderLeft: '2px solid #8b5cf6' }}>
+        <div className="rounded-lg px-3 py-2 mb-3 text-xs italic" style={{ background: 'rgba(139,92,246,0.08)', borderLeft: '2px solid #8b5cf6' }}>
           {topic.hook}
         </div>
       )}
       {topic.knowledge_source && topic.knowledge_source !== 'Giáo dục ISO chung' && (
-        <p className="text-[10px] text-secondary flex items-center gap-1 mb-2 opacity-70">
+        <p className="text-[11px] text-secondary flex items-center gap-1 mb-3 opacity-70">
           <BookOpen size={9} className="text-brand-400" />
           {topic.knowledge_source}
         </p>
       )}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap">
         {topic.estimated_duration && (
-          <span className="flex items-center gap-1 text-[10px] text-secondary">
-            <Clock size={9} />{topic.estimated_duration}s
+          <span className="flex items-center gap-1 text-[11px] text-secondary">
+            <Clock size={11} />{topic.estimated_duration}s
           </span>
         )}
-        {topic.tags?.slice(0, 3).map(t => (
-          <span key={t} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(139,92,246,0.12)', color: '#c4b5fd' }}>{t}</span>
+        {asStringArray(topic.tags).slice(0, 3).map(t => (
+          <span key={t} className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'rgba(139,92,246,0.12)', color: '#c4b5fd' }}>{t}</span>
         ))}
       </div>
 
       {selected && (
-        <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs text-brand-300" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-xs text-brand-300" style={{ borderColor: 'var(--border)' }}>
           <Loader2 size={11} className="animate-spin" /> Đang tạo kịch bản...
         </div>
       )}
@@ -257,10 +258,10 @@ function ScriptPanel({ script, onClose }) {
         </div>
       )}
 
-      {script.segments?.length > 0 && (
+      {asArray(script.segments).length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-secondary uppercase tracking-wide">{script.segments.length} phân đoạn</p>
-          {script.segments.map((seg, i) => (
+          <p className="text-xs font-semibold text-secondary uppercase tracking-wide">{asArray(script.segments).length} phân đoạn</p>
+          {asArray(script.segments).map((seg, i) => (
             <div key={i} className="rounded-xl p-3.5 space-y-2" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd' }}>Đoạn {seg.segment_number}</span>
@@ -275,17 +276,17 @@ function ScriptPanel({ script, onClose }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {script.background_music && (
           <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)' }}>
             <p className="text-xs text-secondary mb-1 flex items-center gap-1.5"><Music size={11} /> Nhạc nền</p>
             <p className="text-sm text-primary">{script.background_music}</p>
           </div>
         )}
-        {script.hashtags?.length > 0 && (
+        {asStringArray(script.hashtags).length > 0 && (
           <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)' }}>
             <p className="text-xs text-secondary mb-1 flex items-center gap-1.5"><Hash size={11} /> Hashtags</p>
-            <div className="flex flex-wrap gap-1">{script.hashtags.map(h => <span key={h} className="text-xs text-brand-300">{h}</span>)}</div>
+            <div className="flex flex-wrap gap-1">{asStringArray(script.hashtags).map(h => <span key={h} className="text-xs text-brand-300">{h}</span>)}</div>
           </div>
         )}
       </div>
@@ -376,17 +377,31 @@ export default function PlanningPanel() {
   const [script, setScript] = useState(null)
   const [loadingScript, setLoadingScript] = useState(false)
   const [scriptingFor, setScriptingFor] = useState(null)
+  const [selectedUniverseId, setSelectedUniverseId] = useState(null)
+  const [universes, setUniverses] = useState([])
+
+  useEffect(() => {
+    universeApi.listUniverses()
+      .then(r => {
+        const list = Array.isArray(r.data) ? r.data : (r.data?.items || [])
+        setUniverses(list)
+        if (list.length > 0) setSelectedUniverseId(list[0].id)
+      })
+      .catch(() => {})
+  }, [])
 
   // UI state
   const [showAddForm, setShowAddForm] = useState(false)
   const [filterStatus, setFilterStatus] = useState('all')
   const [showAiSection, setShowAiSection] = useState(true)
 
-  // Load saved ideas
-  const loadIdeas = useCallback(async () => {
+  // Load saved ideas — filtered by current universe if one is selected
+  const loadIdeas = useCallback(async (uId) => {
     setLoadingIdeas(true)
     try {
-      const res = await planningApi.listIdeas({ limit: 100 })
+      const params = { limit: 100 }
+      if (uId) params.universe_id = uId
+      const res = await planningApi.listIdeas(params)
       setIdeas(res.data.items || [])
     } catch {
       // silent
@@ -395,7 +410,7 @@ export default function PlanningPanel() {
     }
   }, [])
 
-  useEffect(() => { loadIdeas() }, [loadIdeas])
+  useEffect(() => { loadIdeas(selectedUniverseId) }, [loadIdeas, selectedUniverseId])
 
   // Generate AI topics
   const handleGenerate = async () => {
@@ -408,6 +423,7 @@ export default function PlanningPanel() {
         channel,
         num_topics: numTopics,
         extra_context: `${voiceTone} | ${aiStyle}`,
+        universe_id: selectedUniverseId ? parseInt(selectedUniverseId) : undefined,
       })
       const topics = res.data.topics || []
       setAiTopics(topics)
@@ -420,6 +436,7 @@ export default function PlanningPanel() {
             topic: t.title,
             angle: t.angle || '',
             channel,
+            universe_id: selectedUniverseId ? parseInt(selectedUniverseId) : undefined,
           })
           saved.push(r.data)
         } catch {
@@ -445,6 +462,7 @@ export default function PlanningPanel() {
         topic: topic.title,
         angle: topic.angle || '',
         channel,
+        universe_id: selectedUniverseId ? parseInt(selectedUniverseId) : undefined,
       })
       setIdeas(prev => [res.data, ...prev])
       toast.success('Đã lưu ý tưởng!')
@@ -495,6 +513,7 @@ export default function PlanningPanel() {
         channel,
         style_notes: `${voiceTone} | Dạng sản xuất: ${aiStyle}`,
         save: true,
+        universe_id: selectedUniverseId || undefined,
       })
       setScript(res.data.script)
       toast.success('Kịch bản đã được lưu vào Kanban!')
@@ -529,9 +548,22 @@ export default function PlanningPanel() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {/* Universe selector — canvas gap sẽ được inject vào kịch bản */}
+            {universes.length > 0 && (
+              <select
+                value={selectedUniverseId || ''}
+                onChange={e => setSelectedUniverseId(Number(e.target.value))}
+                className="px-3 py-2 rounded-xl text-xs bg-white/[0.06] border border-white/10 text-white/80 focus:outline-none focus:border-violet-500 cursor-pointer"
+                title="Chọn Vũ trụ — canvas gap sẽ được inject vào kịch bản"
+              >
+                {universes.map(u => (
+                  <option key={u.id} value={u.id} style={{ background: '#1c1c28' }}>{u.name}</option>
+                ))}
+              </select>
+            )}
             <button
               onClick={() => setShowAddForm(v => !v)}
-              className="btn-ghost flex items-center gap-1.5 text-sm"
+              className="btn-ghost flex items-center gap-1.5 text-sm py-2.5"
               title="Thêm ý tưởng thủ công"
             >
               <Plus size={14} />

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Menu, ipcMain } = require('electron')
+const { app, BrowserWindow, shell, Menu, ipcMain, session } = require('electron')
 const path = require('path')
 const { spawn } = require('child_process')
 const http = require('http')
@@ -316,8 +316,8 @@ async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
-    minWidth: 1080,
-    minHeight: 680,
+    minWidth: 360,
+    minHeight: 600,
     frame: true,
     title: 'NOVIVO',
     backgroundColor: '#0f0f13',
@@ -369,6 +369,29 @@ async function createWindow() {
 app.whenReady().then(() => {
   initLogger()
   Menu.setApplicationMenu(null)
+
+  // Enforce Content-Security-Policy for production (packaged) builds.
+  // Dev loads http://localhost:5173 which needs unsafe-eval for Vite HMR,
+  // so we only inject CSP when the app is actually packaged.
+  if (!isDev) {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [
+            "default-src 'self'; " +
+            "connect-src 'self' http://127.0.0.1:8001 https://api.novivo.net; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "font-src 'self' data:; " +
+            "media-src 'self' blob:;"
+          ],
+        },
+      })
+    })
+  }
+
   createWindow()
 })
 

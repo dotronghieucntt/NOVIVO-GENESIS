@@ -17,6 +17,7 @@ class PlanRequest(BaseModel):
     channel: str = "TikTok chung"
     num_topics: int = 3
     extra_context: str = ""
+    universe_id: Optional[int] = None
 
 
 class TopicOut(BaseModel):
@@ -34,6 +35,7 @@ class ScriptRequest(BaseModel):
     channel: str = ""
     style_notes: str = ""
     save: bool = True
+    universe_id: Optional[int] = None
 
 
 class IdeaCreateRequest(BaseModel):
@@ -41,6 +43,7 @@ class IdeaCreateRequest(BaseModel):
     angle: str = ""
     channel: str = "TikTok chung"
     status: str = "Ý tưởng"
+    universe_id: Optional[int] = None
 
 
 class IdeaUpdateRequest(BaseModel):
@@ -58,10 +61,13 @@ async def plan_topics(
 ):
     """Generate 2-3 anti-duplicate topic ideas for today."""
     since = datetime.now(timezone.utc) - timedelta(days=30)
-    past = db.query(ContentHistory.topic).filter(
-        ContentHistory.created_at >= since
-    ).all()
-    past_topics = [row[0] for row in past]
+    past_query = db.query(ContentHistory.topic).filter(
+        ContentHistory.created_at >= since,
+        ContentHistory.owner_id == current_user.id,
+    )
+    if req.universe_id is not None:
+        past_query = past_query.filter(ContentHistory.universe_id == req.universe_id)
+    past_topics = [row[0] for row in past_query.all()]
 
     try:
         topics = await generate_daily_topics(
@@ -69,6 +75,8 @@ async def plan_topics(
             channel=req.channel,
             num_topics=req.num_topics,
             extra_context=req.extra_context,
+            universe_id=req.universe_id,
+            db=db,
         )
     except Exception as e:
         err = str(e)
@@ -94,6 +102,8 @@ async def create_script(
             duration_seconds=req.duration_seconds,
             channel=req.channel,
             style_notes=req.style_notes,
+            db=db,
+            universe_id=req.universe_id,
         )
     except Exception as e:
         err = str(e)
@@ -109,6 +119,7 @@ async def create_script(
             topic=req.topic,
             angle=req.angle,
             channel=req.channel,
+            universe_id=req.universe_id,
             owner_id=current_user.id,
         )
         db.add(history)
@@ -122,6 +133,7 @@ async def create_script(
             duration_seconds=req.duration_seconds,
             channel=req.channel,
             tags=script_data.get("hashtags", []),
+            universe_id=req.universe_id,
             owner_id=current_user.id,
         )
         db.add(script)
@@ -136,27 +148,20 @@ async def create_script(
 def get_history(
     limit: int = Query(20, le=100),
     offset: int = 0,
+    universe_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     query = db.query(ContentHistory).filter(
         ContentHistory.owner_id == current_user.id
     ).order_by(ContentHistory.created_at.desc())
+    if universe_id is not None:
+        query = query.filter(ContentHistory.universe_id == universe_id)
     total = query.count()
     items = query.offset(offset).limit(limit).all()
     return {
         "total": total,
-        "items": [
-            {
-                "id": h.id,
-                "topic": h.topic,
-                "angle": h.angle,
-                "channel": h.channel,
-                "status": h.status,
-                "created_at": h.created_at.isoformat(),
-            }
-            for h in items
-        ],
+        "items": [_idea_out(h) for h in items],
     }
 
 
@@ -167,6 +172,7 @@ def _idea_out(h: ContentHistory) -> dict:
         "angle": h.angle or "",
         "channel": h.channel or "",
         "status": h.status.value if hasattr(h.status, "value") else str(h.status),
+        "universe_id": h.universe_id,
         "created_at": h.created_at.isoformat() if h.created_at else "",
     }
 
@@ -176,15 +182,18 @@ def list_ideas(
     limit: int = Query(50, le=200),
     offset: int = 0,
     status: str = None,
+    universe_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List all ideas/topics with optional status filter."""
+    """List all ideas/topics with optional status and universe filter."""
     query = db.query(ContentHistory).filter(
         ContentHistory.owner_id == current_user.id
     ).order_by(ContentHistory.created_at.desc())
     if status:
         query = query.filter(ContentHistory.status == status)
+    if universe_id is not None:
+        query = query.filter(ContentHistory.universe_id == universe_id)
     total = query.count()
     items = query.offset(offset).limit(limit).all()
     return {"total": total, "items": [_idea_out(h) for h in items]}
@@ -201,6 +210,7 @@ def create_idea(
         topic=req.topic,
         angle=req.angle,
         channel=req.channel,
+        universe_id=req.universe_id if hasattr(req, 'universe_id') else None,
         owner_id=current_user.id,
     )
     db.add(h)

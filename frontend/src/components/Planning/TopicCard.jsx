@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Clock, Tag, ChevronRight, Sparkles, BookOpen } from 'lucide-react'
 import { cn, formatDuration } from '@/lib/utils'
+import { asStringArray } from '@/lib/normalize'
 
 export default function TopicCard({ topic, index, onSelect, selected }) {
   return (
@@ -69,7 +70,7 @@ export default function TopicCard({ topic, index, onSelect, selected }) {
             {formatDuration(topic.estimated_duration)}
           </span>
         )}
-        {topic.tags?.slice(0, 3).map((tag) => (
+        {asStringArray(topic.tags).slice(0, 3).map((tag) => (
           <span
             key={tag}
             className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full"

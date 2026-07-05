@@ -27,6 +27,9 @@ class UserOut(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
+    # Local shadow fields (NOVIVO SSO vẫn là nguồn role/full_name; local bổ sung tier + permissions)
+    company_tier: int = 4
+    permissions: dict = {}
 
     class Config:
         from_attributes = True
@@ -76,5 +79,18 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(current_user: User = Depends(get_current_user)):
-    return UserOut.from_orm(current_user)
+def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Gộp company_tier + permissions merge từ local shadow user
+    from services.control_center_service import get_employee_permissions
+    perms = get_employee_permissions(db, current_user.id)
+    return UserOut(
+        id=current_user.id,
+        username=current_user.username,
+        email=current_user.email,
+        full_name=current_user.full_name,
+        role=current_user.role,
+        is_active=current_user.is_active,
+        created_at=current_user.created_at,
+        company_tier=current_user.company_tier or 4,
+        permissions=perms.get("permissions", {"menus": {}, "features": {}}),
+    )

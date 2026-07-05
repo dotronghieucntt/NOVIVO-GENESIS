@@ -14,7 +14,27 @@ class Settings(BaseSettings):
 
     # Gemini AI
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash"
+
+    # Anthropic (Claude) — dùng cho 3-tầng AI Review theo spec
+    ANTHROPIC_API_KEY: str = ""  # load từ .env (ANTHROPIC_API_KEY) — KHÔNG hardcode key thật
+    ANTHROPIC_PROVIDER: str = "proxy"   # direct | proxy
+    ANTHROPIC_BASE_URL: str = "https://opusmax.shop"  # OpusMax proxy
+
+    # Telegram Bot — Thông báo cho Founder (3-tầng AI Review)
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_CHAT_ID: str = ""   # Founder's personal chat ID or group ID
+
+    # AI Code Review — 3-Tầng Tự Đánh Giá (Worker / Aggregator / Judge)
+    REVIEW_WORKER_MODEL:     str = "claude-haiku-4-5"    # Tầng 1 — nhanh/rẻ (Haiku 4.5)
+    REVIEW_AGGREGATOR_MODEL: str = "claude-sonnet-4-6"   # Tầng 2 — tổng hợp (Sonnet 4.6)
+    REVIEW_JUDGE_MODEL:      str = "claude-opus-4-8"     # Tầng 3 — kết luận (Opus 4.8 mới nhất)
+    REVIEW_CYCLE_HOURS:      int = 6                        # mỗi bao nhiêu giờ chạy 1 chu trình (UI default = 6)
+    REVIEW_ENABLED:          bool = True                    # fallback — UI/DB là nguồn thật
+
+    # Phong Ban AI — Multi-Agent Content Department
+    DEPT_ENABLED:             bool = True                   # tắt/bật toàn bộ phòng ban AI
+    DEPT_TREND_CHECK_HOURS:   int  = 6                      # Trend Spotter chạy mỗi X giờ ngầm
 
     # Web Search (Tavily)
     TAVILY_API_KEY: str = ""

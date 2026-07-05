@@ -5,8 +5,11 @@ import { Sparkles, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import logoIcon from '/logo-icon.png'
+import { Tooltip } from '@/components/Tooltip'
 
 const REMEMBER_KEY = 'novivo_remembered'
+
+// ─── Tooltip ──────────────────────────────────────────────────────────────────
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -64,22 +67,19 @@ export default function LoginPage() {
         transition={{ duration: 0.4 }}
         className="relative z-10 w-full max-w-md mx-4"
       >
-        {/* Card */}
-        <div className="glass-card p-8">
-          {/* Logo */}
-          <div className="flex flex-col items-center mb-8">
-            <img src={logoIcon} alt="NOVIVO" className="w-20 h-20 object-contain mb-4" />
-            <p className="text-sm text-secondary">Đăng nhập để bắt đầu sáng tạo</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+          <div className="flex flex-col items-center mb-7">
+            <img src={logoIcon} alt="NOVIVO" className="w-16 h-16 object-contain mb-3" />
+            <p className="text-sm text-gray-400">Đăng nhập để bắt đầu sáng tạo</p>
           </div>
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-secondary uppercase tracking-wide block mb-1.5">
+              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide block mb-1.5">
                 Tên đăng nhập
               </label>
               <input
-                className="input-base"
+                className="w-full px-3 py-2.5 bg-gray-950 border min-h-[44px] border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="admin"
@@ -89,54 +89,60 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-secondary uppercase tracking-wide block mb-1.5">
+              <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide block mb-1.5">
                 Mật khẩu
               </label>
               <div className="relative">
                 <input
-                  className="input-base pr-10"
+                  className="w-full px-3 py-2.5 bg-gray-950 border min-h-[44px] border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors pr-10"
                   type={showPw ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPw((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-primary"
-                >
-                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                <Tooltip text={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} position="left" maxWidth={130}>
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                  >
+                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </Tooltip>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none w-fit">
               <input
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
                 className="w-4 h-4 rounded accent-purple-500 cursor-pointer"
               />
-              <span className="text-sm text-secondary">Ghi nhớ tài khoản</span>
+              <span className="text-sm text-gray-400">Ghi nhớ tài khoản</span>
             </label>
 
-            <button
-              type="submit"
-              disabled={loading || !username || !password}
-              className="btn-primary w-full flex items-center justify-center gap-2 py-3 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
-            >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-              {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
-            </button>
+            <Tooltip text="Đăng nhập vào hệ thống NOVIVO GENESIS." position="top" maxWidth={220} className="w-full">
+              <button
+                type="submit"
+                disabled={loading || !username || !password}
+                className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+              >
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+              </button>
+            </Tooltip>
           </form>
 
+          <p className="text-center text-xs text-gray-500 mt-6">
+            NOVIVO GENESIS · Internal Platform
+          </p>
         </div>
-
-        <p className="text-center text-xs text-secondary mt-4">
-          NOVIVO v1.0 · Powered by Gemini
-        </p>
       </motion.div>
     </div>
   )
 }
+
+
+

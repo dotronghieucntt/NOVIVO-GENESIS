@@ -3,6 +3,14 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   darkMode: 'class',
   theme: {
+    screens: {
+      xs: '320px',   // Mobile: extra small
+      sm: '480px',   // Mobile: small
+      md: '768px',   // Tablet/Mobile-Large cutoff
+      lg: '1024px',  // Desktop: large
+      xl: '1280px',  // Desktop: extra large
+      '2xl': '1536px', // Desktop: 2x large
+    },
     extend: {
       colors: {
         brand: {
@@ -21,6 +29,19 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+      },
+      fontSize: {
+        'xs': ['12px', '16px'],
+        'sm': ['14px', '20px'],
+        'base': ['16px', '24px'],
+        'lg': ['18px', '28px'],
+        'xl': ['20px', '28px'],
+      },
+      spacing: {
+        'safe-top': 'env(safe-area-inset-top)',
+        'safe-right': 'env(safe-area-inset-right)',
+        'safe-bottom': 'env(safe-area-inset-bottom)',
+        'safe-left': 'env(safe-area-inset-left)',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

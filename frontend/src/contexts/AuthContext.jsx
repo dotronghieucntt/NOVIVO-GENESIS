@@ -12,27 +12,53 @@ function extractToken(data) {
   return data?.token || data?.access_token || data?.data?.token || data?.data?.access_token
 }
 
+// Gộp company_tier + permissions từ local shadow user (NOVIVO vẫn là nguồn role/full_name/email)
+// Nếu backend offline → giữ nguyên NOVIVO user (fallback permissive)
+async function enrichUser(novivoUser) {
+  if (!novivoUser) return novivoUser
+  try {
+    const res = await authApi.localMe()
+    const local = res.data || {}
+    return {
+      ...novivoUser,
+      company_tier: local.company_tier ?? novivoUser.company_tier ?? 4,
+      permissions: local.permissions ?? novivoUser.permissions,
+    }
+  } catch {
+    return { ...novivoUser, company_tier: novivoUser.company_tier ?? 4 }
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
-    if (token) {
-      authApi.me()
-        .then((res) => setUser(extractUser(res.data)))
-        .catch((err) => {
-          localStorage.removeItem('token')
-          // Only redirect if it's actually a 401 (expired), not a network error
-          if (err.response?.status === 401) {
-            goToLogin()
-          } else {
-            setLoading(false)
-          }
-        })
-        .finally(() => setLoading(false))
-    } else {
+    if (!token) {
       setLoading(false)
+      return
+    }
+
+    // AbortController prevents duplicate requests in React StrictMode
+    // (StrictMode mounts → unmounts → remounts in dev; abort cancels the first call)
+    const controller = new AbortController()
+    let active = true
+
+    authApi.me({ signal: controller.signal })
+      .then(async (res) => { if (active) setUser(await enrichUser(extractUser(res.data))) })
+      .catch((err) => {
+        if (!active || err.code === 'ERR_CANCELED') return
+        localStorage.removeItem('token')
+        // Only redirect if it's actually a 401 (expired), not a network error
+        if (err.response?.status === 401) goToLogin()
+        else setLoading(false)
+      })
+      .finally(() => { if (active) setLoading(false) })
+
+    return () => {
+      active = false
+      controller.abort()
     }
   }, [])
 
@@ -42,7 +68,7 @@ export function AuthProvider({ children }) {
     if (!token) throw new Error('Không nhận được token từ server')
     localStorage.setItem('token', token)
     const me = await authApi.me()
-    const userData = extractUser(me.data)
+    const userData = await enrichUser(extractUser(me.data))
     setUser(userData)
     return userData
   }

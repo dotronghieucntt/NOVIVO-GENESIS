@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Menu } = require('electron')
+const { app, BrowserWindow, shell, Menu, session } = require('electron')
 const path = require('path')
 const { spawn } = require('child_process')
 
@@ -50,7 +50,7 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show()
-    if (isDev) mainWindow.webContents.openDevTools()
+    if (process.env.NODE_ENV === 'development') mainWindow.webContents.openDevTools()
   })
 
   // Open external links in browser
@@ -63,6 +63,29 @@ function createWindow() {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   startBackend()
+
+  // Enforce Content-Security-Policy for production (packaged) builds.
+  // Dev loads http://localhost:5173 which needs unsafe-eval for Vite HMR,
+  // so CSP is only injected when the app is packaged.
+  if (!isDev) {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [
+            "default-src 'self'; " +
+            "connect-src 'self' http://127.0.0.1:8001 https://api.novivo.net; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "font-src 'self' data:; " +
+            "media-src 'self' blob:;"
+          ],
+        },
+      })
+    })
+  }
+
   // Wait a moment for backend to start
   setTimeout(createWindow, isDev ? 0 : 2000)
 })

@@ -1,12 +1,14 @@
 import httpx
 import time
 import logging
+from jwt import decode, DecodeError
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
 from models.user import User, UserRole
+from config import settings
 
 logger = logging.getLogger("deps")
 
@@ -20,6 +22,18 @@ _ADMIN_ROLES = {"admin", "superadmin", "manager"}
 # ── Simple in-memory token cache (TTL = 5 min) ───────────────────────────────
 _token_cache: dict[str, tuple[dict, float]] = {}
 _CACHE_TTL = 300  # seconds
+
+
+def _try_decode_local_jwt(token: str) -> dict:
+    """
+    Try to decode token as local JWT (for development/testing).
+    Returns {'sub': user_id, ...} if successful, else None.
+    """
+    try:
+        payload = decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        return payload
+    except (DecodeError, Exception):
+        return None
 
 
 def _get_novivo_user(token: str) -> dict:
@@ -96,6 +110,21 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
     import traceback as _tb
+    
+    # 1. Try local JWT token first (for development/local auth)
+    local_payload = _try_decode_local_jwt(token)
+    if local_payload:
+        try:
+            user_id = local_payload.get("sub")
+            if user_id:
+                user = db.query(User).filter(User.id == int(user_id)).first()
+                if user and user.is_active:
+                    logger.debug(f"[AUTH] Validated local JWT for user {user.username}")
+                    return user
+        except Exception as e:
+            logger.warning(f"[AUTH] Local JWT validation failed: {e}")
+    
+    # 2. Fall back to NOVIVO API validation (for production)
     try:
         info = _get_novivo_user(token)
     except HTTPException:
@@ -194,3 +223,30 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="Admin access required",
         )
     return current_user
+
+
+def require_tier(max_tier: int):
+    """
+    Factory that returns a FastAPI dependency enforcing company_tier.
+
+    Tier 1 = Founder       — chỉnh được tất cả
+    Tier 2 = Nhân sự chủ chốt — chỉnh trong phạm vi được giao
+    Tier 3 = Nhân viên cấp cao — limited
+    Tier 4 = Nhân viên cấp thấp — read-only + reports
+
+    Usage:  _=Depends(require_tier(1))   # Founder only
+            _=Depends(require_tier(2))   # Tier 1 or 2
+    """
+    def _check(current_user: User = Depends(get_current_user)) -> User:
+        # Admins always pass
+        if current_user.role == UserRole.admin:
+            return current_user
+        # Tier check: lower number = higher privilege
+        if current_user.company_tier > max_tier:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Cần quyền hạn tối thiểu Cấp {max_tier}. "
+                       f"Tài khoản của bạn: Cấp {current_user.company_tier}.",
+            )
+        return current_user
+    return _check

@@ -1,10 +1,35 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import http from 'http'
+
+// Intercepts GET /novivo-health and probes the backend from Node.js.
+// The browser calls localhost:5173/novivo-health (always succeeds) and
+// never makes a direct TCP connection to port 8001, eliminating
+// ERR_CONNECTION_REFUSED from the browser console.
+function backendHealthPlugin() {
+  return {
+    name: 'backend-health-probe',
+    configureServer(server) {
+      server.middlewares.use('/novivo-health', (req, res) => {
+        let sent = false
+        const send = (online) => {
+          if (sent) return
+          sent = true
+          res.writeHead(200, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify({ online }))
+        }
+        const probe = http.get('http://127.0.0.1:8001/health', { timeout: 2000 }, () => send(true))
+        probe.on('error', () => send(false))
+        probe.on('timeout', () => { probe.destroy(); send(false) })
+      })
+    },
+  }
+}
 
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), backendHealthPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -16,6 +41,11 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:8001',
         changeOrigin: true,
+      },
+      '/novivo-api': {
+        target: 'https://api.novivo.net',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/novivo-api/, '/api'),
       },
     },
   },

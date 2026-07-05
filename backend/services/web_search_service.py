@@ -9,13 +9,31 @@ from config import settings
 TAVILY_ENDPOINT = "https://api.tavily.com/search"
 
 
+def _get_effective_key() -> str:
+    """Đọc Tavily API key từ DB trước, fallback .env."""
+    try:
+        from database import SessionLocal
+        from models.setting import SystemSetting
+        db = SessionLocal()
+        try:
+            row = db.query(SystemSetting).filter(SystemSetting.key == "tavily_api_key").first()
+            if row and row.value:
+                return row.value
+        finally:
+            db.close()
+    except Exception:
+        pass
+    return settings.TAVILY_API_KEY
+
+
 async def search_trending(query: str, max_results: int = 5) -> list[dict]:
     """Search for trending topics/videos related to a query."""
-    if not settings.TAVILY_API_KEY:
+    api_key = _get_effective_key()
+    if not api_key:
         return []
 
     payload = {
-        "api_key": settings.TAVILY_API_KEY,
+        "api_key": api_key,
         "query": query,
         "search_depth": "advanced",
         "max_results": max_results,

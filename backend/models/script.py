@@ -17,6 +17,7 @@ class Script(Base):
     status = Column(String(64), default="Ý tưởng")
     channel = Column(String(128), nullable=True)
     tags = Column(JSON, nullable=True)
+    universe_id = Column(Integer, ForeignKey("universes.id", ondelete="SET NULL"), nullable=True, index=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, onupdate=lambda: datetime.now(timezone.utc))

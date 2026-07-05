@@ -9,11 +9,14 @@ passlib[bcrypt]
 python-multipart
 httpx
 google-genai
+anthropic
 langchain
 langchain-google-genai
 langchain-community
 chromadb
+onnxruntime==1.18.1
 tavily-python
 sentence-transformers
 aiosqlite
 python-dotenv
+email-validator

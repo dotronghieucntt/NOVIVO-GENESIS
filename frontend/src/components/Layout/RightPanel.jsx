@@ -25,7 +25,7 @@ export default function RightPanel({ onClose }) {
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: 300, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-      className="w-72 flex-shrink-0 flex flex-col h-full border-l"
+      className="fixed inset-y-0 right-0 z-50 w-[85vw] max-w-xs md:relative md:inset-auto md:z-0 md:w-72 flex-shrink-0 flex flex-col h-full border-l border-t md:border-t-0"
       style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border)' }}
     >
       <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>

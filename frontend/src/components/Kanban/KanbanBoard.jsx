@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Loader2, RefreshCw } from 'lucide-react'
 import KanbanCard from './KanbanCard'
 import { contentApi } from '@/lib/api'
+import { asArray, asObject } from '@/lib/normalize'
 import { KANBAN_STATUSES } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -28,8 +29,8 @@ export default function KanbanBoard() {
   const fetchKanban = async () => {
     setLoading(true)
     try {
-      const res = await contentApi.getKanban()
-      setColumns(res.data)
+      const data = asObject((await contentApi.getKanban()).data)
+      setColumns(Object.fromEntries(KANBAN_STATUSES.map(status => [status, asArray(data[status])])))
     } catch {
       toast.error('Không thể tải Kanban board')
     } finally {
@@ -47,10 +48,10 @@ export default function KanbanBoard() {
 
     // Optimistic update
     setColumns((prev) => {
-      const next = { ...prev }
+      const next = Object.fromEntries(KANBAN_STATUSES.map(status => [status, asArray(prev?.[status])]))
       let movedCard = null
       for (const s of KANBAN_STATUSES) {
-        const idx = next[s]?.findIndex((c) => c.id === id)
+        const idx = next[s].findIndex((c) => c.id === id)
         if (idx > -1) {
           movedCard = next[s][idx]
           next[s] = next[s].filter((_, i) => i !== idx)
@@ -58,10 +59,11 @@ export default function KanbanBoard() {
         }
       }
       if (movedCard) {
+        const target = asArray(next[newStatus])
         next[newStatus] = [
-          ...next[newStatus].slice(0, destination.index),
+          ...target.slice(0, destination.index),
           { ...movedCard },
-          ...next[newStatus].slice(destination.index),
+          ...target.slice(destination.index),
         ]
       }
       return next
@@ -86,21 +88,21 @@ export default function KanbanBoard() {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border)' }}>
         <h2 className="font-bold text-base text-primary">📋 Kanban Board</h2>
-        <button onClick={fetchKanban} className="btn-ghost text-xs flex items-center gap-1.5">
+        <button onClick={fetchKanban} className="btn-ghost text-xs flex items-center gap-1.5" title="Tải lại danh sách kịch bản mới nhất từ server">
           <RefreshCw size={12} />
           Làm mới
         </button>
       </div>
 
-      <div className="flex-1 overflow-x-auto p-6">
+      <div className="flex-1 overflow-auto p-3 sm:p-4 md:p-6">
         <DragDropContext onDragEnd={handleDragEnd}>
-          <div className="flex gap-4 h-full">
+          <div className="flex flex-col md:flex-row gap-3 md:gap-4 md:h-full">
             {KANBAN_STATUSES.map((status) => (
               <div key={status} className="kanban-col flex-shrink-0">
                 {/* Column header */}
-                <div className={`rounded-xl px-3 py-2.5 border mb-3 ${STATUS_HEADER_COLORS[status]}`}>
+                <div className={`rounded-xl px-3 py-2.5 border mb-2 ${STATUS_HEADER_COLORS[status]}`}>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-primary">
                       {STATUS_ICONS[status]} {status}
@@ -109,7 +111,7 @@ export default function KanbanBoard() {
                       className="text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center"
                       style={{ background: 'rgba(255,255,255,0.1)', color: 'var(--text-secondary)' }}
                     >
-                      {columns?.[status]?.length || 0}
+                      {asArray(columns?.[status]).length}
                     </span>
                   </div>
                 </div>
@@ -120,7 +122,7 @@ export default function KanbanBoard() {
                     <div
                       ref={provided.innerRef}
                       {...provided.droppableProps}
-                      className="flex flex-col gap-2 min-h-[120px] rounded-xl p-2 transition-colors"
+                      className="flex flex-col gap-2 min-h-[120px] rounded-xl p-1.5 transition-colors"
                       style={{
                         background: snapshot.isDraggingOver
                           ? 'rgba(139,92,246,0.06)'
@@ -130,7 +132,7 @@ export default function KanbanBoard() {
                           : '1px dashed transparent',
                       }}
                     >
-                      {(columns?.[status] || []).map((card, index) => (
+                      {asArray(columns?.[status]).map((card, index) => (
                         <Draggable key={card.id} draggableId={String(card.id)} index={index}>
                           {(provided, snapshot) => (
                             <div

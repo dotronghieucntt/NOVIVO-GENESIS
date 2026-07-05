@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import './styles/responsive.css';
 
 @tailwind base;
 @tailwind components;
@@ -15,6 +16,7 @@
     --brand: #8b5cf6;
     --brand-light: #a78bfa;
     --brand-glow: rgba(139,92,246,0.25);
+    color-scheme: dark;
   }
 
   .light {
@@ -59,6 +61,57 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-radius: 16px;
+  }
+
+  /* Standard card — dark themed */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  /* Input field — dark themed */
+  .input-field {
+    @apply w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200;
+    background-color: var(--bg-secondary);
+    background-image: none;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  .input-field::placeholder { color: var(--text-secondary); opacity: 1; }
+  .input-field:focus {
+    border-color: rgba(139,92,246,0.5);
+    box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+    outline: none;
+  }
+  .input-field:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  /* Autofill dark override */
+  .input-field:-webkit-autofill,
+  .input-field:-webkit-autofill:hover,
+  .input-field:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px var(--bg-secondary) inset;
+    -webkit-text-fill-color: var(--text-primary);
+    caret-color: var(--text-primary);
+  }
+  /* Native select fix for dark mode */
+  select.input-field,
+  select.input-base {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: var(--bg-secondary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239999b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+  }
+  select.input-field option,
+  select.input-base option {
+    background: var(--bg-card);
+    color: var(--text-primary);
   }
 
   /* Gradient text */
@@ -125,15 +178,15 @@
   .typing-dot:nth-child(2) { animation-delay: 0.2s; }
   .typing-dot:nth-child(3) { animation-delay: 0.4s; }
 
-  /* Kanban column */
+  /* Kanban column — full-width stacked on mobile, fixed width on md+ */
   .kanban-col {
-    @apply flex flex-col gap-3 min-w-[260px] max-w-[280px];
+    @apply flex flex-col gap-3 w-full md:w-auto md:min-w-[260px] md:max-w-[280px];
   }
 
   /* Sidebar item */
   .sidebar-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm
-           transition-all duration-150 cursor-pointer select-none;
+    @apply flex items-center gap-2.5 px-2.5 py-[7px] rounded-xl text-[13px]
+           transition-all duration-150 cursor-pointer select-none w-full;
     color: var(--text-secondary);
   }
   .sidebar-item:hover {
@@ -143,11 +196,36 @@
   .sidebar-item.active {
     background: rgba(139,92,246,0.15);
     color: #c4b5fd;
+  }
+
+  /* Page layout helpers — use in every page for consistent spacing */
+  .page-root {
+    @apply flex flex-col h-full overflow-hidden;
+  }
+  .page-header {
+    @apply flex-shrink-0 flex items-center gap-3 px-5 py-3.5 border-b;
+    border-color: var(--border);
+  }
+  .page-body {
+    @apply flex-1 overflow-auto px-5 py-4;
+  }
+  .page-body-padded {
+    @apply flex-1 overflow-auto p-5;
   }}
 
 @layer utilities {
   .scrollbar-hide { scrollbar-width: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  /* Thin scrollbar for sidebars / panels */
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: rgba(139,92,246,0.3) transparent; }
+  .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(139,92,246,0.25);
+    border-radius: 2px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
   .bg-blur { backdrop-filter: blur(16px); }
   .text-primary { color: var(--text-primary); }
   .text-secondary { color: var(--text-secondary); }

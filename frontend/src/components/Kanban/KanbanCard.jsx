@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Trash2, Clock, Tag, X, FileText, Hash, Loader2, Mic, Eye, Wand2, Music, Copy, ClipboardList } from 'lucide-react'
 import { cn, formatDate, formatDuration, STATUS_COLORS } from '@/lib/utils'
 import { contentApi } from '@/lib/api'
+import { asArray, asObject, asString, asStringArray } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 
 function useCopy() {
@@ -27,23 +28,25 @@ function CopyBtn({ text, className = '' }) {
 
 function buildFullText(data) {
   const lines = []
-  lines.push(`=== ${data.title} ===`)
-  if (data.topic && data.topic !== data.title) lines.push(`Góc: ${data.topic}`)
-  if (data.channel) lines.push(`Kênh: ${data.channel}`)
+  lines.push(`=== ${asString(data.title)} ===`)
+  if (data.topic && data.topic !== data.title) lines.push(`Góc: ${asString(data.topic)}`)
+  if (data.channel) lines.push(`Kênh: ${asString(data.channel)}`)
   if (data.duration_seconds) lines.push(`Thời lượng: ${data.duration_seconds}s`)
-  if (data.tags?.length) lines.push(`Hashtag: ${data.tags.join(' ')}`)
+  const tags = asStringArray(data.tags)
+  if (tags.length) lines.push(`Hashtag: ${tags.join(' ')}`)
   lines.push('')
 
-  const sd = data.script_data || {}
+  const sd = asObject(data.script_data)
   if (sd.hook) {
     lines.push('⚡ HOOK MỞ ĐẦU')
     lines.push(sd.hook)
     lines.push('')
   }
 
-  if (sd.segments?.length) {
+  const segments = asArray(sd.segments)
+  if (segments.length) {
     lines.push('📋 PHÂN ĐOẠN NỘI DUNG')
-    sd.segments.forEach((seg, i) => {
+    segments.forEach((seg, i) => {
       lines.push(`\n[Đoạn ${seg.segment_number ?? i + 1}${seg.duration ? ` - ${seg.duration}s` : ''}${seg.transition ? ` - ${seg.transition}` : ''}]`)
       if (seg.voiceover) lines.push(`🎙 Lời thoại: ${seg.voiceover}`)
       if (seg.on_screen_text) lines.push(`📄 Text màn hình: ${seg.on_screen_text}`)
@@ -144,15 +147,15 @@ function ScriptDetailModal({ scriptId, onClose }) {
               </div>
 
               {/* Tags */}
-              {data.tags?.length > 0 && (
+              {asStringArray(data.tags).length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {data.tags.map(t => (
+                  {asStringArray(data.tags).map(t => (
                     <span key={t} className="text-xs px-2 py-0.5 rounded-md flex items-center gap-1"
                       style={{ background: 'rgba(139,92,246,0.12)', color: '#c4b5fd' }}>
                       <Hash size={9} />{t.replace(/^#/, '')}
                     </span>
                   ))}
-                  <CopyBtn text={data.tags.join(' ')} />
+                  <CopyBtn text={asStringArray(data.tags).join(' ')} />
                 </div>
               )}
 
@@ -168,11 +171,11 @@ function ScriptDetailModal({ scriptId, onClose }) {
               )}
 
               {/* Segments */}
-              {data.script_data?.segments?.length > 0 && (
+              {asArray(data.script_data?.segments).length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-secondary uppercase tracking-wide mb-2">Phân đoạn nội dung</p>
                   <div className="space-y-2">
-                    {data.script_data.segments.map((seg, i) => (
+                    {asArray(data.script_data?.segments).map((seg, i) => (
                       <div key={i} className="rounded-xl p-3 text-xs space-y-2"
                         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)' }}>
                         <div className="flex items-center gap-2">
@@ -180,8 +183,12 @@ function ScriptDetailModal({ scriptId, onClose }) {
                             style={{ background: 'rgba(139,92,246,0.25)', color: '#c4b5fd' }}>
                             {seg.segment_number ?? i + 1}
                           </span>
-                          {seg.duration && <span className="text-secondary ml-auto">{seg.duration}s</span>}
-                          {seg.transition && <span className="text-secondary opacity-60">{seg.transition}</span>}
+                          {(seg.duration || seg.transition) && (
+                            <div className="flex items-center gap-2 ml-auto">
+                              {seg.duration && <span className="text-secondary">{seg.duration}s</span>}
+                              {seg.transition && <span className="text-secondary opacity-60">{seg.transition}</span>}
+                            </div>
+                          )}
                         </div>
                         {seg.voiceover && (
                           <div className="flex gap-2 items-start">
@@ -290,7 +297,7 @@ export default function KanbanCard({ card, isDragging, onRefresh }) {
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="opacity-0 group-hover:opacity-100 transition-opacity btn-icon text-red-400 hover:text-red-300 flex-shrink-0"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity btn-icon text-red-400 hover:text-red-300 flex-shrink-0"
           >
             <Trash2 size={13} />
           </button>
@@ -315,9 +322,9 @@ export default function KanbanCard({ card, isDragging, onRefresh }) {
           )}
         </div>
 
-        {card.tags?.length > 0 && (
+        {asStringArray(card.tags).length > 0 && (
           <div className="flex gap-1 flex-wrap mt-2">
-            {card.tags.slice(0, 2).map((t) => (
+            {asStringArray(card.tags).slice(0, 2).map((t) => (
               <span
                 key={t}
                 className="text-[10px] px-1.5 py-0.5 rounded-md"

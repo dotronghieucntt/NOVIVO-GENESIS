@@ -29,7 +29,8 @@ def _get_effective_key() -> str:
 
 
 # Fallback chain when primary model is overloaded
-_FALLBACK_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash"]
+# gemini-3.5-flash = dòng mới nhất (ra 5/2026); 2.5-* vẫn dùng được đến ~10/2026
+_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
 
 
 def _get_effective_model() -> str:
@@ -49,6 +50,37 @@ def _get_effective_model() -> str:
     return settings.GEMINI_MODEL
 
 
+def _get_default_temperature() -> float:
+    """Default generation temperature from DB (default 0.8)."""
+    from services.settings_service import get_float
+    return get_float("gemini_temperature", 0.8)
+
+
+def _get_thinking_budget() -> int:
+    """Thinking budget cho dòng 2.5/3.x từ DB (default 2048)."""
+    from services.settings_service import get_int
+    return get_int("gemini_thinking_budget", 2048)
+
+
+def _get_active_provider() -> str:
+    """Provider AI mặc định từ DB ('gemini' | 'claude'). generate_text dispatch theo đây."""
+    try:
+        from services.settings_service import get_str
+        p = (get_str("ai_provider", "gemini") or "gemini").strip().lower()
+        return p if p in {"gemini", "claude"} else "gemini"
+    except Exception:
+        return "gemini"
+
+
+def _get_active_model() -> str:
+    """Model override toàn cục từ DB ('' = dùng default của từng provider)."""
+    try:
+        from services.settings_service import get_str
+        return (get_str("ai_model", "") or "").strip()
+    except Exception:
+        return ""
+
+
 def _is_overload_error(e: Exception) -> bool:
     msg = str(e)
     return "503" in msg or "UNAVAILABLE" in msg or "429" in msg or "RESOURCE_EXHAUSTED" in msg or "overloaded" in msg.lower()
@@ -59,10 +91,10 @@ def _make_config(model: str, temperature: float, system_instruction: str | None 
     kwargs: dict = {"temperature": temperature}
     if system_instruction:
         kwargs["system_instruction"] = system_instruction
-    # gemini-2.5-* only works in thinking mode — must provide a budget > 0
-    if "2.5" in model:
+    # Thinking models (dòng 2.5-* và 3.x) cần thinking_budget > 0
+    if "2.5" in model or model.startswith("gemini-3"):
         try:
-            kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=2048)
+            kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=_get_thinking_budget())
         except AttributeError:
             pass  # older SDK version without ThinkingConfig
     return types.GenerateContentConfig(**kwargs)
@@ -73,6 +105,16 @@ def _get_client() -> genai.Client:
     if _client is None:
         _client = genai.Client(api_key=_get_effective_key())
     return _client
+
+
+def get_gemini_client() -> genai.Client:
+    """Public accessor used by services that need direct SDK access (e.g. tool-calling loop)."""
+    return _get_client()
+
+
+def get_effective_model() -> str:
+    """Public accessor for the active Gemini model name."""
+    return _get_effective_model()
 
 
 def _extract_text(response) -> str:
@@ -90,20 +132,38 @@ def _extract_text(response) -> str:
     return ""
 
 
-async def generate_text(prompt: str, temperature: float = 0.8) -> str:
-    """Single-turn text generation. Tries primary model with 2 retries, then falls back to flash models."""
+async def generate_text(prompt: str, temperature: float | None = None, system_instruction: str | None = None, model: str | None = None) -> str:
+    """Single-turn text generation. Tries primary model with 2 retries, then falls back to flash models.
+
+    model: optionally pin a specific Gemini model (e.g. 'gemini-3.5-flash').
+           Still falls back down _FALLBACK_MODELS on overload.
+    temperature: None → đọc gemini_temperature từ DB (default 0.8).
+    """
+    # ── Provider dispatch: admin bật Claude trong Settings → delegate sang claude_service
+    # (claude_service tự fallback Gemini khi thiếu Anthropic key). model None mới dispatch,
+    # nếu caller pin model cụ thể thì giữ đường Gemini.
+    if model is None and _get_active_provider() == "claude":
+        from services.claude_service import generate_text as _claude_gen
+        return await _claude_gen(
+            prompt,
+            model=_get_active_model() or "claude-sonnet-4-6",
+            temperature=temperature,
+            system_instruction=system_instruction,
+        )
     import asyncio
     from google.genai import errors as _errs
 
     client = _get_client()
-    primary_model = _get_effective_model()
+    primary_model = model or _get_effective_model()
+    if temperature is None:
+        temperature = _get_default_temperature()
 
     # Build model list: primary + fallbacks (skip duplicates)
     model_list = [primary_model] + [m for m in _FALLBACK_MODELS if m != primary_model]
 
     last_exc = None
     for model in model_list:
-        config = _make_config(model, temperature)
+        config = _make_config(model, temperature, system_instruction=system_instruction)
         for attempt in range(2):  # 2 tries per model: 0s, 5s
             if attempt > 0:
                 await asyncio.sleep(5)
@@ -122,6 +182,68 @@ async def generate_text(prompt: str, temperature: float = 0.8) -> str:
             except Exception:
                 raise
         # Both attempts for this model failed with overload → try next model
+
+    raise last_exc
+
+
+async def generate_text_with_usage(
+    prompt: str,
+    temperature: float = 0.8,
+    system_instruction: str | None = None,
+    model: str | None = None,
+) -> tuple[str, int, int]:
+    """
+    Like generate_text() but also returns actual token counts from Gemini usage_metadata.
+    Returns: (text, input_tokens, output_tokens)
+    Falls back to (text, 0, 0) if usage_metadata is not available.
+
+    model: optionally pin a specific Gemini model (e.g. 'gemini-3.5-flash').
+    """
+    if model is None and _get_active_provider() == "claude":
+        from services.claude_service import generate_text_with_usage as _claude_gen_u
+        return await _claude_gen_u(
+            prompt,
+            model=_get_active_model() or "claude-sonnet-4-6",
+            temperature=temperature,
+            system_instruction=system_instruction,
+        )
+    import asyncio
+    from google.genai import errors as _errs
+
+    client = _get_client()
+    primary_model = model or _get_effective_model()
+    model_list = [primary_model] + [m for m in _FALLBACK_MODELS if m != primary_model]
+
+    last_exc = None
+    for model in model_list:
+        config = _make_config(model, temperature, system_instruction=system_instruction)
+        for attempt in range(2):
+            if attempt > 0:
+                await asyncio.sleep(5)
+            try:
+                response = await client.aio.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=config,
+                )
+                text = _extract_text(response)
+                # Extract token counts from usage_metadata (Gemini returns these for free)
+                input_tokens = 0
+                output_tokens = 0
+                try:
+                    meta = response.usage_metadata
+                    input_tokens = getattr(meta, "prompt_token_count", 0) or 0
+                    output_tokens = getattr(meta, "candidates_token_count", 0) or 0
+                except Exception:
+                    pass
+                return text, input_tokens, output_tokens
+            except (_errs.ServerError, _errs.ClientError) as e:
+                if _is_overload_error(e):
+                    last_exc = e
+                    continue
+                raise
+            except Exception:
+                raise
 
     raise last_exc
 

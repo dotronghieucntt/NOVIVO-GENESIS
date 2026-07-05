@@ -1,0 +1,201 @@
+/* ─── Responsive Design Utilities ─────────────────────────────────────────────── */
+
+/* Mobile First Breakpoints:
+   xs: 320px  - Extra small phones
+   sm: 480px  - Small phones
+   md: 768px  - Tablets / Mobile cutoff
+   lg: 1024px - Desktop / Large cutoff
+   xl: 1280px - Large desktop
+   2xl: 1536px - Extra large desktop
+*/
+
+/* ─── Container Queries for Responsive Layouts ───────────────────────────────── */
+.resp-container {
+  @apply w-full h-full;
+}
+
+/* ─── Grid Utilities (Mobile-First) ────────────────────────────────────────────── */
+.resp-grid-1 {
+  @apply grid grid-cols-1;
+}
+
+.resp-grid-2 {
+  @apply grid grid-cols-1 md:grid-cols-2;
+}
+
+.resp-grid-3 {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.resp-grid-4 {
+  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4;
+}
+
+.resp-grid-auto {
+  @apply grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4;
+}
+
+/* ─── Padding & Margin Responsive ─────────────────────────────────────────────── */
+.resp-pad {
+  @apply px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-6 lg:px-8 lg:py-8;
+}
+
+.resp-pad-sm {
+  @apply px-2 py-2 sm:px-3 sm:py-3 md:px-4 md:py-4;
+}
+
+.resp-pad-lg {
+  @apply px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 lg:px-12 lg:py-12;
+}
+
+.resp-gap {
+  @apply gap-2 sm:gap-3 md:gap-4 lg:gap-6;
+}
+
+/* ─── Font Size Responsive ────────────────────────────────────────────────────── */
+.resp-h1 {
+  @apply text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold;
+}
+
+.resp-h2 {
+  @apply text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold;
+}
+
+.resp-h3 {
+  @apply text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold;
+}
+
+.resp-body {
+  @apply text-sm sm:text-base md:text-base lg:text-lg;
+}
+
+.resp-label {
+  @apply text-xs sm:text-xs md:text-sm lg:text-base;
+}
+
+/* ─── Mobile Menu / Hamburger Utilities ──────────────────────────────────────── */
+.mobile-hide {
+  @apply hidden md:block;
+}
+
+.mobile-show {
+  @apply block md:hidden;
+}
+
+.mobile-only {
+  @apply md:hidden;
+}
+
+.desktop-only {
+  @apply hidden md:flex;
+}
+
+/* ─── Flex Layout Responsive ──────────────────────────────────────────────────── */
+.resp-flex-col {
+  @apply flex flex-col md:flex-row;
+}
+
+.resp-flex-wrap {
+  @apply flex flex-wrap gap-2 sm:gap-3 md:gap-4;
+}
+
+/* ─── Button Size Responsive (Touch-Friendly) ───────────────────────────────── */
+.resp-btn {
+  @apply px-3 py-2 sm:px-4 sm:py-2.5 md:px-4 md:py-2 lg:px-6 lg:py-2.5 min-h-[44px] flex items-center justify-center;
+}
+
+.resp-btn-sm {
+  @apply px-2 py-1.5 sm:px-3 sm:py-2 min-h-[40px];
+}
+
+.resp-btn-lg {
+  @apply px-4 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-h-[48px];
+}
+
+/* ─── Input Size Responsive ───────────────────────────────────────────────────── */
+.resp-input {
+  @apply px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base min-h-[44px];
+}
+
+/* ─── Table Responsive (Scroll on mobile) ────────────────────────────────────── */
+.resp-table-wrapper {
+  @apply overflow-x-auto;
+}
+
+.resp-table {
+  @apply w-full text-xs sm:text-sm md:text-base;
+}
+
+.resp-table th,
+.resp-table td {
+  @apply px-2 sm:px-3 md:px-4 py-2 md:py-3;
+}
+
+/* ─── Card Responsive ─────────────────────────────────────────────────────────── */
+.resp-card {
+  @apply rounded-lg sm:rounded-xl md:rounded-2xl p-3 sm:p-4 md:p-6;
+}
+
+/* ─── Modal/Dialog Responsive ────────────────────────────────────────────────── */
+.resp-dialog {
+  @apply max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl mx-2 sm:mx-4 md:mx-6;
+}
+
+/* ─── Sidebar Responsive ──────────────────────────────────────────────────────── */
+.resp-sidebar-width {
+  @apply w-full md:w-64 lg:w-72;
+}
+
+/* ─── Content Width Responsive ────────────────────────────────────────────────── */
+.resp-content {
+  @apply max-w-full md:max-w-4xl lg:max-w-6xl mx-auto;
+}
+
+/* ─── Safe Area for iPhone notch, etc ─────────────────────────────────────────── */
+.safe-area-left {
+  @apply pl-[env(safe-area-inset-left)];
+}
+
+.safe-area-right {
+  @apply pr-[env(safe-area-inset-right)];
+}
+
+.safe-area-top {
+  @apply pt-[env(safe-area-inset-top)];
+}
+
+.safe-area-bottom {
+  @apply pb-[env(safe-area-inset-bottom)];
+}
+
+/* ─── Orientation Utilities ───────────────────────────────────────────────────── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hide-on-landscape {
+    @apply hidden;
+  }
+}
+
+/* ─── Touch Device Utilities ──────────────────────────────────────────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* Touch device - larger hit targets */
+  button,
+  a {
+    @apply min-w-[44px] min-h-[44px];
+  }
+}
+
+/* ─── Print Utilities ────────────────────────────────────────────────────────── */
+@media print {
+  .no-print {
+    @apply hidden;
+  }
+}
+
+/* ─── Dark Mode Responsive ───────────────────────────────────────────────────── */
+.dark .resp-surface {
+  @apply bg-gray-900;
+}
+
+.light .resp-surface {
+  @apply bg-white;
+}

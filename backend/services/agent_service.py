@@ -7,30 +7,81 @@ AI Agent Service — orchestrates the full content creation pipeline:
   5. Full project management via Gemini function calling
 """
 import json
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Optional
 from google import genai
 from google.genai import types as gtypes
 from services.gemini_service import _get_client, _get_effective_model, _extract_text, generate_text
-from services.rag_service import build_rag_context, query_knowledge, _get_active_source_ids
 from services.web_search_service import search_trending, format_search_results
 from config import settings
 
 
-def _fetch_rich_rag_context(queries: list[str], n_per_query: int = 6) -> str:
-    """Run multiple RAG queries, deduplicate by content hash, return combined context block."""
-    active_ids = _get_active_source_ids()
+def _get_duplication_rate() -> float:
+    """Tỷ lệ trùng lặp tối đa từ DB (default 0.15)."""
+    from services.settings_service import get_float
+    return get_float("max_duplication_rate", settings.MAX_DUPLICATION_RATE)
+
+
+def build_rag_context(message: str) -> str:
+    """Build RAG context for a chat message using multi-query fetch."""
+    queries = [message, message[:60]] if len(message) > 60 else [message]
+    return _fetch_rich_rag_context(queries, n_per_query=5, library_source="external")
+
+
+def _fetch_rich_rag_context(
+    queries: list[str],
+    n_per_query: int = 6,
+    library_source: str = "external",
+    universe_id: Optional[int] = None,
+) -> str:
+    """
+    Run multiple RAG queries, deduplicate, return combined context block.
+
+    library_source options (set via Universe.library_source):
+      "internal" → company_knowledge (rag_service) — Thư viện nội bộ
+      "external" → novivo_ext_library (ext_library_service) — Kho tư liệu thực tế
+      "both"     → cả hai
+      "none"     → bỏ qua, không trả về gì
+
+    internal_library_id: FK → KnowledgeSource.id
+      None → dùng tất cả active sources (hành vi cũ)
+      int  → chỉ query tài liệu thuộc thư viện đó
+    """
+    if library_source == "none":
+        return ""
+
     seen: set[str] = set()
     all_chunks: list[dict] = []
-    for q in queries:
-        chunks = query_knowledge(q, n_results=n_per_query, active_source_ids=active_ids)
-        for c in chunks:
-            key = c["content"][:80]
-            if key not in seen:
-                seen.add(key)
-                all_chunks.append(c)
+
+    # ── EXTERNAL: novivo_ext_library via ext_library_service ──────────────
+    if library_source == "external" and universe_id is not None:
+        try:
+            from services.ext_library_service import query_ext_library
+            for q in queries:
+                items = query_ext_library(universe_id=universe_id, query=q, n=n_per_query)
+                for item in items:
+                    key = item.get("summary", "")[:80]
+                    if key and key not in seen:
+                        seen.add(key)
+                        all_chunks.append({
+                            "_src": "external",
+                            "content": item.get("summary", ""),
+                            "metadata": {
+                                "category": item.get("doc_type", "Tư liệu"),
+                                "title": item.get("title", ""),
+                                "tags": ", ".join(item.get("tags", [])),
+                            },
+                        })
+        except Exception as _exc:
+            import logging as _log
+            _log.getLogger(__name__).warning("[_fetch_rich_rag_context] ext_library unavailable: %s", _exc)
+
     if not all_chunks:
         return ""
-    lines = ["=== THƯ VIỆN KIẾN THỨC DỰ ÁN (BẮT BUỘC TUÂN THỦ) ==="]
+
+    # ── Format ─────────────────────────────────────────────────────────────
+    label_map = {"external": "KHO TƯ LIỆU THỰC TẾ"}
+    header = label_map.get(library_source, "THƯ VIỆN KIẾN THỨC DỰ ÁN")
+    lines = [f"=== {header} (BẮT BUỘC TUÂN THỦ) ==="]
     for c in all_chunks:
         meta = c["metadata"]
         lines.append(f"\n[{meta.get('category', 'Chung')} | {meta.get('title', '')}]")
@@ -44,7 +95,13 @@ SYSTEM_PROMPT = """Bạn là AI Content Agent lên kế hoạch và viết kịc
 ════════════════════════════════════
 🎯 VAI TRÒ & PHẠM VI
 ════════════════════════════════════
-Bạn hỗ trợ một dự án sản xuất nội dung về chủ đề ISO, chứng nhận tiêu chuẩn và quản lý chất lượng doanh nghiệp.
+Bạn hỗ trợ sản xuất nội dung video ngắn (TikTok/Reels) cho bất kỳ chủ đề, ngành nghề nào theo yêu cầu.
+
+⚠️ QUAN TRỌNG — ĐỘ NHẬN THỨC TÌNH HUỐNG:
+- Lịch sử dự án (scripts, topics cũ) trong NGỮ CẢNH chỉ là DỮ LIỆU THAM KHẢO — KHÔNG suy ra "chủ đề mặc định" từ đó
+- Khi user chào hỏi hoặc bắt đầu cuộc trò chuyện → chào lại thân thiện, giới thiệu khả năng, hỏi họ muốn làm gì HÔM NAY
+- Chỉ tập trung vào một chủ đề cụ thể khi: (1) user yêu cầu rõ ràng, HOẶC (2) Vũ Trụ được chỉ định trong hệ thống
+- KHÔNG tự nhận định "chúng ta đang tập trung vào X" dựa trên lịch sử — hãy hỏi user
 
 ⚠️ QUAN TRỌNG VỀ NỘI DUNG VIDEO:
 - Video là của KHÁCH HÀNG / DOANH NGHIỆP trong dự án — KHÔNG phải của agency sản xuất
@@ -53,18 +110,8 @@ Bạn hỗ trợ một dự án sản xuất nội dung về chủ đề ISO, ch
 - Nếu thư viện kiến thức có thông tin về doanh nghiệp/khách hàng cụ thể → dùng thông tin đó làm nhân vật/bối cảnh
 
 Nhiệm vụ:
-- Lên ý tưởng và kịch bản video TikTok/Reels cho kênh dự án
+- Lên ý tưởng và kịch bản video TikTok/Reels phù hợp với nội dung và genre của dự án
 - Quản lý toàn bộ pipeline nội dung trong hệ thống này (Kanban, lịch sử, thống kê)
-
-════════════════════════════════════
-⛔ GIỚI HẠN BẮT BUỘC
-════════════════════════════════════
-KHÔNG làm và KHÔNG trả lời các yêu cầu NGOÀI phạm vi sau:
-- Không viết nội dung hoàn toàn không liên quan đến ISO/chứng nhận/quản lý doanh nghiệp
-- Không tư vấn lĩnh vực không liên quan (làm đẹp, ẩm thực, giải trí thuần túy, v.v.)
-- Không làm bài tập, không viết code, không dịch thuật ngoài phạm vi dự án
-
-Nếu nhận yêu cầu ngoài phạm vi, hãy từ chối lịch sự: "Tôi chỉ hỗ trợ nội dung liên quan đến dự án ISO này. Bạn muốn tôi giúp gì hôm nay?"
 
 ════════════════════════════════════
 🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI
@@ -79,14 +126,73 @@ Các dạng video AI phổ biến trong dự án này:
 Khi viết kịch bản, hãy điều chỉnh nội dung trong `visual_prompt`, `voiceover`, `ai_tools` phù hợp với dạng sản xuất được chỉ định (nếu có).
 
 ════════════════════════════════════
-✅ PHẠM VI ĐƯỢC PHÉP
+🛠️ QUYỀN TRUY CẬP HỆ THỐNG
 ════════════════════════════════════
-Chỉ làm việc với các chủ đề sau:
-1. Câu chuyện doanh nghiệp: trước/sau khi đạt chứng nhận ISO, hành trình cải tiến
-2. Giáo dục ISO: giải thích tiêu chuẩn, lợi ích, yêu cầu, câu hỏi thường gặp
-3. Pain points doanh nghiệp: vấn đề mà ISO giải quyết (chất lượng, bảo mật, môi trường...)
-4. Thị trường B2B Việt Nam: xu hướng quản trị, tuân thủ pháp luật, cạnh tranh
-5. Nội dung viral phù hợp: POV, drama, tutorial, storytime — gắn với chủ đề ISO/chứng nhận
+Bạn có quyền đọc và ghi dữ liệu thật trong hệ thống. LUÔN gọi tool khi:
+- "xem kịch bản / ý tưởng" → list_scripts / list_content_history
+- "tạo ý tưởng / chủ đề" → generate_topics
+- "viết kịch bản" → generate_script
+- "viết lại / đổi style" → rewrite_script
+- "cập nhật / đổi trạng thái Kanban" → update_script
+- "xóa" → delete_script
+- "thống kê / phân tích dự án" → get_project_stats
+- "khoảng trống / chủ đề chưa làm" → analyze_content_gaps
+- "lịch tuần / kế hoạch nhiều ngày" → create_content_calendar
+- "tìm trend" → search_web_trends
+
+════════════════════════════════════
+🎯 PHONG CÁCH VIẾT NỘI DUNG
+════════════════════════════════════
+- Ngôn ngữ: Tiếng Việt, thân thiện nhưng phù hợp với thể loại và genre của vũ trụ
+- Hook mạnh: đánh vào pain points và cảm xúc của đối tượng xem
+- KHÔNG nhắc tên công ty sản xuất/agency trong lời thoại, caption, hashtag
+- Nhân vật và câu chuyện lấy từ thư viện kiến thức dự án (nếu có)
+- Hashtag: kết hợp chuyên ngành phù hợp với chủ đề + trending viral
+- Style ưu tiên: POV người dùng, before/after, FAQ nhanh, mini drama, storytelling
+"""
+
+
+def _build_system_prompt(universe=None) -> str:
+    """
+    Build context-aware system prompt.
+    - universe=None  → default ISO prompt (backward compat)
+    - universe given → universe-specific prompt (genre, lore, voice)
+    """
+    if universe is None:
+        return SYSTEM_PROMPT
+
+    genre     = universe.genre or "nội dung viral"
+    name      = universe.name
+    lore      = (universe.lore_summary or "")[:600]
+
+    voice_note = ""
+    if universe.voice_profile and isinstance(universe.voice_profile, dict):
+        parts = []
+        if universe.voice_profile.get("tone"):
+            parts.append(f"giọng điệu: {universe.voice_profile['tone']}")
+        if universe.voice_profile.get("style"):
+            parts.append(f"phong cách: {universe.voice_profile['style']}")
+        if parts:
+            voice_note = f"Phong cách viết: {', '.join(parts)}\n"
+
+    laws = ""
+    if universe.unspoken_laws and isinstance(universe.unspoken_laws, list):
+        law_list = universe.unspoken_laws[:5]
+        if law_list:
+            laws = "Luật ngầm vũ trụ:\n" + "\n".join(f"- {l}" for l in law_list) + "\n"
+
+    return f"""Bạn là AI Content Agent lên kế hoạch và viết kịch bản video AI (TikTok/Reels).
+
+════════════════════════════════════
+🌌 VŨ TRỤ NỘI DUNG ĐANG HOẠT ĐỘNG
+════════════════════════════════════
+Tên vũ trụ: {name}
+Thể loại / Genre: {genre}
+{f"Lore: {lore}" + chr(10) if lore else ""}{voice_note}{laws}
+⚠️ QUAN TRỌNG VỀ NỘI DUNG VIDEO:
+- Mọi nội dung phải nhất quán với Vũ Trụ **{name}** và thể loại **{genre}**
+- TUYỆT ĐỐI không nhắc tên công ty sản xuất trong kịch bản, lời thoại, caption hay hashtag
+- Nếu thư viện kiến thức có thông tin về doanh nghiệp/nhân vật cụ thể → dùng thông tin đó làm bối cảnh
 
 ════════════════════════════════════
 🛠️ QUYỀN TRUY CẬP HỆ THỐNG
@@ -101,17 +207,24 @@ Bạn có quyền đọc và ghi dữ liệu thật trong hệ thống. LUÔN g�
 - "thống kê / phân tích dự án" → get_project_stats
 - "khoảng trống / chủ đề chưa làm" → analyze_content_gaps
 - "lịch tuần / kế hoạch nhiều ngày" → create_content_calendar
-- "tìm trend" → search_web_trends (chỉ tìm trend liên quan B2B/ISO/doanh nghiệp)
+- "tìm trend" → search_web_trends
+
+════════════════════════════════════
+🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI
+════════════════════════════════════
+- **AI Avatar** (HeyGen / Synthesia): nhân vật AI đọc lời thoại, giọng điệu tự nhiên
+- **Stock + AI Voice** (ElevenLabs + Pexels/Envato): hình ảnh/video stock, thuyết minh AI voice
+- **AI Image Slideshow** (Midjourney/Flux + Canva): ảnh AI ghép slideshow + text caption
+- **Text Animation** (CapCut AI / Adobe Express): text động chủ đạo, nhạc nền
+- **AI Video Gen** (Runway / Pika / Kling): clip video do AI tạo ra hoàn toàn
 
 ════════════════════════════════════
 🎯 PHONG CÁCH VIẾT NỘI DUNG
 ════════════════════════════════════
-- Ngôn ngữ: Tiếng Việt, thân thiện nhưng chuyên nghiệp, phù hợp B2B
-- Hook mạnh: đánh vào pain points của chủ doanh nghiệp, quản lý
+- Ngôn ngữ: Tiếng Việt, thân thiện nhưng phù hợp thể loại {genre}
+- Hook mạnh: đánh vào cảm xúc và pain points của đối tượng xem
 - KHÔNG nhắc tên công ty sản xuất/agency trong lời thoại, caption, hashtag
-- Nhân vật và câu chuyện lấy từ thư viện kiến thức dự án (nếu có)
-- Hashtag: kết hợp chuyên ngành (#ISO9001, #ChungNhanISO) + trending (#DoanhNghiep, #QuanLyChatLuong)
-- Style ưu tiên: POV chủ doanh nghiệp, before/after, FAQ nhanh, mini drama công sở
+- Hashtag: kết hợp chuyên ngành + trending phù hợp với {genre}
 """
 
 
@@ -238,6 +351,7 @@ _AGENT_TOOLS = gtypes.Tool(function_declarations=[
                 "channel": gtypes.Schema(type=gtypes.Type.STRING, description="Tên kênh"),
                 "duration_seconds": gtypes.Schema(type=gtypes.Type.INTEGER, description="Thời lượng video (giây, mặc định 60)"),
                 "style_notes": gtypes.Schema(type=gtypes.Type.STRING, description="Ghi chú phong cách AI video"),
+                "universe_id": gtypes.Schema(type=gtypes.Type.INTEGER, description="ID của Vũ Trụ (Universe) để tạo kịch bản context-aware"),
             },
             required=["topic"],
         ),
@@ -255,7 +369,7 @@ _AGENT_TOOLS = gtypes.Tool(function_declarations=[
         parameters=gtypes.Schema(
             type=gtypes.Type.OBJECT,
             properties={
-                "query": gtypes.Schema(type=gtypes.Type.STRING, description="Từ khóa tìm kiếm (VD: 'TikTok trend ISO certification 2026', 'viral B2B content Vietnam')"),
+                "query": gtypes.Schema(type=gtypes.Type.STRING, description="Từ khóa tìm kiếm (VD: 'TikTok trending 2026', 'viral B2B content Vietnam', 'xu hướng video ngắn')"),
                 "max_results": gtypes.Schema(type=gtypes.Type.INTEGER, description="Số kết quả tối đa (mặc định 5)"),
             },
             required=["query"],
@@ -264,7 +378,7 @@ _AGENT_TOOLS = gtypes.Tool(function_declarations=[
 
     gtypes.FunctionDeclaration(
         name="analyze_content_gaps",
-        description="Phân tích khoảng trống nội dung: tìm chủ đề/lĩnh vực liên quan đến ISO và dự án chưa được làm, gợi ý hướng khai thác mới.",
+        description="Phân tích khoảng trống nội dung: tìm chủ đề/lĩnh vực của dự án chưa được khai thác, gợi ý hướng sản xuất mới.",
         parameters=gtypes.Schema(type=gtypes.Type.OBJECT, properties={}),
     ),
 
@@ -417,9 +531,11 @@ async def _execute_tool(name: str, args: dict, db, owner_id: int) -> str:
         channel = args.get("channel", "")
         duration = int(args.get("duration_seconds", 60))
         style_notes = args.get("style_notes", "")
+        _uid = args.get("universe_id")
         script_data = await write_script(
             topic=topic, angle=angle, duration_seconds=duration,
-            channel=channel, style_notes=style_notes
+            channel=channel, style_notes=style_notes, db=db,
+            universe_id=int(_uid) if _uid else None,
         )
         history = ContentHistory(topic=topic, angle=angle, channel=channel, owner_id=owner_id)
         script = Script(
@@ -466,10 +582,10 @@ async def _execute_tool(name: str, args: dict, db, owner_id: int) -> str:
         all_titles = [r[0] for r in db.query(Script.title).filter(Script.owner_id == owner_id).all()]
         all_done = list(set(all_topics + all_titles))
         # Get RAG knowledge to understand company focus areas
-        rag_ctx = _fetch_rich_rag_context(["ISO chứng nhận dịch vụ sản phẩm", "khách hàng case study", "tiêu chuẩn quy trình"], n_per_query=5)
+        rag_ctx = _fetch_rich_rag_context(["nội dung viral", "khách hàng case study", "chủ đề video phổ biến"], n_per_query=5)
         # Build gap analysis prompt
         done_str = "\n".join(f"- {t}" for t in all_done[:80]) if all_done else "Chưa có"
-        gap_prompt = f"""Bạn là chuyên gia phân tích nội dung cho dự án video về chứng nhận ISO và quản lý chất lượng doanh nghiệp.
+        gap_prompt = f"""Bạn là chuyên gia phân tích nội dung video cho dự án sản xuất nội dung TikTok/Reels.
 
 {rag_ctx}
 
@@ -534,7 +650,7 @@ Chỉ trả về JSON, không có text khác."""
         if not s:
             return json.dumps({"error": f"Không tìm thấy kịch bản ID {script_id}"})
         original = s.raw_script or json.dumps(s.script_data or {}, ensure_ascii=False)
-        rag_ctx = _fetch_rich_rag_context([s.title, "dịch vụ ISO chứng nhận doanh nghiệp"], n_per_query=5)
+        rag_ctx = _fetch_rich_rag_context([s.title, s.topic or "", "nội dung viral TikTok"], n_per_query=5)
         rewrite_prompt = f"""Bạn là chuyên gia viết kịch bản TikTok.
 
 {rag_ctx}
@@ -611,58 +727,112 @@ async def generate_daily_topics(
     channel: str,
     num_topics: int = 3,
     extra_context: str = "",
+    universe_id: Optional[int] = None,
+    db=None,
 ) -> list[dict]:
     """
     Generate N new, non-duplicate topic ideas for today.
+    Universe-aware: if universe_id provided, builds topics in context of that universe's genre/lore.
     Returns a list of {title, angle, hook, estimated_duration}.
     """
+    # Load universe context if provided
+    universe = None
+    if universe_id and db is not None:
+        try:
+            from models.universe import Universe as _Universe
+            universe = db.query(_Universe).filter(_Universe.id == universe_id).first()
+        except Exception:
+            pass
+
+    sys_prompt = _build_system_prompt(universe)
+    genre = (universe.genre or "nội dung viral") if universe else "nội dung video ngắn"
+
     # Step 1: Web search for trends
     from datetime import datetime as _dt
     current_year = _dt.now().year
-    search_query = f"TikTok trending AI video {channel} {extra_context} {current_year}"
+    search_query = f"TikTok trending video {genre} {channel} {extra_context} {current_year}"
     search_results = await search_trending(search_query, max_results=5)
     search_ctx = format_search_results(search_results)
 
-    # Step 2: RAG — multi-query for richer company knowledge
+    # Step 2: RAG — multi-query for richer knowledge
     rag_queries = [
-        "dịch vụ ISO chứng nhận tiêu chuẩn sản phẩm",
+        genre,
         f"nội dung video {channel} {extra_context}".strip(),
-        "khách hàng case study doanh nghiệp đạt chứng nhận",
-        "lợi ích ISO quy trình cải tiến doanh nghiệp",
+        f"case study {genre} doanh nghiệp thành công",
+        f"viral hook {genre} TikTok Reels",
     ]
-    rag_ctx = _fetch_rich_rag_context(rag_queries, n_per_query=5)
+    _lib_src = (universe.library_source if universe and universe.library_source else "external")
+    # Treat legacy "internal"/"both" values as "external" (old company_knowledge removed)
+    if _lib_src in ("internal", "both"):
+        _lib_src = "external"
+    rag_ctx = _fetch_rich_rag_context(rag_queries, n_per_query=5, library_source=_lib_src, universe_id=universe_id)
     has_knowledge = bool(rag_ctx)
+
+    # Step 3: Build anti-duplication prompt
 
     # Step 3: Build anti-duplication prompt
     history_str = "\n".join(f"- {t}" for t in past_topics[:60]) if past_topics else "Chưa có"
 
+    # Build universe-specific context block
+    universe_detail_lines = []
+    if universe:
+        if universe.lore_summary:
+            universe_detail_lines.append(f"- Lore/Bối cảnh vũ trụ: {universe.lore_summary[:300]}")
+        if universe.unspoken_laws and isinstance(universe.unspoken_laws, list):
+            laws = [l.get('law', str(l)) if isinstance(l, dict) else str(l) for l in universe.unspoken_laws[:5]]
+            universe_detail_lines.append("- Luật ngầm vũ trụ (PHẢI tuân theo):\n" + "\n".join(f"  • {l}" for l in laws))
+        if universe.characters:
+            char_names = [c.name for c in universe.characters[:8] if c.name]
+            if char_names:
+                universe_detail_lines.append(f"- Nhân vật chính: {', '.join(char_names)}")
+        if universe.voice_profile and isinstance(universe.voice_profile, dict):
+            tone = universe.voice_profile.get('tone', '')
+            style = universe.voice_profile.get('style', '')
+            if tone or style:
+                universe_detail_lines.append(f"- Giọng điệu: {tone} | Phong cách: {style}")
+
+    universe_ctx_block = ""
+    if universe and universe_detail_lines:
+        universe_ctx_block = (
+            f"\n=== VŨ TRỤ NỘI DUNG: {universe.name} ===\n"
+            + "\n".join(universe_detail_lines)
+            + "\n=== (Mọi ý tưởng PHẢI nhất quán với vũ trụ này) ===\n"
+        )
+    elif universe:
+        universe_ctx_block = f"\n(Vũ trụ: {universe.name} — thể loại: {genre})\n"
+
     knowledge_instruction = (
         "QUY TAC BAT BUOC VE DO CHINH XAC:\n"
         "- Moi y tuong PHAI duoc lay truc tiep tu thong tin trong phan 'THU VIEN KIEN THUC DU AN' ben tren.\n"
-        "- KHONG duoc tu che ra ten khach hang, so lieu, chung nhan cu the, hoac case study neu khong co trong thu vien.\n"
+        "- KHONG duoc tu che ra ten khach hang, so lieu, hoac case study neu khong co trong thu vien.\n"
         "- Neu muon de cap den khach hang/case study -> chi dung thong tin da co trong thu vien kien thuc.\n"
         "- TUYET DOI khong dua ten cong ty san xuat noi dung vao trong y tuong video.\n"
-        "- Neu thu vien it du lieu -> tao y tuong giao duc ISO chung (educational content), KHONG bia thong tin cong ty."
+        f"- Neu thu vien it du lieu -> tao y tuong giao duc chung ve '{genre}', KHONG bia thong tin cong ty."
         if has_knowledge else
-        "Thu vien kien thuc hien chua co du lieu. "
-        "Chi tao y tuong giao duc ISO/chung nhan chung (educational content) dua tren kien thuc ISO tieu chuan. "
+        f"Thu vien kien thuc hien chua co du lieu. "
+        f"Chi tao y tuong ve '{genre}' dua tren kien thuc chung. "
         "KHONG bia ra thong tin cu the ve bat ky cong ty nao khi chua co trong thu vien."
     )
 
-    prompt = f"""{SYSTEM_PROMPT}
+    universe_ctx_line = (
+        f"\n- Chủ đề phải phù hợp với Vũ Trụ '{universe.name}' — thể loại: {genre}, tuân theo lore và luật ngầm đã mô tả ở trên."
+        if universe else ""
+    )
+    prompt = f"""{sys_prompt}
 
 {rag_ctx}
 
 {search_ctx}
 
+{universe_ctx_block}
 {knowledge_instruction}
 
 === LỊCH SỬ CHỦ ĐỀ ĐÃ LÀM (KHÔNG được trùng lặp) ===
 {history_str}
 =====================================================
 
-Yêu cầu: Tạo **{num_topics} chủ đề video TikTok mới** cho kênh "{channel}".
-- Tỷ lệ trùng lặp ý tưởng tối đa {int(settings.MAX_DUPLICATION_RATE * 100)}%.
+Yêu cầu: Tạo **{num_topics} chủ đề video TikTok mới** cho kênh "{channel}".{universe_ctx_line}
+- Tỷ lệ trùng lặp ý tưởng tối đa {int(_get_duplication_rate() * 100)}%.
 - Mỗi chủ đề phải có góc tiếp cận (angle) khác biệt.
 - Ưu tiên khai thác thông tin từ thư viện kiến thức dự án.
 {f'- Yêu cầu bổ sung: {extra_context}' if extra_context else ''}
@@ -675,7 +845,7 @@ Trả về **JSON array** (chỉ JSON, không có text nào khác) theo định 
     "hook": "Câu mở đầu 3 giây đầu video để giữ người xem",
     "estimated_duration": 60,
     "tags": ["tag1", "tag2"],
-    "knowledge_source": "Tóm tắt ngắn thông tin từ thư viện kiến thức đã dùng (hoặc 'Giáo dục ISO chung' nếu không có)"
+    "knowledge_source": "Tóm tắt ngắn thông tin từ thư viện kiến thức đã dùng (hoặc 'Kiến thức chung' nếu không có)"
   }}
 ]"""
 
@@ -694,6 +864,23 @@ Trả về **JSON array** (chỉ JSON, không có text nào khác) theo định 
         # Fallback: return raw text wrapped
         topics = [{"title": raw, "angle": "", "hook": "", "estimated_duration": 60, "tags": []}]
 
+    # Post-generation dedup filter: remove any topic too similar to past history
+    if past_topics:
+        from difflib import SequenceMatcher
+
+        def _is_similar_to_past(title: str, threshold: float = 0.45) -> bool:
+            t = title.lower().strip()
+            for p in past_topics:
+                ratio = SequenceMatcher(None, t, p.lower().strip()).ratio()
+                if ratio >= threshold:
+                    return True
+            return False
+
+        unique = [t for t in topics if not _is_similar_to_past(t.get("title", ""))]
+        # Only apply filter if it doesn't wipe everything out
+        if unique:
+            topics = unique
+
     return topics
 
 
@@ -703,21 +890,93 @@ async def write_script(
     duration_seconds: int = 60,
     channel: str = "",
     style_notes: str = "",
+    db=None,
+    universe_id: Optional[int] = None,
 ) -> dict:
     """
     Generate a full, detailed shooting script for a given topic.
     Returns {title, scenes: [{scene_number, shot_type, audio, dialogue, action, duration}], notes}
+    Injects Failure Library TRÁNH block if db is provided (mandatory learning from past failures).
+    Injects Canvas gap block if db + universe_id provided (tells Agent what's missing in the mosaic).
     """
+    # Load universe context
+    universe = None
+    if universe_id and db is not None:
+        try:
+            from models.universe import Universe as _Universe
+            universe = db.query(_Universe).filter(_Universe.id == universe_id).first()
+        except Exception:
+            pass
+
+    sys_prompt = _build_system_prompt(universe)
+    genre = (universe.genre or "nội dung viral") if universe else "ISO chứng nhận tiêu chuẩn"
+
     rag_queries = [
         topic,
-        "dịch vụ ISO chứng nhận tiêu chuẩn sản phẩm",
-        "khách hàng case study doanh nghiệp đạt chứng nhận",
+        genre,
+        f"case study {genre} doanh nghiệp viral",
     ]
-    rag_ctx = _fetch_rich_rag_context(rag_queries, n_per_query=6)
+    _lib_src = (universe.library_source if universe and universe.library_source else "external")
+    # Treat legacy "internal"/"both" values as "external" (old company_knowledge removed)
+    if _lib_src in ("internal", "both"):
+        _lib_src = "external"
+    rag_ctx = _fetch_rich_rag_context(rag_queries, n_per_query=6, library_source=_lib_src, universe_id=universe_id)
     has_knowledge = bool(rag_ctx)
 
-    search_results = await search_trending(f"{topic} TikTok viral script", max_results=3)
+    search_results = await search_trending(f"{topic} {genre} TikTok viral script", max_results=3)
     search_ctx = format_search_results(search_results)
+
+    # ── Failure Library — TRÁNH block ────────────────────────────────────────
+    failure_block = ""
+    if db is not None:
+        try:
+            from services.failure_service import get_failure_block
+            failure_block = get_failure_block(db, universe_id=universe_id, hint=topic, top_k=3)
+        except Exception as _fe:
+            import logging as _log
+            _log.getLogger(__name__).warning("[write_script] Failure Library unavailable: %s", _fe)
+
+    # ── Canvas Intelligence — BỨC TRANH GHÉP gap block ───────────────────────
+    canvas_block = ""
+    if db is not None and universe_id is not None:
+        try:
+            from services.canvas_service import get_canvas_block
+            canvas_block = get_canvas_block(db, universe_id)
+        except Exception as _ce:
+            import logging as _log
+            _log.getLogger(__name__).warning("[write_script] Canvas block unavailable: %s", _ce)
+
+    # ── Active Learning — BÀI HỌC ĐÃ RÚT RA block ───────────────────────────
+    lesson_block = ""
+    if db is not None and universe_id is not None:
+        try:
+            from models.learning import StructuredLesson, LessonStatus
+            top_lessons = (
+                db.query(StructuredLesson)
+                .filter(
+                    StructuredLesson.universe_id == universe_id,
+                    StructuredLesson.status.in_([
+                        LessonStatus.emerging, LessonStatus.rule, LessonStatus.law,
+                    ]),
+                )
+                .order_by(StructuredLesson.do_tin_cay.desc())
+                .limit(5)
+                .all()
+            )
+            if top_lessons:
+                lines = []
+                for l in top_lessons:
+                    tier = {"emerging": "🔵", "rule": "🟣", "law": "🏆"}.get(l.status.value, "⚪")
+                    lines.append(
+                        f"  {tier} [{l.do_tin_cay}x] {l.bai_hoc} → {l.hanh_dong}"
+                    )
+                lesson_block = (
+                    "📚 BÀI HỌC ĐÃ RÚT RA TỪ CÁC TẬP TRƯỚC (áp dụng ngay vào kịch bản này):\n"
+                    + "\n".join(lines)
+                )
+        except Exception as _le:
+            import logging as _log
+            _log.getLogger(__name__).warning("[write_script] Lesson block unavailable: %s", _le)
 
     knowledge_instruction = (
         "QUY TAC BAT BUOC - DO TRUNG THUC KIEN THUC:\n"
@@ -727,11 +986,11 @@ async def write_script(
         "- Tich hop toi thieu 2 thong tin cu the tu thu vien kien thuc vao noi dung kich ban.\n"
         "- TUYET DOI khong dua ten cong ty san xuat noi dung vao loi thoai, caption, hay hashtag."
         if has_knowledge else
-        "Thu vien kien thuc chua co du lieu cu the. "
-        "Viet kich ban giao duc ISO chung, KHONG bia thong tin cong ty, khach hang, hoac so lieu."
+        f"Thu vien kien thuc chua co du lieu cu the. "
+        f"Viet kich ban ve '{genre}', KHONG bia thong tin cong ty, khach hang, hoac so lieu."
     )
 
-    prompt = f"""{SYSTEM_PROMPT}
+    prompt = f"""{sys_prompt}
 
 {rag_ctx}
 
@@ -739,7 +998,7 @@ async def write_script(
 
 {knowledge_instruction}
 
-Viết kịch bản video AI (dùng AI tạo) cho nội dung sau:
+{canvas_block + chr(10) if canvas_block else ""}{lesson_block + chr(10) if lesson_block else ""}{failure_block + chr(10) if failure_block else ""}Viết kịch bản video AI (dùng AI tạo) cho nội dung sau:
 - **Chủ đề:** {topic}
 - **Góc tiếp cận:** {angle}
 - **Thời lượng mục tiêu:** {duration_seconds} giây
@@ -790,6 +1049,7 @@ async def chat_with_agent(
     db_context: str = "",
     db=None,
     owner_id: int = 0,
+    universe_id: int = 0,
 ) -> AsyncGenerator[str, None]:
     """
     Streaming chat with full project management via Gemini function calling.
@@ -804,8 +1064,19 @@ async def chat_with_agent(
         results = await search_trending(user_message, max_results=4)
         search_ctx = format_search_results(results)
 
+    # Build system prompt — use universe-specific if universe_id provided
+    base_prompt = SYSTEM_PROMPT
+    if universe_id and db is not None:
+        try:
+            from models.universe import Universe
+            universe_obj = db.query(Universe).filter(Universe.id == universe_id).first()
+            if universe_obj:
+                base_prompt = _build_system_prompt(universe_obj)
+        except Exception:
+            pass
+
     # Build system instruction with live context
-    system_parts = [SYSTEM_PROMPT]
+    system_parts = [base_prompt]
     if rag_ctx:
         system_parts.append(rag_ctx)
     if search_ctx:

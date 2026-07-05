@@ -1,7 +1,7 @@
 {
   "name": "ai-content-planner",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "NOVIVO AI Content Planer – lên kế hoạch nội dung thông minh với AI",
   "author": "NOVIVO <support@novivo.net>",
   "type": "module",
