@@ -72,7 +72,7 @@ run.bat
 ### Yêu cầu
 
 - Python 3.11+, Node.js 20+
-- Điền `.env` tại root với `GITHUB_TOKEN`, `GITHUB_USERNAME`, `GITHUB_REPO`
+- Điền `.env` tại root với `GITHUB_TOKEN`, `GITHUB_USERNAME`, `GITHUB_REPO=NOVIVO-GENESIS`
 
 ### Tăng phiên bản
 
@@ -82,7 +82,7 @@ python scripts/bump_version.py minor   # 1.0.0 → 1.1.0
 python scripts/bump_version.py major   # 1.0.0 → 2.0.0
 ```
 
-### Build toàn bộ + Upload release
+### Build toàn bộ
 
 ```batch
 scripts\build_all.bat
@@ -92,14 +92,14 @@ Pipeline tự động:
 1. Build Python backend → PyInstaller (`dist-backend/`)
 2. Build Electron app → NSIS installer + portable zip (`frontend/dist-electron/`)
 3. Tạo bản Full ZIP chứa toàn bộ (`dist/NOVIVO-GENESIS-Full-vX.Y.Z.zip`)
-4. Upload lên GitHub Releases
+4. Bỏ qua upload release theo mặc định. Đặt `UPLOAD_RELEASE=1` nếu muốn upload lên GitHub Releases
 
 ### Sản phẩm build
 
 | File | Mô tả |
 |---|---|
-| `NOVIVO GENESIS Setup X.Y.Z.exe` | Bản cập nhật — NSIS installer |
-| `NOVIVO GENESIS X.Y.Z.zip` | Bản portable Electron |
+| `NOVIVO-GENESIS-Setup-X.Y.Z.exe` | Bản cập nhật — NSIS installer |
+| `NOVIVO-GENESIS-X.Y.Z.zip` | Bản portable Electron |
 | `NOVIVO-GENESIS-Full-vX.Y.Z.zip` | **Bản full** — gồm cả backend & frontend |
 
 ---
@@ -146,7 +146,7 @@ Pipeline tự động:
 
 ## License
 
-MIT © [NOVIVO GENESIS](https://github.com/dotronghieucntt)
+MIT © [NOVIVO GENESIS](https://github.com/dotronghieucntt/NOVIVO-GENESIS)
 
 
 ---
@@ -203,7 +203,7 @@ npm run electron:dev
 ```bash
 cd frontend
 npm run electron:build
-# Output: dist-electron/NOVIVO GENESIS Setup.exe
+# Output: dist-electron/NOVIVO-GENESIS-Setup-<version>.exe
 ```
 
 ---

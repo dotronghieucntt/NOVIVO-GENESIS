@@ -22,7 +22,7 @@ function initLogger() {
       logDir = path.join(__dirname, '../../logs')
     } else if (process.env.PORTABLE_EXECUTABLE_DIR) {
       // Portable exe: ghi log cạnh file .exe cho dễ tìm
-      logDir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'NOVIVO GENESIS-logs')
+      logDir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'NOVIVO-GENESIS-logs')
     } else {
       logDir = path.join(app.getPath('userData'), 'logs')
     }
@@ -396,9 +396,9 @@ app.whenReady().then(() => {
             "default-src 'self'; " +
             "connect-src 'self' http://127.0.0.1:8001 https://api.novivo.net; " +
             "script-src 'self'; " +
-            "style-src 'self' 'unsafe-inline'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: blob:; " +
-            "font-src 'self' data:; " +
+            "font-src 'self' data: https://fonts.gstatic.com; " +
             "media-src 'self' blob:;"
           ],
         },

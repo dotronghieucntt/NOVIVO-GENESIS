@@ -2,7 +2,7 @@
   "name": "novivo-genesis",
   "private": true,
   "version": "2.0.0",
-  "description": "NOVIVO GENESIS AI Content Planer â€“ lÃªn káº¿ hoáº¡ch ná»™i dung thÃ´ng minh vá»›i AI",
+  "description": "NOVIVO GENESIS — nền tảng lập kế hoạch và sản xuất nội dung AI",
   "author": "NOVIVO GENESIS <support@novivo.net>",
   "type": "module",
   "scripts": {

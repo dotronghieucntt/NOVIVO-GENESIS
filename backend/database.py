@@ -7,20 +7,29 @@ from sqlalchemy.orm import sessionmaker
 from config import settings
 
 
+def _sqlite_path_from_url(database_url: str) -> Path | None:
+    prefix = "sqlite:///"
+    if not database_url.startswith(prefix):
+        return None
+
+    raw_path = database_url[len(prefix):]
+    if raw_path.startswith("./"):
+        return Path(raw_path[2:])
+    return Path(raw_path)
+
+
 def _ensure_sqlite_legacy_fallback(database_url: str) -> None:
     """Copy the legacy database into the NOVIVO GENESIS database path when needed."""
-    prefix = "sqlite:///./"
-    if not database_url.startswith(prefix):
+    target = _sqlite_path_from_url(database_url)
+    if target is None or target.name != "novivo_genesis.db" or target.exists():
         return
 
-    db_name = database_url[len(prefix):]
-    if db_name != "novivo_genesis.db":
-        return
-
-    target = Path(db_name)
-    legacy = Path("content" + "_planner.db")
-    if not target.exists() and legacy.exists():
+    legacy = target.with_name("content" + "_planner.db")
+    fallback_legacy = Path("content" + "_planner.db")
+    if legacy.exists():
         shutil.copy2(legacy, target)
+    elif fallback_legacy.exists():
+        shutil.copy2(fallback_legacy, target)
 
 
 _ensure_sqlite_legacy_fallback(settings.DATABASE_URL)
