@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Truth Router (Giá Trị & Chân Lý)
+NOVIVO GENESIS Universe Engine — Truth Router (Giá Trị & Chân Lý)
 Prefix: /api/truth
 """
 

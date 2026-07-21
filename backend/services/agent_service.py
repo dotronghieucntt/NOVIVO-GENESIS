@@ -75,7 +75,7 @@ def _fetch_rich_rag_context(
 
     library_source options (set via Universe.library_source):
       "internal" → company_knowledge (rag_service) — Thư viện nội bộ
-      "external" → novivo_ext_library (ext_library_service) — Kho tư liệu thực tế
+      "external" → novivo_genesis_ext_library (ext_library_service) — Kho tư liệu thực tế
       "both"     → cả hai
       "none"     → bỏ qua, không trả về gì
 
@@ -89,7 +89,7 @@ def _fetch_rich_rag_context(
     seen: set[str] = set()
     all_chunks: list[dict] = []
 
-    # ── EXTERNAL: novivo_ext_library via ext_library_service ──────────────
+    # ── EXTERNAL: novivo_genesis_ext_library via ext_library_service ──────────────
     if library_source == "external" and universe_id is not None:
         try:
             from services.ext_library_service import query_ext_library

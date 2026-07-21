@@ -1,5 +1,5 @@
 import sqlite3
-conn = sqlite3.connect('content_planner.db')
+conn = sqlite3.connect('novivo_genesis.db')
 cur = conn.cursor()
 cur.execute("UPDATE universes SET name=? WHERE id=4", ("Chứng chỉ ISO",))
 conn.commit()

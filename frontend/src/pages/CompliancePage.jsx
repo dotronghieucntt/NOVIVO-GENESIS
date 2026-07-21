@@ -566,7 +566,7 @@ function ChecklistTab() {
 
   const downloadTxt = () => {
     if (!checklist.length) return
-    const text = `CHECKLIST PHÁP LÝ NOVIVO\nTập: ${episodeTitle}\nPlatform: ${PLATFORMS.find(p => p.value === platform)?.label || platform}\nNgày: ${new Date().toLocaleDateString('vi-VN')}\n\n${checklist.map((item, i) => `${checked[i] ? '✓' : '○'} ${item}`).join('\n')}`
+    const text = `CHECKLIST PHÁP LÝ NOVIVO GENESIS\nTập: ${episodeTitle}\nPlatform: ${PLATFORMS.find(p => p.value === platform)?.label || platform}\nNgày: ${new Date().toLocaleDateString('vi-VN')}\n\n${checklist.map((item, i) => `${checked[i] ? '✓' : '○'} ${item}`).join('\n')}`
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')

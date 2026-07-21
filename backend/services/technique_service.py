@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Cinematic Technique Service (Kỹ Xảo — Module 6)
+NOVIVO GENESIS Universe Engine — Cinematic Technique Service (Kỹ Xảo — Module 6)
 
 The 6th prompt layer. Complete 6-layer architecture:
 
@@ -37,12 +37,14 @@ from models.universe import (
 )
 from config import settings
 from services.chroma_ef import get_embedding_function
+from services.chroma_compat import get_collection_with_legacy_fallback
 from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
 # ── ChromaDB ───────────────────────────────────────────────────────────────────
-_TECHNIQUE_COLLECTION_NAME = "novivo_technique_library"
+_TECHNIQUE_COLLECTION_NAME = "novivo_genesis_technique_library"
+_TECHNIQUE_LEGACY_COLLECTION_NAME = "novivo" + "_technique_library"
 _technique_client = None
 _technique_collection = None
 _technique_available: Optional[bool] = None
@@ -57,8 +59,9 @@ def _get_technique_collection():
     try:
         import chromadb
         _technique_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _technique_collection = _technique_client.get_or_create_collection(
+        _technique_collection = _techniqueget_collection_with_legacy_fallback(_client,
             name=_TECHNIQUE_COLLECTION_NAME,
+            legacy_name=_TECHNIQUE_LEGACY_COLLECTION_NAME,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )

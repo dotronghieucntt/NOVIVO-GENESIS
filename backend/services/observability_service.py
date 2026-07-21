@@ -1,5 +1,5 @@
 """
-NOVIVO — Observability Layer Service
+NOVIVO GENESIS — Observability Layer Service
 
 "Kính hiển vi của hệ thống" — mày thấy hệ thống đang biết gì,
 đang học gì, đang thay đổi thế nào, và thay đổi đó tốt hay xấu.
@@ -370,7 +370,7 @@ def get_dna_diff(db: Session, days: int = 7, limit: int = 50) -> dict:
 # ─── FOUNDER OVERRIDE ─────────────────────────────────────────────────────────
 
 _OVERRIDE_PROMPT = """
-Mày là AI phân tích lệnh override của Founder trong hệ thống NOVIVO.
+Mày là AI phân tích lệnh override của Founder trong hệ thống NOVIVO GENESIS.
 Founder vừa nói một điều về hệ thống. Mày cần phân tích:
 
 1. module: module nào bị ảnh hưởng? (rules/formula/technique/platform/voice/failure)

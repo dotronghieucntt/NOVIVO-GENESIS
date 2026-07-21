@@ -1,5 +1,5 @@
 """
-NOVIVO — Canvas Intelligence Router
+NOVIVO GENESIS — Canvas Intelligence Router
 
 Prefix: /api/canvas
 """

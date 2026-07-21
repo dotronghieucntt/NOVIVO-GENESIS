@@ -652,7 +652,7 @@ async def _async_link_tracker_scheduler():
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
-    description="AI Content Planner API — Powered by Gemini",
+    description="NOVIVO GENESIS API — Powered by Gemini",
     lifespan=lifespan,
 )
 

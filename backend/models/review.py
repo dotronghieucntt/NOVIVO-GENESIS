@@ -1,5 +1,5 @@
 """
-NOVIVO — 3-Tầng AI Code Review Models
+NOVIVO GENESIS — 3-Tầng AI Code Review Models
 
 Tầng 1 — Worker   : ReviewFinding  — raw findings mỗi file/log/metric
 Tầng 2 — Aggregator: ReviewSummary — bản tổng hợp 1 chu trình

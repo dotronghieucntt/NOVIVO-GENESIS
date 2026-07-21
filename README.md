@@ -1,9 +1,9 @@
-# NOVIVO Agent Planer
+# NOVIVO GENESIS
 
 > Desktop app AI lên kế hoạch nội dung TikTok & Reels — Powered by Gemini 2.5 Flash
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/dotronghieucntt/NOVIVO-Agent-Planer/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/dotronghieucntt/NOVIVO-Agent-Planer/releases)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/dotronghieucntt/NOVIVO-GENESIS/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/dotronghieucntt/NOVIVO-GENESIS/releases)
 [![Python](https://img.shields.io/badge/python-3.11+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -91,16 +91,16 @@ scripts\build_all.bat
 Pipeline tự động:
 1. Build Python backend → PyInstaller (`dist-backend/`)
 2. Build Electron app → NSIS installer + portable zip (`frontend/dist-electron/`)
-3. Tạo bản Full ZIP chứa toàn bộ (`dist/NOVIVO-Agent-Planer-Full-vX.Y.Z.zip`)
+3. Tạo bản Full ZIP chứa toàn bộ (`dist/NOVIVO-GENESIS-Full-vX.Y.Z.zip`)
 4. Upload lên GitHub Releases
 
 ### Sản phẩm build
 
 | File | Mô tả |
 |---|---|
-| `NOVIVO Agent Planer Setup X.Y.Z.exe` | Bản cập nhật — NSIS installer |
-| `NOVIVO Agent Planer X.Y.Z.zip` | Bản portable Electron |
-| `NOVIVO-Agent-Planer-Full-vX.Y.Z.zip` | **Bản full** — gồm cả backend & frontend |
+| `NOVIVO GENESIS Setup X.Y.Z.exe` | Bản cập nhật — NSIS installer |
+| `NOVIVO GENESIS X.Y.Z.zip` | Bản portable Electron |
+| `NOVIVO-GENESIS-Full-vX.Y.Z.zip` | **Bản full** — gồm cả backend & frontend |
 
 ---
 
@@ -116,7 +116,7 @@ Pipeline tự động:
 │   │   └── web_search_service.py  # Tavily search
 │   ├── routers/                   # API endpoints
 │   ├── models/                    # SQLAlchemy models
-│   ├── novivo_backend.spec        # PyInstaller build spec
+│   ├── novivo_genesis_backend.spec        # PyInstaller build spec
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -146,7 +146,7 @@ Pipeline tự động:
 
 ## License
 
-MIT © [NOVIVO](https://github.com/dotronghieucntt)
+MIT © [NOVIVO GENESIS](https://github.com/dotronghieucntt)
 
 
 ---
@@ -203,7 +203,7 @@ npm run electron:dev
 ```bash
 cd frontend
 npm run electron:build
-# Output: dist-electron/AI Content Planner Setup.exe
+# Output: dist-electron/NOVIVO GENESIS Setup.exe
 ```
 
 ---

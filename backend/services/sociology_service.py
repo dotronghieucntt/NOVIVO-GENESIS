@@ -484,7 +484,7 @@ async def ai_map_issues(db, universe_id: int) -> dict:
     ])
 
     prompt = f"""
-Bạn là Sociology Analyst cho hệ thống NOVIVO.
+Bạn là Sociology Analyst cho hệ thống NOVIVO GENESIS.
 
 VŨ TRỤ CẦN PHÂN TÍCH:
 Tên: {universe.name}
@@ -649,7 +649,7 @@ async def ai_evaluate_episode(db, universe_id: int, episode_num: int,
     ])
 
     prompt = f"""
-Bạn là Sociology Evaluator cho hệ thống NOVIVO.
+Bạn là Sociology Evaluator cho hệ thống NOVIVO GENESIS.
 
 Vũ trụ: {universe.name}
 Tập số: {episode_num}

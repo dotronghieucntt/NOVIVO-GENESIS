@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Viral Formula Service (Công Nghệ Lõi — Module 5)
+NOVIVO GENESIS Universe Engine — Viral Formula Service (Công Nghệ Lõi — Module 5)
 
 The 5th prompt layer. Complete 5-layer architecture:
 
@@ -41,12 +41,14 @@ from models.universe import (
 )
 from config import settings
 from services.chroma_ef import get_embedding_function
+from services.chroma_compat import get_collection_with_legacy_fallback
 from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
 # ── ChromaDB collection for formula semantic search ────────────────────────────
-_FORMULA_COLLECTION_NAME = "novivo_formula_library"
+_FORMULA_COLLECTION_NAME = "novivo_genesis_formula_library"
+_FORMULA_LEGACY_COLLECTION_NAME = "novivo" + "_formula_library"
 _formula_client = None
 _formula_collection = None
 _formula_available: Optional[bool] = None
@@ -61,8 +63,9 @@ def _get_formula_collection():
     try:
         import chromadb
         _formula_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _formula_collection = _formula_client.get_or_create_collection(
+        _formula_collection = _formulaget_collection_with_legacy_fallback(_client,
             name=_FORMULA_COLLECTION_NAME,
+            legacy_name=_FORMULA_LEGACY_COLLECTION_NAME,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )

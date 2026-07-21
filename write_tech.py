@@ -299,7 +299,7 @@ function AIPanel({ entry, onRefresh }) {
       key: 'impact',
       label: 'Phân Tích Impact',
       icon: Layers,
-      tip: 'AI xác định công nghệ này ảnh hưởng đến module nào trong hệ thống NOVIVO, mức độ tác động cụ thể.',
+      tip: 'AI xác định công nghệ này ảnh hưởng đến module nào trong hệ thống NOVIVO GENESIS, mức độ tác động cụ thể.',
       color: 'text-pink-400 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20',
     },
   ]
@@ -899,7 +899,7 @@ function AddQuickTab({ reference, onCreated }) {
               </Tooltip>
             </div>
             <div>
-              <label className={LABEL}>Áp dụng vào NOVIVO như thế nào?</label>
+              <label className={LABEL}>Áp dụng vào NOVIVO GENESIS như thế nào?</label>
               <Tooltip text="Cụ thể có thể dùng vào đâu trong pipeline: thay thế bước nào, tiết kiệm gì, nâng cao gì?" maxWidth={300} position="right">
                 <textarea className={INPUT + ' text-xs resize-none'} rows={2} placeholder="Module nào, bước nào, thay thế gì..."
                   value={form.potential_use} onChange={e => setForm(p => ({ ...p, potential_use: e.target.value }))} />
@@ -933,7 +933,7 @@ function AddQuickTab({ reference, onCreated }) {
           </div>
           <Tooltip text="Mô tả tự nhiên về công nghệ vừa phát hiện. Ví dụ: 'Tao vừa thấy Kling AI 2.0 có thể tạo video 4K từ text với motion control tuyệt vời, dùng được không?'" maxWidth={340} position="top" className="w-full">
             <textarea className={INPUT + ' text-xs resize-none'} rows={4}
-              placeholder={`Ví dụ:\n"Tao vừa thấy ElevenLabs ra tính năng Voice Design — tạo giọng custom từ text description. Cực kỳ chính xác cảm xúc. Áp vào nhân vật NOVIVO được không?"`}
+              placeholder={`Ví dụ:\n"Tao vừa thấy ElevenLabs ra tính năng Voice Design — tạo giọng custom từ text description. Cực kỳ chính xác cảm xúc. Áp vào nhân vật NOVIVO GENESIS được không?"`}
               value={chatText} onChange={e => setChatText(e.target.value)} />
           </Tooltip>
           <Tooltip text="Gửi đến Gemini để phân tích và tạo entry draft. Gemini sẽ tự đánh giá 4 câu hỏi và đề xuất độ ưu tiên." maxWidth={280} position="top">

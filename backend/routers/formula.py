@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Viral Formula Router (Công Nghệ Lõi — Module 5)
+NOVIVO GENESIS Universe Engine — Viral Formula Router (Công Nghệ Lõi — Module 5)
 
 Endpoints:
   GET    /api/formula/                         List all formulas (with filters)

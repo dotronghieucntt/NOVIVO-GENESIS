@@ -1,5 +1,5 @@
 """
-NOVIVO — Xã Hội Vạn Vật Router (Module 4 — Society Layer)
+NOVIVO GENESIS — Xã Hội Vạn Vật Router (Module 4 — Society Layer)
 
 REST API for reading and writing the 4th Orchestrator prompt layer:
   System Prompt = Quy Tắc

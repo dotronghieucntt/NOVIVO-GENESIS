@@ -5,7 +5,7 @@ Kết nối Vũ trụ bên trong với thế giới bên ngoài.
 
 Triết lý:
   Các channel thông thường thấy trend → chạy theo → làm nội dung về trend → trông rẻ tiền.
-  NOVIVO thấy trend → lồng vào Vũ trụ đang có sẵn → trông tự nhiên / có chiều sâu.
+  NOVIVO GENESIS thấy trend → lồng vào Vũ trụ đang có sẵn → trông tự nhiên / có chiều sâu.
   Khán giả không biết mày đang ăn theo trend.
   Họ chỉ thấy Vũ trụ họ yêu thích đang phản chiếu cuộc sống của họ.
 

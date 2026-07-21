@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title NOVIVO Genesis Watchdog
+title NOVIVO GENESIS Watchdog
 
 set "ROOT=%~dp0"
 set "PYTHON=python"
@@ -12,6 +12,6 @@ if not exist "%WATCHDOG%" (
     exit /b 1
 )
 
-echo Dang mo NOVIVO Genesis Watchdog...
-start "NOVIVO Genesis Watchdog" /d "%ROOT%" "%PYTHON%" "%WATCHDOG%"
+echo Dang mo NOVIVO GENESIS Watchdog...
+start "NOVIVO GENESIS Watchdog" /d "%ROOT%" "%PYTHON%" "%WATCHDOG%"
 exit /b 0

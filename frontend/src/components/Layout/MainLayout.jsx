@@ -25,7 +25,7 @@ export default function MainLayout() {
             <Menu size={20} className="text-gray-300" />
           )}
         </button>
-        <div className="text-sm font-semibold text-gray-200">NOVIVO</div>
+        <div className="text-sm font-semibold text-gray-200">NOVIVO GENESIS</div>
         <div className="w-8" /> {/* Spacer for alignment */}
       </div>
 

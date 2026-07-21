@@ -12,7 +12,7 @@ Ngăn nào lấy dữ liệu từ đâu:
   06. bi_an_chua_giai ← LoreMystery (MỚI)
   07. ky_uc_cong_dong ← CommunitySignal + Episode lore summaries (đã có)
 
-ChromaDB: dùng chung collection 'novivo_universe_memory'
+ChromaDB: dùng chung collection 'novivo_genesis_universe_memory'
   doc_type values: bien_nien_su | ho_so_nhan_vat | ban_do_the_gioi |
                    kho_vat_pham | luat_le_cam_ky | bi_an_chua_giai | ky_uc_cong_dong
 """

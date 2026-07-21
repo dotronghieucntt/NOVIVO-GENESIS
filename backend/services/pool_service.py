@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Pool Service (Hồ Tổng Hợp / Pooling Idea Engine)
+NOVIVO GENESIS Universe Engine — Pool Service (Hồ Tổng Hợp / Pooling Idea Engine)
 
 4-bước xử lý:
   1. THU THẬP  — collect_signals(): quét toàn bộ module, tổng hợp tín hiệu mới
@@ -1001,7 +1001,7 @@ async def filter_and_group(signals: list[PoolSignal]) -> dict:
 
     signal_text = "\n".join(lines)
 
-    prompt = f"""Bạn là AI lọc tín hiệu thông minh của hệ thống NOVIVO.
+    prompt = f"""Bạn là AI lọc tín hiệu thông minh của hệ thống NOVIVO GENESIS.
 
 Dưới đây là {len(signals)} tín hiệu mới trong Hồ Ý Tưởng (Pool):
 
@@ -1148,7 +1148,7 @@ async def _curate_signals_for_master_prompt(
             f"content={str(s.noi_dung or '')[:260]}; action={str(s.de_xuat_hanh_dong or '')[:160]}"
         )
 
-    prompt = f"""You are the Signal Curator for NOVIVO Pooling Idea.
+    prompt = f"""You are the Signal Curator for NOVIVO GENESIS Pooling Idea.
 
 Episode target: {episode_ref or 'unknown'}
 Available signals: {len(signals)}
@@ -1278,7 +1278,7 @@ async def synthesize_master_prompt(
 
     ep_line = f"— TẬP {episode_ref}" if episode_ref else "— TẠO Ý TƯỞNG MỚI"
 
-    synthesis_prompt = f"""Bạn là AI tổng hợp ngữ cảnh của hệ thống NOVIVO.
+    synthesis_prompt = f"""Bạn là AI tổng hợp ngữ cảnh của hệ thống NOVIVO GENESIS.
 
 Vũ trụ: {uni_name} (giai đoạn: {uni_phase})
 {f'Tập tham chiếu: {episode_ref}' if episode_ref else ''}

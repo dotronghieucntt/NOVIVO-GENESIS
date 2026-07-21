@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Knowledge Graph Service (Module 7)
+NOVIVO GENESIS Universe Engine — Knowledge Graph Service (Module 7)
 
 Module 7 does NOT generate content. Its sole purpose:
   - Map what data exists across all 6 modules for every Universe
@@ -32,6 +32,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
+from services.chroma_compat import get_collection_with_legacy_fallback
 from models.universe import (
     Universe, UniverseSociety, MacroArc, SeasonArc,
     UniverseCharacter, CharacterRole,
@@ -65,8 +66,10 @@ def _count_lore(universe_id: int) -> int:
         from config import settings
         from services.chroma_ef import get_embedding_function
         client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        col = client.get_or_create_collection(
-            "novivo_universe_memory",
+        col = get_collection_with_legacy_fallback(
+            client,
+            name="novivo_genesis_universe_memory",
+            legacy_name="novivo" + "_universe_memory",
             embedding_function=get_embedding_function(),
         )
         results = col.get(

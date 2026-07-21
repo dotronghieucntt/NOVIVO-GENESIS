@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title NOVIVO Agent Planer - Build Release
+title NOVIVO GENESIS - Build Release
 
 set "ROOT=%~dp0"
 cd /d "%ROOT%"
@@ -19,7 +19,7 @@ set VERSION=%VERSION:"=%
 
 echo.
 echo  ==============================================
-echo    NOVIVO Agent Planer - Build Release v%VERSION%
+echo    NOVIVO GENESIS - Build Release v%VERSION%
 echo  ==============================================
 echo.
 
@@ -32,12 +32,12 @@ if not exist "venv\Scripts\pyinstaller.exe" (
     venv\Scripts\pip.exe install pyinstaller --quiet
 )
 
-if not exist "novivo_backend.spec" (
-    echo     ERROR: Khong tim thay novivo_backend.spec
+if not exist "novivo_genesis_backend.spec" (
+    echo     ERROR: Khong tim thay novivo_genesis_backend.spec
     pause & exit /b 1
 )
 
-venv\Scripts\pyinstaller.exe novivo_backend.spec ^
+venv\Scripts\pyinstaller.exe novivo_genesis_backend.spec ^
     --distpath "%ROOT%dist-backend" ^
     --workpath "%ROOT%build-tmp\backend" ^
     --noconfirm ^
@@ -47,7 +47,7 @@ if %ERRORLEVEL% NEQ 0 (
     echo     ERROR: Backend build that bai!
     pause & exit /b 1
 )
-echo     [OK] Backend built → dist-backend\novivo_backend\
+echo     [OK] Backend built → dist-backend\novivo_genesis_backend\
 
 :: ── 2. Build Electron frontend ───────────────────────────────────────────
 echo.
@@ -69,7 +69,7 @@ echo [3/4] Dang tao Full ZIP...
 cd /d "%ROOT%"
 
 set "DIST_DIR=%ROOT%dist"
-set "FULL_NAME=NOVIVO-Agent-Planer-Full-v%VERSION%"
+set "FULL_NAME=NOVIVO-GENESIS-Full-v%VERSION%"
 set "ZIP_STAGE=%DIST_DIR%\%FULL_NAME%"
 
 if not exist "%DIST_DIR%" mkdir "%DIST_DIR%"
@@ -79,12 +79,12 @@ mkdir "%ZIP_STAGE%\backend"
 mkdir "%ZIP_STAGE%\app"
 
 :: Copy PyInstaller backend
-if exist "%ROOT%dist-backend\novivo_backend" (
-    xcopy /e /i /q "%ROOT%dist-backend\novivo_backend" "%ZIP_STAGE%\backend\novivo_backend\"
+if exist "%ROOT%dist-backend\novivo_genesis_backend" (
+    xcopy /e /i /q "%ROOT%dist-backend\novivo_genesis_backend" "%ZIP_STAGE%\backend\novivo_genesis_backend\"
     :: Copy .env.example vào cạnh exe để user biết phải điền gì
-    copy "%ROOT%backend\.env.example" "%ZIP_STAGE%\backend\novivo_backend\.env.example" >nul 2>&1
+    copy "%ROOT%backend\.env.example" "%ZIP_STAGE%\backend\novivo_genesis_backend\.env.example" >nul 2>&1
 ) else (
-    echo     WARN: Khong tim thay dist-backend\novivo_backend, bo qua.
+    echo     WARN: Khong tim thay dist-backend\novivo_genesis_backend, bo qua.
 )
 
 :: Copy Electron portable (win-unpacked)
@@ -122,7 +122,7 @@ echo  ==============================================
 echo    Build xong!
 echo    - Installer : frontend\dist-electron\
 echo    - Full ZIP  : dist\%FULL_NAME%.zip
-echo    - GitHub    : https://github.com/dotronghieucntt/NOVIVO-Agent-Planer/releases
+echo    - GitHub    : https://github.com/dotronghieucntt/NOVIVO-GENESIS/releases
 echo  ==============================================
 echo.
 pause

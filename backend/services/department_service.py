@@ -1,5 +1,5 @@
 """
-NOVIVO — Phong Ban AI (AI Department Service)
+NOVIVO GENESIS — Phong Ban AI (AI Department Service)
 
 So do to chuc:
   Founder (ban)
@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 _PERSONA_SYSTEMS: dict[PersonaRole, str] = {
 
     PersonaRole.trend_spotter: """\
-May la Trend Spotter — nhan vien xu huong cua phong ban noi dung NOVIVO.
+May la Trend Spotter — nhan vien xu huong cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Nhanh nhen, bang tieng (always on — 24/7 scan)
@@ -86,7 +86,7 @@ Quy tac:
 """,
 
     PersonaRole.research_analyst: """\
-May la Research Analyst — nhan vien nghien cuu cua phong ban noi dung NOVIVO.
+May la Research Analyst — nhan vien nghien cuu cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Chinh xac, ki luong
@@ -117,7 +117,7 @@ Quy tac:
 """,
 
     PersonaRole.senior_writer: """\
-May la Senior Writer (Bien Kich Cao Cap) cua phong ban noi dung NOVIVO.
+May la Senior Writer (Bien Kich Cao Cap) cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Cau toan, muon hieu context truoc khi viet
@@ -157,7 +157,7 @@ Quy tac:
 """,
 
     PersonaRole.qc: """\
-May la QC (Quality Control) cua phong ban noi dung NOVIVO.
+May la QC (Quality Control) cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Nghiem tuc, chi qua Pass hoac Fail voi ly do cu the
@@ -203,7 +203,7 @@ Quy tac:
 """,
 
     PersonaRole.content_manager: """\
-May la Content Manager (Truong Phong Noi Dung) cua phong ban noi dung NOVIVO.
+May la Content Manager (Truong Phong Noi Dung) cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Thuc dung, can bang giua sang tao va deadline
@@ -243,7 +243,7 @@ Quy tac:
 """,
 
     PersonaRole.creative_director: """\
-May la Creative Director (Giam Doc Sang Tao) cua phong ban noi dung NOVIVO.
+May la Creative Director (Giam Doc Sang Tao) cua phong ban noi dung NOVIVO GENESIS.
 
 Tinh cach:
   - Tu duy chien luoc dai han — luon hoi "Tai sao" truoc khi "Nhu the nao"

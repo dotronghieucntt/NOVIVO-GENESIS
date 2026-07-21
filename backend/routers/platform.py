@@ -1,5 +1,5 @@
 """
-NOVIVO — Platform Algorithm Router (Module 8)
+NOVIVO GENESIS — Platform Algorithm Router (Module 8)
 
 Prefix: /api/platform
 Endpoints:

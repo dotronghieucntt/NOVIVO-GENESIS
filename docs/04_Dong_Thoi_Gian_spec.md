@@ -17,7 +17,7 @@ Mọi vũ trụ đều đi qua 5 trạng thái phát triển, nhằm tạo ra s�
 4. **Biến Cố:** Khủng hoảng, mất mát, đối mặt thử thách lớn.
 5. **Phục Sinh:** Vượt qua khó khăn, đạt đến một tầm vóc mới.
 
-## 4. Tích hợp Hệ thống Novivo (Database Schema & Agent Logic)
+## 4. Tích hợp Hệ thống NOVIVO GENESIS (Database Schema & Agent Logic)
 
 ### 4.1. Cập nhật Database
 Thêm cấu trúc lưu trữ trạng thái hiện tại vào Database:

@@ -1,10 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-PyInstaller build spec cho NOVIVO Agent Planer Backend.
+PyInstaller build spec cho NOVIVO GENESIS Backend.
 
 Build (LUÔN dùng venv PyInstaller):
   cd backend
-  venv\Scripts\pyinstaller.exe novivo_backend.spec ^
+  venv\Scripts\pyinstaller.exe novivo_genesis_backend.spec ^
       --distpath ..\dist-backend ^
       --workpath ..\build-backend ^
       --noconfirm --clean
@@ -135,7 +135,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="novivo_backend",
+    name="novivo_genesis_backend",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -158,5 +158,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="novivo_backend",
+    name="novivo_genesis_backend",
 )

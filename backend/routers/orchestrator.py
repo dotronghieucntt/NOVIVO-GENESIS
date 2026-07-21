@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Orchestrator Router (Tầng 2: Bộ Não Điều Phối)
+NOVIVO GENESIS Universe Engine — Orchestrator Router (Tầng 2: Bộ Não Điều Phối)
 
 Endpoints:
   POST /api/orchestrator/run/{universe_id}   — Generate next episode (script + timeline.json)

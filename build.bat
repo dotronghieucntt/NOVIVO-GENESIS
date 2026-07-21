@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title NOVIVO - Build
+title NOVIVO GENESIS - Build
 
 set "ROOT=%~dp0"
 set "BACKEND=%ROOT%backend"
@@ -9,7 +9,7 @@ set "VENV_PYI=%BACKEND%\venv\Scripts\pyinstaller.exe"
 
 echo.
 echo  ==========================================
-echo    NOVIVO - Build Backend + Electron
+echo    NOVIVO GENESIS - Build Backend + Electron
 echo  ==========================================
 echo.
 
@@ -25,7 +25,7 @@ if not exist "%VENV_PYI%" (
 :: ─────────────────────────────────────────────────────────────────────────
 echo [1/3] Build backend...
 cd "%BACKEND%"
-"%VENV_PYI%" novivo_backend.spec ^
+"%VENV_PYI%" novivo_genesis_backend.spec ^
     --distpath "../dist-backend" ^
     --workpath "../build-backend" ^
     --noconfirm --clean

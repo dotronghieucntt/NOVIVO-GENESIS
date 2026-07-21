@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Analytics Router (Tầng 4: Vòng Lặp Tiến Hóa)
+NOVIVO GENESIS Universe Engine — Analytics Router (Tầng 4: Vòng Lặp Tiến Hóa)
 
 Endpoints:
   POST /api/analytics/metrics/{episode_id}       — Ingest performance metrics (manual or scraper)

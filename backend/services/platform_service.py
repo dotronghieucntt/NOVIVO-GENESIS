@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Platform Algorithm Service (Module 8)
+NOVIVO GENESIS Universe Engine — Platform Algorithm Service (Module 8)
 
 The 8th layer — "đăng nội dung THẾ NÀO để platform đẩy"
 

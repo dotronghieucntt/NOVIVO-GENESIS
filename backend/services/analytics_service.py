@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Analytics & Feedback Loop Service (Tầng 4: Vòng Lặp Tiến Hóa)
+NOVIVO GENESIS Universe Engine — Analytics & Feedback Loop Service (Tầng 4: Vòng Lặp Tiến Hóa)
 
 Responsibilities:
   1. Ingest performance metrics (manual entry or future scraper integration)

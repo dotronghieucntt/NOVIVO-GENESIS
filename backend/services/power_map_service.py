@@ -1,5 +1,5 @@
 """
-NOVIVO Power Map Service — Chính Trị / Quyền Lực / Giai Cấp (Module 19)
+NOVIVO GENESIS Power Map Service — Chính Trị / Quyền Lực / Giai Cấp (Module 19)
 
 "Kỹ thuật có thể copy. Công thức có thể học.
  Triết lý chính trị và quyền lực được thể hiện nhất quán
@@ -67,7 +67,7 @@ DEFAULT_COMPANY_TIERS = [
     },
     {
         "tier": 2,
-        "name": "Tầng Điều Phối — NOVIVO Engine (AI)",
+        "name": "Tầng Điều Phối — NOVIVO GENESIS Engine (AI)",
         "rights": "Ra quyết định vận hành hàng ngày — sinh kịch bản, đào tạo, báo cáo",
         "responsibilities": "Đảm bảo output đúng triết lý Founder",
         "limits": "Không được vượt qua Founder",

@@ -1,5 +1,5 @@
 """
-NOVIVO Real World Events Service — Hệ thống Sự kiện Thực tế
+NOVIVO GENESIS Real World Events Service — Hệ thống Sự kiện Thực tế
 
 Radar quét thế giới bên ngoài và kéo nó vào Vũ trụ của bạn.
 

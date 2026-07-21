@@ -159,7 +159,7 @@ export default function PoolingPage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-white">Pooling Idea — Hồ Tổng Hợp</h1>
-            <p className="text-sm text-gray-400">Siêu não của NOVIVO — nơi mọi tín hiệu hội tụ trước khi thành sáng tạo</p>
+            <p className="text-sm text-gray-400">Siêu não của NOVIVO GENESIS — nơi mọi tín hiệu hội tụ trước khi thành sáng tạo</p>
           </div>
         </div>
 
@@ -1248,7 +1248,7 @@ function PushTab({ universeId, modules }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2 sm:mb-3 md:mb-5">
           <div>
-            <Tooltip text="Chọn module NOVIVO mà tín hiệu này xuất phát từ. Ảnh hưởng đến cách AI phân loại và ưu tiên." position="top" maxWidth={260}>
+            <Tooltip text="Chọn module NOVIVO GENESIS mà tín hiệu này xuất phát từ. Ảnh hưởng đến cách AI phân loại và ưu tiên." position="top" maxWidth={260}>
               <label className={LABEL}>Module nguồn</label>
             </Tooltip>
             <select value={form.nguon_module} onChange={e => setField('nguon_module', e.target.value)} className={SELECT}>

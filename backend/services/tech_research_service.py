@@ -310,7 +310,7 @@ async def chatbot_parse(db, user_text: str, user_id: int | None = None) -> dict:
     1. Extracts: name, domain, url, why_interesting, potential_use
     2. Evaluates: 4 evaluation questions
     3. Suggests: recommendation (test_now | watch | skip | integrate)
-    4. Maps: which NOVIVO modules are affected
+    4. Maps: which NOVIVO GENESIS modules are affected
     5. Proposes: test plan if recommendation is test_now
     """
     from models.tech_research import TechScan
@@ -412,7 +412,7 @@ async def generate_test_plan(db, entry_id: int) -> dict:
 
 
 async def assess_module_impact(db, entry_id: int) -> dict:
-    """AI identifies which NOVIVO modules are affected by this technology."""
+    """AI identifies which NOVIVO GENESIS modules are affected by this technology."""
     from models.tech_research import TechEntry
     entry = db.query(TechEntry).filter(TechEntry.id == entry_id).first()
     if not entry:
@@ -459,7 +459,7 @@ async def _ai_parse_tech(user_text: str) -> dict:
         modules_str = "\n".join([f"- Module {k}: {v}" for k, v in MODULE_MAP.items()])
 
         parse_prompt = f"""
-Bạn là Research Analyst cho NOVIVO — hệ thống sản xuất nội dung AI.
+Bạn là Research Analyst cho NOVIVO GENESIS — hệ thống sản xuất nội dung AI.
 
 User vừa chia sẻ phát hiện về một công nghệ / tool / technique mới:
 ---
@@ -473,7 +473,7 @@ Phân tích và trả về JSON:
   "description": "mô tả ngắn gọn 1-2 câu",
   "url": "URL nếu có, null nếu không",
   "why_interesting": "tại sao đáng chú ý — điểm mạnh cụ thể",
-  "potential_use": "áp dụng vào phần nào của NOVIVO cụ thể",
+  "potential_use": "áp dụng vào phần nào của NOVIVO GENESIS cụ thể",
   "tags": ["tag1", "tag2"],
   "priority": 5,
   "evaluation": {{
@@ -504,7 +504,7 @@ Phân tích và trả về JSON:
 Domains:
 {domains_str}
 
-NOVIVO Modules:
+NOVIVO GENESIS Modules:
 {modules_str}
 
 Quy tắc:
@@ -546,7 +546,7 @@ async def _ai_evaluate(entry) -> dict:
         from services.gemini_service import generate_text
 
         prompt = f"""
-Bạn là Research Analyst cho NOVIVO.
+Bạn là Research Analyst cho NOVIVO GENESIS.
 Đánh giá công nghệ/tool sau để xem có nên test và tích hợp vào hệ thống không.
 
 Tool: {entry.name}
@@ -571,7 +571,7 @@ Trả lời theo JSON:
 }}
 
 4 câu hỏi cốt lõi:
-1. Công nghệ này có thể áp vào sản xuất của NOVIVO không?
+1. Công nghệ này có thể áp vào sản xuất của NOVIVO GENESIS không?
 2. Nếu áp vào — output có tốt hơn không?
 3. Chi phí học và triển khai có xứng không?
 4. Đối thủ đã dùng chưa?
@@ -592,14 +592,14 @@ async def _ai_generate_test_plan(entry) -> dict:
         from services.gemini_service import generate_text
 
         prompt = f"""
-Tạo kế hoạch test cụ thể cho công nghệ sau trong hệ thống NOVIVO.
+Tạo kế hoạch test cụ thể cho công nghệ sau trong hệ thống NOVIVO GENESIS.
 
 Tool: {entry.name}
 Domain: {entry.domain}
 Mô tả: {entry.description or '(chưa có)'}
 Có thể dùng cho: {entry.potential_use or '(chưa có)'}
 
-Quy trình test 6 bước của NOVIVO:
+Quy trình test 6 bước của NOVIVO GENESIS:
 Bước 1: Sandbox test — thử trên 1 video không quan trọng
 Bước 2: Đánh giá kết quả so với baseline
 Bước 3: Nếu tốt hơn 20%+ → test thêm 3 video
@@ -637,14 +637,14 @@ Trả về JSON:
 
 
 async def _ai_assess_modules(entry) -> list:
-    """AI identifies which NOVIVO modules are impacted."""
+    """AI identifies which NOVIVO GENESIS modules are impacted."""
     try:
         from services.gemini_service import generate_text
 
         modules_str = "\n".join([f"- Module {k}: {v}" for k, v in MODULE_MAP.items()])
 
         prompt = f"""
-Tool mới vừa được phát hiện cho NOVIVO:
+Tool mới vừa được phát hiện cho NOVIVO GENESIS:
   Tên: {entry.name}
   Domain: {entry.domain}
   Mô tả: {entry.description or '(chưa có)'}
@@ -910,7 +910,7 @@ async def _ai_extract_from_crawl(page_text: str, source_url: str,
         hint_str = f"\nDomain gợi ý: {domain_hint}" if domain_hint else ""
 
         prompt = f"""
-Bạn là Research Analyst cho NOVIVO — hệ thống sản xuất nội dung AI.
+Bạn là Research Analyst cho NOVIVO GENESIS — hệ thống sản xuất nội dung AI.
 Đọc nội dung sau từ trang {source_url} và tìm các công nghệ / tool / technique mới đáng chú ý.{hint_str}
 
 === NỘI DUNG TRANG WEB ===
@@ -929,7 +929,7 @@ Trả về JSON array:
     "domain": "{domains_str}",
     "description": "mô tả 1-2 câu",
     "url": "link trực tiếp nếu có, null nếu không",
-    "why_interesting": "tại sao đáng chú ý với NOVIVO",
+    "why_interesting": "tại sao đáng chú ý với NOVIVO GENESIS",
     "potential_use": "áp dụng vào đâu trong quy trình sản xuất",
     "tags": ["tag1", "tag2"],
     "priority": 5,

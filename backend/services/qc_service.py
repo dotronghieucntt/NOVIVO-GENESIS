@@ -1,5 +1,5 @@
 """
-NOVIVO — QC Checklist Service (Kiểm soát đầu ra — Layer 1)
+NOVIVO GENESIS — QC Checklist Service (Kiểm soát đầu ra — Layer 1)
 
 Triết lý: "Đừng đào tạo nhân viên phán đoán — hãy thiết kế hệ thống để họ không thể phán đoán sai."
 

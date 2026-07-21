@@ -1,5 +1,5 @@
 """
-NOVIVO — Tầng 3: Review Judge Service
+NOVIVO GENESIS — Tầng 3: Review Judge Service
 
 Judge LLM (Claude Opus theo spec) — chạy sau Aggregator.
 Phân tích sâu, ưu tiên hoá vấn đề, tạo UpgradeProposal,
@@ -50,7 +50,7 @@ def _get_judge_model() -> str:
 
 
 _JUDGE_SYSTEM = """
-Mày là senior architect review hệ thống AI production (NOVIVO Universe Engine).
+Mày là senior architect review hệ thống AI production (NOVIVO GENESIS Universe Engine).
 Stack: FastAPI + SQLAlchemy + SQLite + Gemini AI + ChromaDB.
 
 Mày nhận bản tổng hợp từ automated code review.

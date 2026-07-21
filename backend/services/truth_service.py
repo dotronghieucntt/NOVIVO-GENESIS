@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Truth Service (Giá Trị & Chân Lý Layer)
+NOVIVO GENESIS Universe Engine — Truth Service (Giá Trị & Chân Lý Layer)
 
 Conscience layer for the Orchestrator:
   - Maintains a global Kho Chân Lý (Universal Truth Library) — 7 categories, seeded at startup
@@ -381,7 +381,7 @@ async def validate_script_for_values(
 
     uv = get_universe_values(db, universe_id)
 
-    prompt = f"""Bạn là trợ lý kiểm tra "lương tâm kịch bản" cho hệ thống NOVIVO.
+    prompt = f"""Bạn là trợ lý kiểm tra "lương tâm kịch bản" cho hệ thống NOVIVO GENESIS.
 
 GIÁ TRỊ VŨ TRỤ:
 - Chân lý trung tâm: {uv.central_truth or 'Chưa cấu hình'}

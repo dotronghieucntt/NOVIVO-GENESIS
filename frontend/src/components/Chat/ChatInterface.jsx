@@ -10,7 +10,7 @@ import { streamChat, chatApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
-const WELCOME = `Xin chào! Tôi là **AI Content Agent** của NOVIVO 🚀
+const WELCOME = `Xin chào! Tôi là **AI Content Agent** của NOVIVO GENESIS 🚀
 
 Tôi có **6 nhóm kỹ năng** — bấm vào tab bên dưới để xem gợi ý:
 

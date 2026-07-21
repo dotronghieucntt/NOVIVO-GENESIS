@@ -1,5 +1,5 @@
 """
-NOVIVO — Kỹ Xảo Router (Module 6: Cinematic Technique Library)
+NOVIVO GENESIS — Kỹ Xảo Router (Module 6: Cinematic Technique Library)
 
 Endpoints:
   GET    /api/technique/               — list (filterable by tang/nhom/universe)

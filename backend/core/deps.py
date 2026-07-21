@@ -14,9 +14,9 @@ logger = logging.getLogger("deps")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
-NOVIVO_ME_URL = "https://api.novivo.net/api/auth/me"
+NOVIVO_GENESIS_ME_URL = "https://api.novivo.net/api/auth/me"
 
-# NOVIVO roles that map to local admin
+# NOVIVO GENESIS roles that map to local admin
 _ADMIN_ROLES = {"admin", "superadmin", "manager"}
 
 # ── Simple in-memory token cache (TTL = 5 min) ───────────────────────────────
@@ -37,7 +37,7 @@ def _try_decode_local_jwt(token: str) -> dict:
 
 
 def _get_novivo_user(token: str) -> dict:
-    """Validate token against NOVIVO API with 5-minute cache."""
+    """Validate token against NOVIVO GENESIS API with 5-minute cache."""
     now = time.time()
     cached = _token_cache.get(token)
     if cached and now - cached[1] < _CACHE_TTL:
@@ -45,7 +45,7 @@ def _get_novivo_user(token: str) -> dict:
 
     try:
         resp = httpx.get(
-            NOVIVO_ME_URL,
+            NOVIVO_GENESIS_ME_URL,
             headers={"Authorization": f"Bearer {token}"},
             timeout=10,
         )
@@ -58,7 +58,7 @@ def _get_novivo_user(token: str) -> dict:
     if resp.status_code != 200:
         # Evict stale cache if any
         _token_cache.pop(token, None)
-        logger.warning("NOVIVO /auth/me returned %s: %s", resp.status_code, resp.text[:200])
+        logger.warning("NOVIVO GENESIS /auth/me returned %s: %s", resp.status_code, resp.text[:200])
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -68,14 +68,14 @@ def _get_novivo_user(token: str) -> dict:
     try:
         data = resp.json()
     except Exception:
-        logger.error("NOVIVO /auth/me returned non-JSON 200: %s", resp.text[:200])
+        logger.error("NOVIVO GENESIS /auth/me returned non-JSON 200: %s", resp.text[:200])
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Unwrap various NOVIVO response shapes:
+    # Unwrap various NOVIVO GENESIS response shapes:
     # { user: {...} }  /  { data: { user: {...} } }  /  { data: {...} }  /  { ...flat... }
     info = data
     if isinstance(info, dict):
@@ -124,7 +124,7 @@ def get_current_user(
         except Exception as e:
             logger.warning(f"[AUTH] Local JWT validation failed: {e}")
     
-    # 2. Fall back to NOVIVO API validation (for production)
+    # 2. Fall back to NOVIVO GENESIS API validation (for production)
     try:
         info = _get_novivo_user(token)
     except HTTPException:
@@ -139,7 +139,7 @@ def get_current_user(
 
     username: str = info.get("username") or info.get("userName") or ""
     if not username:
-        logger.error("No username in NOVIVO info: %s", info)
+        logger.error("No username in NOVIVO GENESIS info: %s", info)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",

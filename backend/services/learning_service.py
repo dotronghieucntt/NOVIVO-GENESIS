@@ -1,5 +1,5 @@
 """
-NOVIVO — Active Learning Loop Service (Module 12)
+NOVIVO GENESIS — Active Learning Loop Service (Module 12)
 
 "Không hỏi = không học = chỉ là công cụ tự động, không phải sinh vật học tập."
 
@@ -32,11 +32,13 @@ from models.universe import (
 from config import settings
 from services.gemini_service import generate_text
 from services.chroma_ef import get_embedding_function
+from services.chroma_compat import get_collection_with_legacy_fallback
 from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
-_LESSON_COLLECTION = "novivo_lesson_library"
+_LESSON_COLLECTION = "novivo_genesis_lesson_library"
+_LESSON_LEGACY_COLLECTION = "novivo" + "_lesson_library"
 _lesson_client = None
 _lesson_collection = None
 _lesson_available: Optional[bool] = None
@@ -65,8 +67,9 @@ def _get_collection():
     try:
         import chromadb
         _lesson_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _lesson_collection = _lesson_client.get_or_create_collection(
+        _lesson_collection = _lessonget_collection_with_legacy_fallback(_client,
             name=_LESSON_COLLECTION,
+            legacy_name=_LESSON_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )
@@ -272,7 +275,7 @@ async def generate_questions(
         ),
     }
 
-    prompt = f"""Bạn là hệ thống học tập tự động NOVIVO — chủ động hỏi nhân viên sau mỗi lần đăng video.
+    prompt = f"""Bạn là hệ thống học tập tự động NOVIVO GENESIS — chủ động hỏi nhân viên sau mỗi lần đăng video.
 
 Video: Tập {ep.episode_number} — "{ep.title or 'Không tiêu đề'}"
 Vũ trụ: {universe.name} | Thể loại: {universe.genre or '?'}
@@ -376,7 +379,7 @@ async def process_answers(
         logger.info(f"[Learning] CheckIn {checkin_id} has no answers — skipping lesson extraction")
         return None
 
-    prompt = f"""Bạn là hệ thống học tập NOVIVO — rút ra bài học có cấu trúc từ phản hồi của nhân viên.
+    prompt = f"""Bạn là hệ thống học tập NOVIVO GENESIS — rút ra bài học có cấu trúc từ phản hồi của nhân viên.
 
 Video: Tập {ep.episode_number} — "{ep.title or 'Không tiêu đề'}"
 Vũ trụ: {universe.name} | Thể loại: {universe.genre or '?'}

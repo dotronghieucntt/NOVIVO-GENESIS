@@ -3,7 +3,7 @@ import { authApi, goToLogin } from '@/lib/api'
 
 const AuthContext = createContext(null)
 
-// Normalize user object from NOVIVO API response
+// Normalize user object from NOVIVO GENESIS API response
 function extractUser(data) {
   return data?.user || data?.data?.user || data?.data || data
 }
@@ -23,8 +23,8 @@ function isExpiredJwt(token) {
   }
 }
 
-// Gộp company_tier + permissions từ local shadow user (NOVIVO vẫn là nguồn role/full_name/email)
-// Nếu backend offline → giữ nguyên NOVIVO user (fallback permissive)
+// Gộp company_tier + permissions từ local shadow user (NOVIVO GENESIS vẫn là nguồn role/full_name/email)
+// Nếu backend offline → giữ nguyên NOVIVO GENESIS user (fallback permissive)
 async function enrichUser(novivoUser) {
   if (!novivoUser) return novivoUser
   try {

@@ -1,5 +1,5 @@
 """
-NOVIVO — Telegram Notification Service
+NOVIVO GENESIS — Telegram Notification Service
 
 Gửi thông báo cho Founder qua Telegram Bot.
 Dùng httpx async (đã có trong requirements).
@@ -101,7 +101,7 @@ def format_review_notification(cycle_number: int, verdict: dict) -> str:
     health_icon = {"healthy": "🟢", "warning": "🟡", "critical": "🔴"}.get(overall, "⚪")
 
     lines = [
-        f"🤖 <b>NOVIVO SYSTEM REVIEW</b>",
+        f"🤖 <b>NOVIVO GENESIS SYSTEM REVIEW</b>",
         f"Chu trình #{cycle_number} — {_now_str()}",
         "",
     ]

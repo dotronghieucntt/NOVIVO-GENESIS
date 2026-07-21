@@ -1,5 +1,5 @@
 """
-NOVIVO — Tầng 2: Review Aggregator Service
+NOVIVO GENESIS — Tầng 2: Review Aggregator Service
 
 Aggregator LLM (Claude Sonnet theo spec) — chạy sau mỗi chu trình Worker.
 Gộp tất cả raw findings, tìm patterns, loại bỏ trùng lặp,

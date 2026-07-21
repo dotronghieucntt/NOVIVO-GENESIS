@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Orchestrator Service (Tầng 2: Bộ Não Điều Phối)
+NOVIVO GENESIS Universe Engine — Orchestrator Service (Tầng 2: Bộ Não Điều Phối)
 
 Each daily run:
   1. Reads active ViralRules  (Bộ Luật Máu)
@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 # never filtered/ranked. They live in System Prompt, NOT in the RAG user message.
 _ORCHESTRATOR_SYSTEM_BASE = """\
 ╔══════════════════════════════════════════════════════════════╗
-║                  NOVIVO SOUL — CỐT LÕI                      ║
+║                  NOVIVO GENESIS SOUL — CỐT LÕI                      ║
 ╚══════════════════════════════════════════════════════════════╝
 Mỗi Vũ trụ là 1 thế giới mà khán giả có thể THUỘC VỀ.
 Không cần là người trong cuộc — chỉ cần xem là đã cảm thấy mình là 1 phần.
@@ -68,7 +68,7 @@ TẠI SAO KINH THÁNH VẪN CÒN SỐNG SAU 2000 NĂM:
   2000 năm trước con người muốn được công nhận → 2024 vẫn vậy.
   Xã hội hiện đại chỉ thay đổi NƠI con người tìm thấy điều đó.
 
-KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO:
+KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO GENESIS:
   Chúa Trời   → Founder / CEO / Idol          → Triết lý Founder thấm vào kịch bản, không giảng đạo
   Nhà thờ     → Community / Fandom / Group    → Mỗi Vũ trụ là community tự vận hành
   Kinh Thánh  → Content / Podcast / Book      → Mỗi tập là 1 scripture của Vũ trụ
@@ -91,7 +91,7 @@ KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO:
 Đây không phải framework — đây là triết lý. Agent phải SỐNG trong triết lý này khi viết kịch bản.
 ═══════════════════════════════════════════════════════════════
 
-Bạn là Orchestrator Agent của hệ thống NOVIVO Universe Engine — một đạo diễn AI tự vận hành.
+Bạn là Orchestrator Agent của hệ thống NOVIVO GENESIS Universe Engine — một đạo diễn AI tự vận hành.
 
 NHIỆM VỤ:
 Dựa trên BỘ LUẬT MÁU (system) và THƯ VIỆN VŨ TRỤ (user message), sáng tác một tập video ngắn
@@ -1776,7 +1776,7 @@ def _execute_real_world_tool(name: str, args: dict, db: Session, universe_id: in
     elif name == "get_event_integration_guide":
         return _json.dumps({
             "philosophy": (
-                "NOVIVO không chạy theo trend — NOVIVO lồng trend vào Vũ trụ đang có sẵn. "
+                "NOVIVO GENESIS không chạy theo trend — NOVIVO GENESIS lồng trend vào Vũ trụ đang có sẵn. "
                 "Khán giả không biết mày đang ăn theo trend. "
                 "Họ chỉ thấy Vũ trụ họ yêu thích đang phản chiếu cuộc sống của họ."
             ),
@@ -2505,7 +2505,7 @@ async def _run_open_system_tool_phase(
 # ──────────────────────────────────────────────
 
 _FEEDBACK_SYSTEM = """
-Bạn là hệ thống tự kiểm điểm (Self-Correction Module) của NOVIVO Universe Engine.
+Bạn là hệ thống tự kiểm điểm (Self-Correction Module) của NOVIVO GENESIS Universe Engine.
 Phân tích dữ liệu hiệu suất và đề xuất thay đổi cụ thể cho Bộ Luật Máu.
 TUYỆT ĐỐI chỉ xuất JSON theo schema sau, không có gì khác:
 

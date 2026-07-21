@@ -345,7 +345,7 @@ def control_center_overview(
     _=Depends(require_tier(2)),
 ):
     """
-    NOVIVO Control Center — tổng quan nhanh.
+    NOVIVO GENESIS Control Center — tổng quan nhanh.
     Trả về: active_rules, active_formulas, universes, recent_changes.
     """
     from models.universe import Universe, ViralRule, ViralFormula

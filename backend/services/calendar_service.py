@@ -1,5 +1,5 @@
 """
-NOVIVO — Lịch Vũ Trụ Service
+NOVIVO GENESIS — Lịch Vũ Trụ Service
 
 Xử lý toàn bộ logic cho Universe Calendar:
   - ensure_calendar: auto-create empty calendar on first access

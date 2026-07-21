@@ -15,7 +15,7 @@ File này là phần bổ sung và mở rộng cho `16_Failure_Library_spec.md`.
 Hầu hết hệ thống AI học từ:
   ✅ Cái gì tốt → làm nhiều hơn (Positive reinforcement)
 
-Hệ thống Novivo học từ CẢ HAI:
+Hệ thống NOVIVO GENESIS học từ CẢ HAI:
   ✅ Cái gì tốt  → làm nhiều hơn
   ❌ Cái gì xấu → ghi nhớ để tránh vĩnh viễn (Negative constraints)
 ```

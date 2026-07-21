@@ -1,5 +1,5 @@
 """
-NOVIVO Emotion Design System — Hệ thống Bản đồ Cảm xúc
+NOVIVO GENESIS Emotion Design System — Hệ thống Bản đồ Cảm xúc
 
 Triết lý cốt lõi:
   Hệ thống không sinh nội dung
@@ -12,7 +12,7 @@ Triết lý cốt lõi:
 
 Kinh Thánh:
   Người đọc Kinh Thánh không nhớ sự kiện — họ nhớ CẢM GIÁC khi đọc.
-  NOVIVO làm điều tương tự.
+  NOVIVO GENESIS làm điều tương tự.
 
 3 tầng não:
   Tầng 1 — Bò sát (0-3s):    Bản năng sinh tồn, phản xạ 0.1 giây

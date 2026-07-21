@@ -1,5 +1,5 @@
 """
-NOVIVO Primal Archetype Engine — Linh hồn nguyên thủy
+NOVIVO GENESIS Primal Archetype Engine — Linh hồn nguyên thủy
 
 Kinh Thánh sống sót 2000 năm vì nó mã hóa bản năng con người — những thứ
 không thay đổi dù xã hội thay đổi thế nào.
@@ -7,7 +7,7 @@ không thay đổi dù xã hội thay đổi thế nào.
 Hệ thống này ánh xạ 7 archetype Kinh Thánh sang 7 cơ chế tâm lý hiện đại,
 và cho Orchestrator Agent biết cần kích hoạt bản năng nào trong từng tập.
 
-NOVIVO SOUL:
+NOVIVO GENESIS SOUL:
   "Mỗi Vũ trụ là 1 thế giới mà khán giả có thể thuộc về.
    Không cần là người trong cuộc.
    Chỉ cần xem là đã cảm thấy mình là 1 phần."
@@ -246,7 +246,7 @@ def get_archetype_block(db: Session, universe_id: int) -> str:
     """
     Returns the LINH HỒN NGUYÊN THỦY block to inject into the Orchestrator user message.
 
-    Always includes NOVIVO SOUL + top 2-3 selected archetypes with full instructions.
+    Always includes NOVIVO GENESIS SOUL + top 2-3 selected archetypes with full instructions.
     Placed in USER MESSAGE (contextual reference, not hard constraint) so the Agent
     can integrate it as a creative tool, not a rigid rule.
     """
@@ -269,7 +269,7 @@ def get_archetype_block(db: Session, universe_id: int) -> str:
         "LINH HỒN NGUYÊN THỦY — PRIMAL ARCHETYPES",
         "══════════════════════════════════════════════════════════════════",
         "",
-        "NOVIVO SOUL — CỐT LÕI CỦA MỌI KỊCH BẢN:",
+        "NOVIVO GENESIS SOUL — CỐT LÕI CỦA MỌI KỊCH BẢN:",
         "  Mỗi Vũ trụ là 1 thế giới mà khán giả có thể THUỘC VỀ.",
         "  Không cần là người trong cuộc.",
         "  Chỉ cần xem là đã cảm thấy mình là 1 phần.",

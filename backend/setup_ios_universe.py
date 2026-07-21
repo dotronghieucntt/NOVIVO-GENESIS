@@ -7,7 +7,7 @@ import sqlite3
 import json
 from datetime import datetime, date
 
-DB_PATH = "content_planner.db"
+DB_PATH = "novivo_genesis.db"
 UNIVERSE_ID = 4
 NOW = datetime.utcnow().isoformat()
 

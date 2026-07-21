@@ -3,9 +3,9 @@ from typing import Optional
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "AI Content Planner"
+    APP_NAME: str = "NOVIVO GENESIS"
     DEBUG: bool = False  # Set via env var DEBUG=true for development
-    DATABASE_URL: str = "sqlite:///./content_planner.db"
+    DATABASE_URL: str = "sqlite:///./novivo_genesis.db"
 
     # Security
     SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION_USE_RANDOM_32_CHARS"

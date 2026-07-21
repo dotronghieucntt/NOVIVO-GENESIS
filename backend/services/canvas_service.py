@@ -1,5 +1,5 @@
 """
-NOVIVO — Canvas Intelligence Service
+NOVIVO GENESIS — Canvas Intelligence Service
 
 "Bức tranh ghép" — mỗi Vũ trụ là 1 bức tranh đang hoàn thiện.
 Mỗi ngày = 1 mảnh ghép. Mỗi video = 1 nét vẽ.

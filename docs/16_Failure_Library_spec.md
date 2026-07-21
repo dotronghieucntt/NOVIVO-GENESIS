@@ -9,7 +9,7 @@
 Hầu hết hệ thống AI học từ:
   ✅ Cái gì tốt → làm nhiều hơn
 
-Hệ thống Novivo học từ CẢ HAI:
+Hệ thống NOVIVO GENESIS học từ CẢ HAI:
   ✅ Cái gì tốt  → làm nhiều hơn
   ❌ Cái gì xấu → ghi nhớ để tránh vĩnh viễn
 ```

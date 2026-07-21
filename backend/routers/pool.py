@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Pool Router (Hồ Tổng Hợp / Pooling Idea)
+NOVIVO GENESIS Universe Engine — Pool Router (Hồ Tổng Hợp / Pooling Idea)
 Prefix: /api/pool
 """
 

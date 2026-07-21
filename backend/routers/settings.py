@@ -301,7 +301,7 @@ async def test_gemini(
 
         # Validate key bằng models.list — không tốn token, không bị 503 overload
         _url = f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=1"
-        _r = _req.urlopen(_req.Request(_url, headers={"User-Agent": "NOVIVO/1.0"}), timeout=10)
+        _r = _req.urlopen(_req.Request(_url, headers={"User-Agent": "NOVIVO GENESIS/1.0"}), timeout=10)
         _data = _json.loads(_r.read())
         if "models" not in _data:
             raise ValueError("Response không hợp lệ từ Gemini API")
@@ -361,7 +361,7 @@ async def test_telegram(
         async with httpx.AsyncClient(timeout=10) as client:
             resp = await client.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat_id, "text": "\u2705 NOVIVO — Telegram notification đã hoạt động!", "parse_mode": "HTML"},
+                json={"chat_id": chat_id, "text": "\u2705 NOVIVO GENESIS — Telegram notification đã hoạt động!", "parse_mode": "HTML"},
             )
         data = resp.json()
         if resp.status_code == 200 and data.get("ok"):
@@ -430,7 +430,7 @@ class TestClaudeRequest(BaseModel):
 
 
 # Header override cho Genz: proxy gwai.cloud chặn User-Agent mặc định của Anthropic SDK.
-_GENZ_DEFAULT_HEADERS = {"User-Agent": "NOVIVO/1.0"}
+_GENZ_DEFAULT_HEADERS = {"User-Agent": "NOVIVO GENESIS/1.0"}
 
 
 def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tuple[str, str, str, str]:

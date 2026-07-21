@@ -1,4 +1,4 @@
-# Đặc tả kỹ thuật: Tổng quan Kiến trúc Cỗ Máy NOVIVO (Dựa trên KIÊN TRÚC .txt)
+# Đặc tả kỹ thuật: Tổng quan Kiến trúc Cỗ Máy NOVIVO GENESIS (Dựa trên KIÊN TRÚC .txt)
 
 ## 1. Triết lý Thiết kế Tối cao
 Mô hình "Nhà máy AI tự vận hành" xóa bỏ hoàn toàn phụ thuộc vào tư duy con người ở khâu thực thi. 

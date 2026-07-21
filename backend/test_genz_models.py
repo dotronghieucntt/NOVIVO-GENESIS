@@ -23,7 +23,7 @@ import anthropic
 
 KEY = "sk-ant-api03-jXlUfiPMkStx09hBpiH9ePqVjdS4PNljs0BMQe2U8WfQTVBSClShkYodadksmM0XYIlJ2vdJTzakYewwERtnpQ"
 BASE_URL = "https://1gw.gwai.cloud"
-HEADERS = {"User-Agent": "NOVIVO/1.0"}
+HEADERS = {"User-Agent": "NOVIVO GENESIS/1.0"}
 
 
 def build_client(key: str) -> anthropic.Anthropic:

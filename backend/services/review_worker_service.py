@@ -1,5 +1,5 @@
 """
-NOVIVO — Tầng 1: Review Worker Service
+NOVIVO GENESIS — Tầng 1: Review Worker Service
 
 Worker LLM (Claude Haiku theo spec) — chạy liên tục, đọc từng file code/log/metric
 và lưu raw findings vào ReviewFinding table.
@@ -45,7 +45,7 @@ _LOG_PATTERNS= ["uvicorn_out.txt", "uvicorn_err.txt"]
 # ─── WORKER SYSTEM PROMPT ────────────────────────────────────────────────────
 
 _WORKER_SYSTEM = """
-Mày là senior code reviewer cho hệ thống AI production (NOVIVO Universe Engine).
+Mày là senior code reviewer cho hệ thống AI production (NOVIVO GENESIS Universe Engine).
 Stack: FastAPI + SQLAlchemy + Gemini AI + ChromaDB + SQLite.
 
 Đọc đoạn code/log/config được cung cấp và phân tích:

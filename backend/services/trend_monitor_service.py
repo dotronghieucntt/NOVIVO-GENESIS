@@ -1,5 +1,5 @@
 """
-NOVIVO — Trend Monitor Service (Nhan vien Xu huong 24/7)
+NOVIVO GENESIS — Trend Monitor Service (Nhan vien Xu huong 24/7)
 
 Chay ngam lien tuc — quet xu huong cho tat ca universe dang hoat dong.
 Luu TrendAlert vao DB de phong ban doc khi bat dau phien lam viec.
@@ -21,7 +21,7 @@ from services.gemini_service import generate_text_with_usage
 logger = logging.getLogger(__name__)
 
 _TREND_SCAN_SYSTEM = """\
-May la Trend Spotter cua phong ban noi dung NOVIVO — chuyen gia phat hien xu huong som.
+May la Trend Spotter cua phong ban noi dung NOVIVO GENESIS — chuyen gia phat hien xu huong som.
 
 Nhiem vu: Voi thong tin Vu tru duoc cap, xac dinh 3-5 xu huong dang len nhat hien tai
 co the long vao noi dung video cua Vu tru de tang hieu qua viral.

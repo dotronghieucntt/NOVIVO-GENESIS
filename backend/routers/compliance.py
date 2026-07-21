@@ -1,5 +1,5 @@
 """
-NOVIVO — Compliance & Legal Router
+NOVIVO GENESIS — Compliance & Legal Router
 
 Prefix: /api/compliance
 Endpoints:

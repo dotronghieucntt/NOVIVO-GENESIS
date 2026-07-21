@@ -27,7 +27,7 @@ class UserOut(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
-    # Local shadow fields (NOVIVO SSO vẫn là nguồn role/full_name; local bổ sung tier + permissions)
+    # Local shadow fields (NOVIVO GENESIS SSO vẫn là nguồn role/full_name; local bổ sung tier + permissions)
     company_tier: int = 4
     permissions: dict = {}
 

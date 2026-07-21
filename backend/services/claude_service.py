@@ -138,7 +138,7 @@ def _build_client(api_key: str) -> anthropic.Anthropic:
         # Genz (gwai.cloud) chặn User-Agent mặc định của Anthropic SDK (403 "Your request was blocked")
         # → phải override UA. Dùng api_key (x-api-key) — proxy chấp nhận cả x-api-key lẫn Bearer.
         return anthropic.Anthropic(api_key=api_key, base_url=base_url, max_retries=1,
-                                   default_headers={"User-Agent": "NOVIVO/1.0"})
+                                   default_headers={"User-Agent": "NOVIVO GENESIS/1.0"})
     if provider == "proxy" and base_url:
         return anthropic.Anthropic(api_key=api_key, base_url=base_url, max_retries=1)
     return anthropic.Anthropic(api_key=api_key, max_retries=1)
@@ -150,7 +150,7 @@ def _build_async_client(api_key: str) -> anthropic.AsyncAnthropic:
     base_url = _get_effective_base_url()
     if provider == "genz" and base_url:
         return anthropic.AsyncAnthropic(api_key=api_key, base_url=base_url, max_retries=1,
-                                        default_headers={"User-Agent": "NOVIVO/1.0"})
+                                        default_headers={"User-Agent": "NOVIVO GENESIS/1.0"})
     if provider == "proxy" and base_url:
         return anthropic.AsyncAnthropic(api_key=api_key, base_url=base_url, max_retries=1)
     return anthropic.AsyncAnthropic(api_key=api_key, max_retries=1)

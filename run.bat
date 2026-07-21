@@ -1,10 +1,10 @@
 ﻿@echo off
 chcp 65001 >nul
-title NOVIVO Agent Planer
+title NOVIVO GENESIS
 
 echo.
 echo  ==========================================
-echo    NOVIVO Agent Planer - Khoi dong...
+echo    NOVIVO GENESIS - Khoi dong...
 echo  ==========================================
 echo.
 
@@ -12,8 +12,8 @@ set "ROOT=%~dp0"
 set "BACKEND=%ROOT%backend"
 set "FRONTEND=%ROOT%frontend"
 
-:: â”€â”€ Kill duplicate NOVIVO backend/frontend processes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-echo [1/3] Don dep tien trinh cu cua NOVIVO...
+:: â”€â”€ Kill duplicate NOVIVO GENESIS backend/frontend processes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+echo [1/3] Don dep tien trinh cu cua NOVIVO GENESIS...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$root=(Resolve-Path '%ROOT%').Path; $patterns=@('watchdog.py','watchdog.py','uvicorn main:app','npm run dev','npm run electron:frontend','electron:frontend','electron:dev','vite','wait-on','concurrently','node_modules\.bin\electron','electron\dist\electron'); $procs=Get-CimInstance Win32_Process; foreach($p in $procs){ $cmd=$p.CommandLine; if(-not $cmd){ continue }; if($p.ProcessId -eq $PID){ continue }; if($cmd -like '*run.bat*' -or $cmd -like '*run_watchdog.bat*'){ continue }; $kill=$false; foreach($pat in $patterns){ if($cmd -like ('*'+$pat+'*')){ if($cmd -like ('*'+$root+'*') -or $cmd -like '*npm run electron:frontend*' -or $cmd -like '*npm run dev*' -or $cmd -like '*set ELECTRON_RUN_AS_NODE=*'){ $kill=$true } } }; if($kill){ Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue } }; foreach($port in 8001,5173){ $conns=Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue; foreach($c in $conns){ Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue } }" >nul 2>&1
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 2" >nul 2>&1
 echo     OK

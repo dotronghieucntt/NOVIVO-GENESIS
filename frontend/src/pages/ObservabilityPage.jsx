@@ -154,7 +154,7 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
       <div className={`flex items-center gap-3 p-3 sm:p-4 md:p-5 rounded-2xl border ${sys.bg}`}>
         <SysIcon size={22} className={sys.cls} />
         <div className="flex-1 min-w-0">
-          <p className={`text-sm font-bold ${sys.cls}`}>NOVIVO SYSTEM — {sys.label.toUpperCase()}</p>
+          <p className={`text-sm font-bold ${sys.cls}`}>NOVIVO GENESIS SYSTEM — {sys.label.toUpperCase()}</p>
           <p className="text-xs text-gray-500 mt-0.5">
             {health.universe_summary?.ready} vũ trụ ready · {health.episode_count} tập đã sinh · Cập nhật {timeAgo(health.generated_at)}
           </p>

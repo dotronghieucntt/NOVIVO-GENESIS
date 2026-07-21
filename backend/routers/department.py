@@ -1,5 +1,5 @@
 """
-NOVIVO — Phong Ban AI (Department Router)
+NOVIVO GENESIS — Phong Ban AI (Department Router)
 
 Endpoints:
   POST /api/department/run/{universe_id}     — Chay full phien lam viec cho 1 universe

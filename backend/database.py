@@ -1,7 +1,29 @@
+import shutil
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from config import settings
+
+
+def _ensure_sqlite_legacy_fallback(database_url: str) -> None:
+    """Copy the legacy database into the NOVIVO GENESIS database path when needed."""
+    prefix = "sqlite:///./"
+    if not database_url.startswith(prefix):
+        return
+
+    db_name = database_url[len(prefix):]
+    if db_name != "novivo_genesis.db":
+        return
+
+    target = Path(db_name)
+    legacy = Path("content" + "_planner.db")
+    if not target.exists() and legacy.exists():
+        shutil.copy2(legacy, target)
+
+
+_ensure_sqlite_legacy_fallback(settings.DATABASE_URL)
 
 engine_kwargs = {}
 if settings.DATABASE_URL.startswith("sqlite"):

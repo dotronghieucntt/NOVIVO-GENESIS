@@ -1,9 +1,9 @@
 {
-  "name": "ai-content-planner",
+  "name": "novivo-genesis",
   "private": true,
   "version": "2.0.0",
-  "description": "NOVIVO AI Content Planer â€“ lÃªn káº¿ hoáº¡ch ná»™i dung thÃ´ng minh vá»›i AI",
-  "author": "NOVIVO <support@novivo.net>",
+  "description": "NOVIVO GENESIS AI Content Planer â€“ lÃªn káº¿ hoáº¡ch ná»™i dung thÃ´ng minh vá»›i AI",
+  "author": "NOVIVO GENESIS <support@novivo.net>",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
@@ -53,9 +53,9 @@
   },
   "main": "electron/main.cjs",
   "build": {
-    "appId": "com.novivo.agentplaner",
-    "productName": "NOVIVO Agent Planer",
-    "copyright": "Copyright Â© 2026 NOVIVO",
+    "appId": "com.novivo.genesis",
+    "productName": "NOVIVO GENESIS",
+    "copyright": "Copyright © 2026 NOVIVO GENESIS",
     "directories": {
       "output": "dist-electron"
     },
@@ -65,8 +65,8 @@
     ],
     "extraResources": [
       {
-        "from": "../dist-backend/novivo_backend",
-        "to": "backend/novivo_backend",
+        "from": "../dist-backend/novivo_genesis_backend",
+        "to": "backend/novivo_genesis_backend",
         "filter": [
           "**/*"
         ]
@@ -88,7 +88,7 @@
         }
       ],
       "icon": "public/icon.ico",
-      "artifactName": "NOVIVO-Setup-${version}.exe"
+      "artifactName": "NOVIVO-GENESIS-Setup-${version}.exe"
     }
   }
 }

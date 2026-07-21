@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Society Service (Xã Hội Vạn Vật — Module 4)
+NOVIVO GENESIS Universe Engine — Society Service (Xã Hội Vạn Vật — Module 4)
 
 This is the 4th prompt layer. The complete 4-layer architecture:
 

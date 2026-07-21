@@ -1,10 +1,10 @@
 """
-NOVIVO Universe Engine — Founder Voice Service
+NOVIVO GENESIS Universe Engine — Founder Voice Service
 
 "Hồn của Founder" — triết lý thẩm mỹ của người sáng lập.
 Không phải rule (prescriptive) — mà là aesthetic conviction.
 
-ChromaDB collection: novivo_founder_voice
+ChromaDB collection: novivo_genesis_founder_voice
 Inject vào Orchestrator giữa Layer 3 (Thư Viện) và Layer 4 (Nhân vật) —
 Agent luôn nghe thấy tiếng nói của Founder trước khi viết từng tập.
 
@@ -28,11 +28,13 @@ from models.universe import FounderVoiceEntry, VoiceCategory
 from config import settings
 from services.gemini_service import generate_text
 from services.chroma_ef import get_embedding_function
+from services.chroma_compat import get_collection_with_legacy_fallback
 from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
-_VOICE_COLLECTION = "novivo_founder_voice"
+_VOICE_COLLECTION = "novivo_genesis_founder_voice"
+_VOICE_LEGACY_COLLECTION = "novivo" + "_founder_voice"
 _voice_client = None
 _voice_collection = None
 _voice_available: Optional[bool] = None
@@ -47,8 +49,9 @@ def _get_collection():
     try:
         import chromadb
         _voice_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _voice_collection = _voice_client.get_or_create_collection(
+        _voice_collection = _voiceget_collection_with_legacy_fallback(_client,
             name=_VOICE_COLLECTION,
+            legacy_name=_VOICE_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )

@@ -10,9 +10,9 @@ let backendProcess
 function startBackend() {
   if (isDev) return  // In dev, run backend manually
 
-  // Production: dùng PyInstaller exe (dist-backend/novivo_backend/novivo_backend.exe)
-  const backendDir = path.join(process.resourcesPath, 'backend', 'novivo_backend')
-  const exePath = path.join(backendDir, 'novivo_backend.exe')
+  // Production: dùng PyInstaller exe (dist-backend/novivo_genesis_backend/novivo_genesis_backend.exe)
+  const backendDir = path.join(process.resourcesPath, 'backend', 'novivo_genesis_backend')
+  const exePath = path.join(backendDir, 'novivo_genesis_backend.exe')
 
   backendProcess = spawn(exePath, [], {
     cwd: backendDir,

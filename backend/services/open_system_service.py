@@ -508,7 +508,7 @@ async def ai_generate_proposals(
         for k, v in list(CROSS_INDUSTRY_DOMAINS.items())[:6]
     )
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — Module 16 Hệ thống Mở.
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — Module 16 Hệ thống Mở.
 
 DỮ LIỆU HỆ THỐNG HIỆN TẠI:
 {system_context}
@@ -520,7 +520,7 @@ NGÀNH THAM KHẢO:
 {domains_text}
 
 NHIỆM VỤ: Tạo đúng {count} ý tưởng độc đáo, mỗi cái dùng 1 trong 5 kỹ thuật:
-  1. CROSS_INDUSTRY — lấy công thức/nguyên lý từ 1 ngành KHÁC áp vào content NOVIVO
+  1. CROSS_INDUSTRY — lấy công thức/nguyên lý từ 1 ngành KHÁC áp vào content NOVIVO GENESIS
   2. PARADOX — đảo ngược 1 thứ đang làm → xem điều thú vị gì xuất hiện
   3. COMBINATION — kết hợp 2 thứ KHÔNG ai nghĩ sẽ đi cùng nhau
   4. PERIPHERAL — vùng content trống, nhu cầu có nhưng chưa ai phục vụ
@@ -539,7 +539,7 @@ Xuất ĐÚNG JSON (không markdown, không giải thích):
       "title": "Tên ý tưởng — ngắn, gợi cảm hứng, dễ nhớ",
       "description": "Mô tả 2-3 câu — tại sao ý tưởng này hoạt động",
       "combination_elements": ["element_A", "element_B"],
-      "inspiration_chain": "A từ ngành/module X gặp B từ NOVIVO/thực tế → tạo ra C",
+      "inspiration_chain": "A từ ngành/module X gặp B từ NOVIVO GENESIS/thực tế → tạo ra C",
       "potential_angle": "Có thể trở thành Universe/content series/format gì cụ thể",
       "ai_confidence": 1
     }}
@@ -603,7 +603,7 @@ async def ai_cross_combine(
     """
     from services.gemini_service import generate_text as _gen
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật KẾT HỢP KHÔNG TƯỞNG (Nguồn 3).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật KẾT HỢP KHÔNG TƯỞNG (Nguồn 3).
 
 Phần tử A: {element_a}
 Phần tử B: {element_b}
@@ -678,7 +678,7 @@ async def ai_apply_paradox(
     """
     from services.gemini_service import generate_text as _gen
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật NGHỊCH LÝ CÓ CHỦ ĐÍCH (Nguồn 2).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật NGHỊCH LÝ CÓ CHỦ ĐÍCH (Nguồn 2).
 
 Đang làm: {element}
 
@@ -757,7 +757,7 @@ async def ai_future_backward(
 
     current_year = 2026
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật TƯƠNG LAI NGƯỢC (Nguồn 5).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật TƯƠNG LAI NGƯỢC (Nguồn 5).
 
 Chủ đề: {topic}
 Tương lai: Năm {target_year}
@@ -839,7 +839,7 @@ async def ai_peripheral_scan(
     )
     domain_str = f"Tập trung vào domain: {domain}" if domain else "Quét toàn bộ vùng ngoại vi"
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật LẮNG NGHE VÙNG NGOẠI VI (Nguồn 4).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật LẮNG NGHE VÙNG NGOẠI VI (Nguồn 4).
 
 {domain_str}
 
@@ -849,7 +849,7 @@ VÙNG NGOẠI VI TIỀM NĂNG:
 NGUYÊN TẮC: Nhu cầu tồn tại TRƯỚC content — không phải ngược lại.
 Chỗ nào không có content → chỗ đó là cơ hội vì khán giả đang tự tìm mà không thấy.
 
-NHIỆM VỤ: Tìm 3 vùng ngoại vi CÓ TIỀM NĂNG NHẤT cho NOVIVO.
+NHIỆM VỤ: Tìm 3 vùng ngoại vi CÓ TIỀM NĂNG NHẤT cho NOVIVO GENESIS.
 
 Xuất JSON:
 {{

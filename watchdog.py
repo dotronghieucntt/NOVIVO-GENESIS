@@ -69,7 +69,7 @@ def run_hidden(command: list[str], timeout: int = 10) -> subprocess.CompletedPro
 
 def http_ok(url: str, timeout: int = 4) -> tuple[bool, str]:
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "NOVIVO-Watchdog/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "NOVIVO GENESIS-Watchdog/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as response:
             return 200 <= response.status < 400, f"HTTP {response.status}"
     except Exception as exc:
@@ -78,13 +78,13 @@ def http_ok(url: str, timeout: int = 4) -> tuple[bool, str]:
 
 def public_genesis_ok(timeout: int = 5) -> tuple[bool, str]:
     try:
-        req = urllib.request.Request(PUBLIC_URL, headers={"User-Agent": "NOVIVO-Watchdog/1.0"})
+        req = urllib.request.Request(PUBLIC_URL, headers={"User-Agent": "NOVIVO GENESIS-Watchdog/1.0"})
         with urllib.request.urlopen(req, timeout=timeout) as response:
             body = response.read(200_000).decode("utf-8", errors="replace")
             if "/_next/" in body or "Next.js" in body:
                 return False, f"HTTP {response.status}, wrong Next.js app"
-            if "/@vite/client" in body or "<title>NOVIVO</title>" in body:
-                return 200 <= response.status < 400, f"HTTP {response.status}, NOVIVO Vite app"
+            if "/@vite/client" in body or "<title>NOVIVO GENESIS</title>" in body:
+                return 200 <= response.status < 400, f"HTTP {response.status}, NOVIVO GENESIS Vite app"
             return False, f"HTTP {response.status}, unknown app content"
     except Exception as exc:
         return False, str(exc).splitlines()[0][:120]
@@ -103,7 +103,7 @@ def acquire_single_instance_lock() -> None:
         if LOCK_FILE.exists():
             old = LOCK_FILE.read_text(encoding="utf-8").strip()
             if old.isdigit() and int(old) != os.getpid() and process_exists(int(old)):
-                messagebox.showerror("NOVIVO Watchdog", f"Watchdog already running with PID {old}.")
+                messagebox.showerror("NOVIVO GENESIS Watchdog", f"Watchdog already running with PID {old}.")
                 raise SystemExit(0)
         LOCK_FILE.write_text(str(os.getpid()), encoding="utf-8")
     except SystemExit:
@@ -231,7 +231,7 @@ class ServiceCard(ttk.Frame):
 class WatchdogApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("NOVIVO Genesis Watchdog")
+        self.title("NOVIVO GENESIS Watchdog")
         self.geometry("1180x760")
         self.minsize(1040, 680)
         self.configure(bg=THEME["bg"])
@@ -275,7 +275,7 @@ class WatchdogApp(tk.Tk):
         header = ttk.Frame(root, style="Root.TFrame")
         header.grid(row=0, column=0, sticky="ew")
         header.columnconfigure(0, weight=1)
-        ttk.Label(header, text="NOVIVO Genesis Watchdog", style="Header.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(header, text="NOVIVO GENESIS Watchdog", style="Header.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Label(header, text=f"Local supervisor for Backend, Frontend and Cloudflare Tunnel - {PUBLIC_URL}", style="SubHeader.TLabel").grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.overall = tk.Label(header, text="Checking", bg=THEME["amber"], fg="white", padx=14, pady=6, font=("Segoe UI", 10, "bold"))
         self.overall.grid(row=0, column=1, rowspan=2, sticky="e")

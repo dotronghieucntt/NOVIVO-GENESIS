@@ -49,7 +49,7 @@ def api(token: str, method: str, url: str, **kwargs):
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "NOVIVO-Release-Script/1.0",
+        "User-Agent": "NOVIVO-GENESIS-Release-Script/1.0",
     }
     body = None
     if "json" in kwargs:
@@ -95,7 +95,7 @@ def main():
     release_url = f"https://api.github.com/repos/{owner}/{repo}/releases"
     payload = {
         "tag_name": tag,
-        "name": f"NOVIVO Agent Planer {tag}",
+        "name": f"NOVIVO GENESIS {tag}",
         "body": f"## 📋 Changelog\n\n{changelog}\n\n---\n_Build #{build} | {version_data.get('date', '')}_",
         "draft": not publish,
         "prerelease": False,

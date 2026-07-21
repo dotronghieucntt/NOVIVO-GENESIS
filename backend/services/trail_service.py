@@ -468,7 +468,7 @@ TIER_REQUIREMENTS = {
         "min_days_active":   30,    # Ít nhất 30 ngày trong hệ thống
         "required_actions":  ["staff_confirm", "exercise_submit"],  # Phải có cả 2 loại
     },
-    2: {  # Lên từ Tầng 3 → Tầng 2 (NOVIVO Engine tier — thường dành cho system)
+    2: {  # Lên từ Tầng 3 → Tầng 2 (NOVIVO GENESIS Engine tier — thường dành cho system)
         "label": "Tầng Điều Phối — Nhân sự cốt lõi",
         "min_trail_events":  60,
         "min_win_rate":      75.0,

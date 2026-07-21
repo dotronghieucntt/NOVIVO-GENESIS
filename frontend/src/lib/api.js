@@ -36,7 +36,7 @@ let _healthGate = null  // shared Promise<boolean> — null means "needs a new c
 
 function _makeOfflineError(config) {
   const err = new Error('Backend offline')
-  err.code = 'NOVIVO_BACKEND_OFFLINE'
+  err.code = 'NOVIVO_GENESIS_BACKEND_OFFLINE'
   err.isOffline = true
   err.config = config
   err.response = {
@@ -73,11 +73,11 @@ export function resetBackendCheck() {
 }
 
 // In the Vite dev server (http://), route the health probe through the Vite
-// middleware at /novivo-health so that Node.js (not the browser) makes the
+// middleware at /novivo-genesis-health so that Node.js (not the browser) makes the
 // TCP connection to port 8001. This eliminates ERR_CONNECTION_REFUSED from
 // the browser console entirely.
 // In Electron (file://), there is no Vite server, so probe directly.
-const _HEALTH_URL = IS_ELECTRON_FILE ? `${BACKEND}/health` : '/novivo-health'
+const _HEALTH_URL = IS_ELECTRON_FILE ? `${BACKEND}/health` : '/novivo-genesis-health'
 
 // Returns a promise that resolves to true (online) or false (offline).
 // Only fires one real HTTP request per offline window.
@@ -138,15 +138,15 @@ api.interceptors.response.use(
   },
 )
 
-// ─── NOVIVO external auth instance ──────────────────────────────────────────
+// ─── NOVIVO GENESIS external auth instance ──────────────────────────────────────────
 // In Electron (file://) call the external URL directly (no Vite proxy).
 // In dev/browser, proxy through Vite so Node.js makes the request — avoids CORS.
-const NOVIVO_API = window.location.protocol === 'file:'
+const NOVIVO_GENESIS_API = window.location.protocol === 'file:'
   ? 'https://api.novivo.net/api'
-  : '/novivo-api'
+  : '/novivo-genesis-api'
 
 const novivoApi = axios.create({
-  baseURL: NOVIVO_API,
+  baseURL: NOVIVO_GENESIS_API,
   timeout: 15000,
 })
 
@@ -170,17 +170,17 @@ novivoApi.interceptors.response.use(
   },
 )
 
-// ─── Auth (via NOVIVO API) ───────────────────────────────────────────────────
+// ─── Auth (via NOVIVO GENESIS API) ───────────────────────────────────────────────────
 export const authApi = {
   login: (username, password) =>
     novivoApi.post('/auth/login', { username, password }),
   me: (config) => novivoApi.get('/auth/me', config),
   changePassword: (data) => novivoApi.put('/auth/change-password', data),
   updateProfile: (data) => novivoApi.put('/auth/profile', data),
-  // Users management (NOVIVO)
+  // Users management (NOVIVO GENESIS)
   listUsers: () => novivoApi.get('/auth/users'),
   register: (data) => novivoApi.post('/auth/register', data),
-  // Local shadow user — gộp company_tier + permissions (NOVIVO vẫn là nguồn role/full_name)
+  // Local shadow user — gộp company_tier + permissions (NOVIVO GENESIS vẫn là nguồn role/full_name)
   localMe: () => api.get('/auth/me'),
 }
 

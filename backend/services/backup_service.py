@@ -36,7 +36,7 @@ def _add_path_to_zip(zip_file: zipfile.ZipFile, src_path: Path, arc_root: str) -
 def create_backup() -> dict:
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    backup_name = f'novivo-backup-{timestamp}.zip'
+    backup_name = f'novivo-genesis-backup-{timestamp}.zip'
     backup_path = BACKUP_DIR / backup_name
 
     db_path = _get_db_path()

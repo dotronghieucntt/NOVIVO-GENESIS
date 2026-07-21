@@ -1,5 +1,5 @@
 """
-NOVIVO — AI Code Review Router
+NOVIVO GENESIS — AI Code Review Router
 
 Prefix: /api/review
 
@@ -320,7 +320,7 @@ async def test_telegram(_=Depends(require_admin)):
             "reason": "Chưa cấu hình — thêm TELEGRAM_BOT_TOKEN và TELEGRAM_CHAT_ID vào .env",
         }
     sent = await telegram_service.send_message(
-        "🤖 <b>NOVIVO</b> — Test notification\n\nHệ thống AI Code Review đã hoạt động.",
+        "🤖 <b>NOVIVO GENESIS</b> — Test notification\n\nHệ thống AI Code Review đã hoạt động.",
         parse_mode="HTML",
     )
     return {"sent": sent}
