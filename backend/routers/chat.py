@@ -163,3 +163,43 @@ def get_chat_history(
         }
         for m in messages
     ]
+
+
+class DeleteMessagesRequest(BaseModel):
+    ids: list[int] = []
+
+
+@router.delete("/history")
+def clear_chat_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Xóa toàn bộ lịch sử chat của user (chỉ các tin không gắn script_id)."""
+    deleted = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.owner_id == current_user.id, ChatMessage.script_id.is_(None))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted": deleted}
+
+
+@router.post("/messages/delete")
+def delete_chat_messages(
+    req: DeleteMessagesRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Xóa các tin nhắn chat theo danh sách ID (thuộc về user hiện tại)."""
+    if not req.ids:
+        return {"deleted": 0}
+    deleted = (
+        db.query(ChatMessage)
+        .filter(
+            ChatMessage.owner_id == current_user.id,
+            ChatMessage.id.in_(req.ids),
+        )
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted": deleted}

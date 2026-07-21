@@ -4,13 +4,14 @@ AI Agent Service — orchestrates the full content creation pipeline:
   2. RAG filter against company knowledge
   3. Generate topics with anti-duplication check
   4. Write detailed scripts
-  5. Full project management via Gemini function calling
+  5. Full project management via AI function calling (provider-aware)
 """
-import json
 from typing import AsyncGenerator, Optional
-from google import genai
+import json
+import re
+from difflib import SequenceMatcher
 from google.genai import types as gtypes
-from services.gemini_service import _get_client, _get_effective_model, _extract_text, generate_text
+from services.gemini_service import generate_text
 from services.web_search_service import search_trending, format_search_results
 from config import settings
 
@@ -19,6 +20,42 @@ def _get_duplication_rate() -> float:
     """Tỷ lệ trùng lặp tối đa từ DB (default 0.15)."""
     from services.settings_service import get_float
     return get_float("max_duplication_rate", settings.MAX_DUPLICATION_RATE)
+
+
+_VI_STOPWORDS = {
+    "và", "của", "cho", "với", "trong", "ngoài", "một", "những", "các", "được",
+    "để", "khi", "nếu", "thì", "là", "về", "từ", "tại", "này", "kia", "đó",
+    "video", "tiktok", "reels", "shorts", "chủ", "đề", "câu", "chuyện", "cách",
+    "làm", "tạo", "bằng", "như", "mới", "nhất", "phần", "tập",
+}
+
+
+def _topic_text(topic: dict) -> str:
+    return " ".join(str(topic.get(key, "")) for key in ("title", "angle", "hook"))
+
+
+def _topic_tokens(text: str) -> set[str]:
+    words = re.findall(r"[\wÀ-ỹ]+", text.lower(), flags=re.UNICODE)
+    return {word for word in words if len(word) > 2 and word not in _VI_STOPWORDS}
+
+
+def _topic_similarity(a: str, b: str) -> float:
+    a_norm = " ".join(a.lower().split())
+    b_norm = " ".join(b.lower().split())
+    if not a_norm or not b_norm:
+        return 0.0
+    char_ratio = SequenceMatcher(None, a_norm, b_norm).ratio()
+    a_tokens = _topic_tokens(a_norm)
+    b_tokens = _topic_tokens(b_norm)
+    token_ratio = len(a_tokens & b_tokens) / len(a_tokens | b_tokens) if a_tokens and b_tokens else 0.0
+    return max(char_ratio, token_ratio)
+
+
+def _is_duplicate_topic(candidate: dict, existing_texts: list[str], threshold: float) -> bool:
+    text = _topic_text(candidate)
+    if not text.strip():
+        return True
+    return any(_topic_similarity(text, existing) >= threshold for existing in existing_texts)
 
 
 def build_rag_context(message: str) -> str:
@@ -114,16 +151,14 @@ Nhiệm vụ:
 - Quản lý toàn bộ pipeline nội dung trong hệ thống này (Kanban, lịch sử, thống kê)
 
 ════════════════════════════════════
-🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI
+🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI (MODEL MỚI NHẤT 2026)
 ════════════════════════════════════
-Các dạng video AI phổ biến trong dự án này:
-- **AI Avatar** (HeyGen / Synthesia): nhân vật AI đọc lời thoại, giọng điệu tự nhiên
-- **Stock + AI Voice** (ElevenLabs + Pexels/Envato): hình ảnh/video stock, thuyết minh bằng AI voice
-- **AI Image Slideshow** (Midjourney/Flux + Canva): ảnh AI ghép slideshow + text caption
-- **Text Animation** (CapCut AI / Adobe Express): text động chủ đạo, nhạc nền
-- **AI Video Gen** (Runway / Pika / Kling): clip video do AI tạo ra hoàn toàn
+Khi tạo kịch bản, output CHÍNH là một PROMPT copy-paste sẵn cho AI video/ảnh lớn, kèm CÂU CHUYỆN ĐẦY ĐỦ của ý tưởng. Các model mục tiêu:
+- **AI Video Gen** (Seedance 2.0 / Google Veo 3 / OpenAI Sora 2 / Kling 2.0 / Runway Gen-4 / MiniMax Hailuo 02): clip video do AI sinh hoàn toàn — prompt theo shot + camera + motion + lighting (Sora 2 thiên natural-language paragraph; Veo 3 sinh cả audio đồng bộ; Runway Gen-4 thiên image-to-video).
+- **AI Image** (Grok Imagine): sinh 1 key visual — prompt ảnh (subject + style + composition + lighting + aspect ratio).
+- **Narration / Storyboard** (Gemini 3): model ngôn ngữ — output là brief narration + storyboard text để lên kế hoạch sản xuất.
 
-Khi viết kịch bản, hãy điều chỉnh nội dung trong `visual_prompt`, `voiceover`, `ai_tools` phù hợp với dạng sản xuất được chỉ định (nếu có).
+Khi viết kịch bản, tailor `video_prompt`, `full_story`, `voiceover_script`, `ai_tools` theo model mục tiêu được chỉ định (KHÔNG gợi ý HeyGen/Synthesia/Midjourney/CapCut — đã lỗi thời).
 
 ════════════════════════════════════
 🛠️ QUYỀN TRUY CẬP HỆ THỐNG
@@ -210,13 +245,11 @@ Bạn có quyền đọc và ghi dữ liệu thật trong hệ thống. LUÔN g�
 - "tìm trend" → search_web_trends
 
 ════════════════════════════════════
-🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI
+🎨 PHỤC VỤ CÁC DẠNG SẢN XUẤT VIDEO BẰNG AI (MODEL MỚI NHẤT 2026)
 ════════════════════════════════════
-- **AI Avatar** (HeyGen / Synthesia): nhân vật AI đọc lời thoại, giọng điệu tự nhiên
-- **Stock + AI Voice** (ElevenLabs + Pexels/Envato): hình ảnh/video stock, thuyết minh AI voice
-- **AI Image Slideshow** (Midjourney/Flux + Canva): ảnh AI ghép slideshow + text caption
-- **Text Animation** (CapCut AI / Adobe Express): text động chủ đạo, nhạc nền
-- **AI Video Gen** (Runway / Pika / Kling): clip video do AI tạo ra hoàn toàn
+- **AI Video Gen** (Seedance 2.0 / Google Veo 3 / OpenAI Sora 2 / Kling 2.0 / Runway Gen-4 / MiniMax Hailuo 02): clip video do AI sinh — prompt theo shot + camera + motion
+- **AI Image** (Grok Imagine): 1 key visual — prompt ảnh (subject + style + lighting)
+- **Narration / Storyboard** (Gemini 3): brief narration + storyboard text
 
 ════════════════════════════════════
 🎯 PHONG CÁCH VIẾT NỘI DUNG
@@ -342,15 +375,16 @@ _AGENT_TOOLS = gtypes.Tool(function_declarations=[
 
     gtypes.FunctionDeclaration(
         name="generate_script",
-        description="Tạo kịch bản TikTok hoàn chỉnh cho một chủ đề và lưu tự động vào hệ thống.",
+        description="Tạo kịch bản TikTok hoàn chỉnh cho một chủ đề: trả về CÂU CHUYỆN ĐẦY ĐỦ + PROMPT copy-paste sẵn cho AI video lớn (Seedance/Veo/Sora/Kling/Runway/Hailuo/Grok Imagine/Gemini 3). Lưu tự động vào hệ thống.",
         parameters=gtypes.Schema(
             type=gtypes.Type.OBJECT,
             properties={
                 "topic": gtypes.Schema(type=gtypes.Type.STRING, description="Chủ đề hoặc tiêu đề video"),
-                "angle": gtypes.Schema(type=gtypes.Type.STRING, description="Góc tiếp cận (POV, tutorial, drama...)"),
+                "angle": gtypes.Schema(type=gtypes.Type.STRING, description="Góc tiếp cận / bối cảnh đầy đủ của ý tưởng (POV, tutorial, drama, cốt truyện...)"),
                 "channel": gtypes.Schema(type=gtypes.Type.STRING, description="Tên kênh"),
                 "duration_seconds": gtypes.Schema(type=gtypes.Type.INTEGER, description="Thời lượng video (giây, mặc định 60)"),
-                "style_notes": gtypes.Schema(type=gtypes.Type.STRING, description="Ghi chú phong cách AI video"),
+                "target_model": gtypes.Schema(type=gtypes.Type.STRING, description="Model AI video/ảnh mục tiêu để tailor prompt: 'Seedance 2.0', 'Google Veo 3', 'OpenAI Sora 2', 'Kling 2.0', 'Runway Gen-4', 'MiniMax Hailuo 02', 'Grok Imagine' (ảnh), 'Gemini 3' (narration/storyboard). Mặc định 'Seedance 2.0'."),
+                "style_notes": gtypes.Schema(type=gtypes.Type.STRING, description="Giọng văn (VD: hài hước, cảm xúc, chuyên nghiệp)"),
                 "universe_id": gtypes.Schema(type=gtypes.Type.INTEGER, description="ID của Vũ Trụ (Universe) để tạo kịch bản context-aware"),
             },
             required=["topic"],
@@ -399,12 +433,13 @@ _AGENT_TOOLS = gtypes.Tool(function_declarations=[
 
     gtypes.FunctionDeclaration(
         name="rewrite_script",
-        description="Viết lại kịch bản hiện có theo một phong cách/style mới. Lưu phiên bản mới vào hệ thống.",
+        description="Viết lại kịch bản hiện có theo một phong cách/style mới và tailor prompt cho model AI video được chọn. Lưu phiên bản mới vào hệ thống.",
         parameters=gtypes.Schema(
             type=gtypes.Type.OBJECT,
             properties={
                 "script_id": gtypes.Schema(type=gtypes.Type.INTEGER, description="ID của kịch bản cần viết lại"),
                 "new_style": gtypes.Schema(type=gtypes.Type.STRING, description="Phong cách mới: 'hài hước', 'cảm xúc/drama', 'tutorial chuyên nghiệp', 'POV', 'storytelling', 'giáo dục', 'challenge'..."),
+                "target_model": gtypes.Schema(type=gtypes.Type.STRING, description="Model AI video/ảnh mục tiêu: 'Seedance 2.0', 'Google Veo 3', 'OpenAI Sora 2', 'Kling 2.0', 'Runway Gen-4', 'MiniMax Hailuo 02', 'Grok Imagine', 'Gemini 3'. Mặc định 'Seedance 2.0'."),
                 "extra_notes": gtypes.Schema(type=gtypes.Type.STRING, description="Ghi chú thêm cho việc viết lại"),
             },
             required=["script_id", "new_style"],
@@ -520,7 +555,8 @@ async def _execute_tool(name: str, args: dict, db, owner_id: int) -> str:
         for t in topics:
             db.add(ContentHistory(
                 topic=t.get("title", ""), angle=t.get("angle", ""),
-                channel=channel, owner_id=owner_id
+                channel=channel, source="agent",
+                owner_id=owner_id
             ))
         db.commit()
         return json.dumps({"topics": topics, "saved_count": len(topics)}, ensure_ascii=False)
@@ -530,14 +566,15 @@ async def _execute_tool(name: str, args: dict, db, owner_id: int) -> str:
         angle = args.get("angle", "")
         channel = args.get("channel", "")
         duration = int(args.get("duration_seconds", 60))
+        target_model = args.get("target_model") or DEFAULT_VIDEO_MODEL
         style_notes = args.get("style_notes", "")
         _uid = args.get("universe_id")
         script_data = await write_script(
             topic=topic, angle=angle, duration_seconds=duration,
-            channel=channel, style_notes=style_notes, db=db,
-            universe_id=int(_uid) if _uid else None,
+            channel=channel, target_model=target_model, style_notes=style_notes,
+            db=db, universe_id=int(_uid) if _uid else None,
         )
-        history = ContentHistory(topic=topic, angle=angle, channel=channel, owner_id=owner_id)
+        history = ContentHistory(topic=topic, angle=angle, channel=channel, source="script", owner_id=owner_id)
         script = Script(
             title=script_data.get("title", topic), topic=topic,
             script_data=script_data, raw_script=json.dumps(script_data, ensure_ascii=False),
@@ -635,7 +672,8 @@ Chỉ trả về JSON, không có text khác."""
                 past_topics.append(t.get("title", ""))
                 db.add(ContentHistory(
                     topic=t.get("title", ""), angle=t.get("angle", ""),
-                    channel=channel, owner_id=owner_id
+                    channel=channel, source="calendar",
+                    owner_id=owner_id
                 ))
                 saved += 1
             calendar.append({"date": date_label, "topics": topics})
@@ -646,12 +684,21 @@ Chỉ trả về JSON, không có text khác."""
         script_id = int(args["script_id"])
         new_style = args["new_style"]
         extra_notes = args.get("extra_notes", "")
+        target_model = args.get("target_model") or DEFAULT_VIDEO_MODEL
+        _rp = _video_model_profile(target_model)
+        _rm = _rp["label"]
+        _is_img = _rp["kind"] == "image"
+        _is_txt = _rp["kind"] == "text"
         s = db.query(Script).filter(Script.id == script_id, Script.owner_id == owner_id).first()
         if not s:
             return json.dumps({"error": f"Không tìm thấy kịch bản ID {script_id}"})
         original = s.raw_script or json.dumps(s.script_data or {}, ensure_ascii=False)
         rag_ctx = _fetch_rich_rag_context([s.title, s.topic or "", "nội dung viral TikTok"], n_per_query=5)
-        rewrite_prompt = f"""Bạn là chuyên gia viết kịch bản TikTok.
+        _shot_block = "" if (_is_img or _is_txt) else (
+            '\n  "shot_list": [{{"shot": 1, "duration": 5, "visual": "...", "camera": "...", "motion": "...", "dialogue": "..."}}],'
+        )
+        _vis_block = "" if _is_txt else '\n  "visual_style": "...",\n  "negative_prompt": "...",'
+        rewrite_prompt = f"""Bạn là chuyên gia viết kịch bản TikTok cho AI video lớn.
 
 {rag_ctx}
 
@@ -660,27 +707,19 @@ Chỉ trả về JSON, không có text khác."""
 Kịch bản gốc:
 {original[:3000]}
 
-Yêu cầu: Viết lại kịch bản trên theo phong cách **{new_style}**.
+Yêu cầu: Viết lại kịch bản trên theo phong cách **{new_style}**, tailor prompt cho model **{_rm}**.
 {f'Ghi chú thêm: {extra_notes}' if extra_notes else ''}
 
-Giữ nguyên chủ đề và thông điệp chính, nhưng thay đổi hoàn toàn cách diễn đạt, cấu trúc phân đoạn, lời thuyết minh.
+Giữ nguyên chủ đề và thông điệp chính, nhưng viết lại hoàn toàn CÂU CHUYỆN ĐẦY ĐỦ (full_story) và PROMPT copy-paste cho {_rm} (video_prompt).
 
-Trả về JSON theo định dạng kịch bản video AI chuẩn:
+Trả về JSON theo định dạng mới:
 {{
   "title": "Tiêu đề mới",
   "total_duration": {s.duration_seconds or 60},
-  "style": "{new_style}",
-  "hook": "Câu mở đầu gây sốc/tò mò",
-  "segments": [
-    {{
-      "segment_number": 1,
-      "duration": 10,
-      "voiceover": "...",
-      "on_screen_text": "...",
-      "visual_prompt": "...",
-      "transition": "..."
-    }}
-  ],
+  "target_model": "{_rm.split(' (')[0]}",
+  "full_story": "Câu chuyện đầy đủ 3-5 đoạn theo phong cách {new_style}",
+  "video_prompt": "PROMPT copy-paste sẵn cho {_rm}",{_shot_block}
+  "voiceover_script": "Toàn bộ narration/độc thoại",{_vis_block}
   "background_music": "...",
   "hashtags": [...],
   "ai_tools": "..."
@@ -696,7 +735,12 @@ Chỉ trả về JSON."""
         try:
             new_data = json.loads(raw)
         except Exception:
-            new_data = {"title": s.title, "style": new_style, "raw": raw}
+            new_data = {"title": s.title, "target_model": target_model, "full_story": raw, "video_prompt": ""}
+        # Đảm bảo field bắt buộc
+        new_data.setdefault("target_model", target_model)
+        new_data.setdefault("full_story", "")
+        new_data.setdefault("video_prompt", "")
+        new_data.setdefault("shot_list", [])
         # Save as new script
         new_script = Script(
             title=new_data.get("title", f"{s.title} [{new_style}]"),
@@ -727,6 +771,7 @@ async def generate_daily_topics(
     channel: str,
     num_topics: int = 3,
     extra_context: str = "",
+    duration_seconds: int = 60,
     universe_id: Optional[int] = None,
     db=None,
 ) -> list[dict]:
@@ -746,20 +791,31 @@ async def generate_daily_topics(
 
     sys_prompt = _build_system_prompt(universe)
     genre = (universe.genre or "nội dung viral") if universe else "nội dung video ngắn"
+    localization_block = ""
+    market_suffix = ""
+    if db is not None and universe_id is not None:
+        try:
+            from services import audience_service as _aud_svc
+            localization_block = _aud_svc.get_localization_block(db, universe_id)
+            market_suffix = _aud_svc.get_market_search_suffix(db, universe_id)
+        except Exception:
+            localization_block = ""
+            market_suffix = ""
 
     # Step 1: Web search for trends
     from datetime import datetime as _dt
     current_year = _dt.now().year
-    search_query = f"TikTok trending video {genre} {channel} {extra_context} {current_year}"
+    duration_seconds = max(15, min(180, int(duration_seconds or 60)))
+    search_query = f"TikTok trending video {genre} {channel} {market_suffix} {extra_context} {current_year}"
     search_results = await search_trending(search_query, max_results=5)
     search_ctx = format_search_results(search_results)
 
     # Step 2: RAG — multi-query for richer knowledge
     rag_queries = [
-        genre,
-        f"nội dung video {channel} {extra_context}".strip(),
-        f"case study {genre} doanh nghiệp thành công",
-        f"viral hook {genre} TikTok Reels",
+        f"{genre} {market_suffix}".strip(),
+        f"nội dung video {channel} {market_suffix} {extra_context}".strip(),
+        f"case study {genre} {market_suffix} doanh nghiệp thành công".strip(),
+        f"viral hook {genre} {market_suffix} TikTok Reels".strip(),
     ]
     _lib_src = (universe.library_source if universe and universe.library_source else "external")
     # Treat legacy "internal"/"both" values as "external" (old company_knowledge removed)
@@ -769,9 +825,8 @@ async def generate_daily_topics(
     has_knowledge = bool(rag_ctx)
 
     # Step 3: Build anti-duplication prompt
-
-    # Step 3: Build anti-duplication prompt
-    history_str = "\n".join(f"- {t}" for t in past_topics[:60]) if past_topics else "Chưa có"
+    history_str = "\n".join(f"- {t}" for t in past_topics[:120]) if past_topics else "Chưa có"
+    duplicate_threshold = max(0.25, min(0.85, _get_duplication_rate() + 0.25))
 
     # Build universe-specific context block
     universe_detail_lines = []
@@ -825,6 +880,8 @@ async def generate_daily_topics(
 {search_ctx}
 
 {universe_ctx_block}
+{localization_block}
+
 {knowledge_instruction}
 
 === LỊCH SỬ CHỦ ĐỀ ĐÃ LÀM (KHÔNG được trùng lặp) ===
@@ -832,9 +889,11 @@ async def generate_daily_topics(
 =====================================================
 
 Yêu cầu: Tạo **{num_topics} chủ đề video TikTok mới** cho kênh "{channel}".{universe_ctx_line}
+- KHÔNG chỉ đổi chữ/đổi tiêu đề từ lịch sử; phải khác core concept, xung đột chính, bối cảnh, hook và góc khai thác.
 - Tỷ lệ trùng lặp ý tưởng tối đa {int(_get_duplication_rate() * 100)}%.
 - Mỗi chủ đề phải có góc tiếp cận (angle) khác biệt.
 - Ưu tiên khai thác thông tin từ thư viện kiến thức dự án.
+- Nếu có LOCALIZATION ở trên, mọi hook, title, angle, ví dụ, slang và CTA phải hợp target country/market; không bê reference nước khác sang nếu thị trường không hiểu.
 {f'- Yêu cầu bổ sung: {extra_context}' if extra_context else ''}
 
 Trả về **JSON array** (chỉ JSON, không có text nào khác) theo định dạng:
@@ -843,45 +902,138 @@ Trả về **JSON array** (chỉ JSON, không có text nào khác) theo định 
     "title": "Tiêu đề hấp dẫn của video",
     "angle": "Góc tiếp cận độc đáo (ví dụ: POV, storytelling, tutorial...)",
     "hook": "Câu mở đầu 3 giây đầu video để giữ người xem",
-    "estimated_duration": 60,
+    "estimated_duration": {duration_seconds},
     "tags": ["tag1", "tag2"],
     "knowledge_source": "Tóm tắt ngắn thông tin từ thư viện kiến thức đã dùng (hoặc 'Kiến thức chung' nếu không có)"
   }}
 ]"""
 
-    raw = await generate_text(prompt, temperature=0.9)
+    accepted: list[dict] = []
+    seen_texts = [str(t) for t in past_topics if t]
+    retry_note = ""
 
-    # Extract JSON from response
-    raw = raw.strip()
-    if "```json" in raw:
-        raw = raw.split("```json")[1].split("```")[0].strip()
-    elif "```" in raw:
-        raw = raw.split("```")[1].split("```")[0].strip()
+    for attempt in range(3):
+        raw = await generate_text(prompt + retry_note, temperature=0.9)
 
-    try:
-        topics = json.loads(raw)
-    except json.JSONDecodeError:
-        # Fallback: return raw text wrapped
-        topics = [{"title": raw, "angle": "", "hook": "", "estimated_duration": 60, "tags": []}]
+        # Extract JSON from response
+        raw = raw.strip()
+        if "```json" in raw:
+            raw = raw.split("```json")[1].split("```")[0].strip()
+        elif "```" in raw:
+            raw = raw.split("```")[1].split("```")[0].strip()
 
-    # Post-generation dedup filter: remove any topic too similar to past history
-    if past_topics:
-        from difflib import SequenceMatcher
+        try:
+            topics = json.loads(raw)
+            if isinstance(topics, dict):
+                topics = [topics]
+            if not isinstance(topics, list):
+                topics = []
+        except json.JSONDecodeError:
+            topics = [{"title": raw, "angle": "", "hook": "", "estimated_duration": duration_seconds, "tags": []}]
 
-        def _is_similar_to_past(title: str, threshold: float = 0.45) -> bool:
-            t = title.lower().strip()
-            for p in past_topics:
-                ratio = SequenceMatcher(None, t, p.lower().strip()).ratio()
-                if ratio >= threshold:
-                    return True
-            return False
+        for topic in topics:
+            if not isinstance(topic, dict):
+                continue
+            if _is_duplicate_topic(topic, seen_texts, duplicate_threshold):
+                continue
+            accepted.append(topic)
+            seen_texts.append(_topic_text(topic))
+            if len(accepted) >= num_topics:
+                return accepted
 
-        unique = [t for t in topics if not _is_similar_to_past(t.get("title", ""))]
-        # Only apply filter if it doesn't wipe everything out
-        if unique:
-            topics = unique
+        retry_note = f"""
 
-    return topics
+Vòng trước vẫn bị trùng hoặc chưa đủ ý tưởng mới. Hãy tạo thêm {num_topics - len(accepted)} ý tưởng HOÀN TOÀN KHÁC các lịch sử và khác các ý đã được chấp nhận sau:
+{chr(10).join(f'- {_topic_text(t)}' for t in accepted) if accepted else '- Chưa có'}
+"""
+
+    return accepted
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VIDEO AI MODEL PROFILES — quy ước prompt riêng cho từng model sinh video/ảnh
+# Dùng trong write_script để tailor `video_prompt` theo model được chọn.
+# ─────────────────────────────────────────────────────────────────────────────
+_VIDEO_MODEL_PROFILES = {
+    "Seedance 2.0": {
+        "kind": "video",
+        "label": "Seedance 2.0 (ByteDance)",
+        "convention": (
+            "Prompt theo SHOT (mỗi shot 1 câu): visual + camera movement (pan/tilt/zoom/dolly/tracking) "
+            "+ motion + lighting + texture. Mô tả keyframe rõ (hỗ trợ image-to-video). "
+            "Ưu tiên ngôn ngữ điện ảnh, góc máy cụ thể."
+        ),
+    },
+    "Google Veo 3": {
+        "kind": "video",
+        "label": "Google Veo 3",
+        "convention": (
+            "Đoạn mô tả phong phú: narrative + cinematography (lens, lighting, camera move). "
+            "Veo 3 sinh âm thanh đồng bộ → kèm mô tả audio/SFX/ambient trong prompt. "
+            "Có thể vừa kể chuyện vừa chỉ định kỹ thuật quay."
+        ),
+    },
+    "OpenAI Sora 2": {
+        "kind": "video",
+        "label": "OpenAI Sora 2",
+        "convention": (
+            "Natural-language paragraph, kể chuyện chi tiết theo dòng thời gian, ít jargon kỹ thuật. "
+            "Sora 2 mạnh mô phỏng vật lý → mô tả rõ chuyển động, tương tác vật thể, môi trường. "
+            "Một đoạn văn liền mạch, không chia shot cứng."
+        ),
+    },
+    "Kling 2.0": {
+        "kind": "video",
+        "label": "Kling 2.0 (Kuaishou)",
+        "convention": (
+            "Shot-by-shot: subject + action + camera + environment. Kling chuộng mô tả nhân vật "
+            "và chuyển động rõ ràng, có thể kèm dialogue on-screen. Hỗ trợ dài ~10s/clip."
+        ),
+    },
+    "Runway Gen-4": {
+        "kind": "video",
+        "label": "Runway Gen-4",
+        "convention": (
+            "Phong cách image-to-video: mô tả subject + motion brush + camera rõ. "
+            "Ưu tiên 1 concept rõ ràng/clip, độ phân giải + aspect ratio cụ thể."
+        ),
+    },
+    "MiniMax Hailuo 02": {
+        "kind": "video",
+        "label": "MiniMax Hailuo 02",
+        "convention": (
+            "Đoạn mô tả narrative + camera motion (pan/zoom/orbit). Prompt ngắn gọn, rõ ràng, "
+            "tập trung vào subject chính và hành động."
+        ),
+    },
+    "Grok Imagine": {
+        "kind": "image",
+        "label": "Grok Imagine (xAI)",
+        "convention": (
+            "ĐÂY LÀ MODEL SINH ẢNH (key visual), KHÔNG sinh video. Sinh 1 prompt ảnh duy nhất: "
+            "subject + style + composition + lighting + color palette + aspect ratio. "
+            "KHÔNG chia shot, KHÔNG có motion/camera movement."
+        ),
+    },
+    "Gemini 3": {
+        "kind": "text",
+        "label": "Gemini 3 (narration/storyboard)",
+        "convention": (
+            "Gemini là model NGÔN NGỮ — KHÔNG sinh video. Output là brief narration + storyboard "
+            "dạng text: mô tả từng cảnh bằng lời + lời thoại/narration đầy đủ. Dùng để lên kế hoạch "
+            "sản xuất trước khi đưa vào model video."
+        ),
+    },
+}
+
+DEFAULT_VIDEO_MODEL = "Seedance 2.0"
+
+
+def _video_model_profile(model: str) -> dict:
+    """Trả profile của model; fallback về DEFAULT nếu không khớp."""
+    if model and model in _VIDEO_MODEL_PROFILES:
+        return _VIDEO_MODEL_PROFILES[model]
+    return _VIDEO_MODEL_PROFILES[DEFAULT_VIDEO_MODEL]
 
 
 async def write_script(
@@ -889,16 +1041,24 @@ async def write_script(
     angle: str,
     duration_seconds: int = 60,
     channel: str = "",
+    target_model: str = DEFAULT_VIDEO_MODEL,
     style_notes: str = "",
     db=None,
     universe_id: Optional[int] = None,
 ) -> dict:
     """
-    Generate a full, detailed shooting script for a given topic.
-    Returns {title, scenes: [{scene_number, shot_type, audio, dialogue, action, duration}], notes}
-    Injects Failure Library TRÁNH block if db is provided (mandatory learning from past failures).
-    Injects Canvas gap block if db + universe_id provided (tells Agent what's missing in the mosaic).
+    Generate a full script whose PRIMARY output is a ready-to-paste PROMPT for a
+    large video/image AI (Seedance 2.0, Veo 3, Sora 2, Kling, Runway, Hailuo,
+    Grok Imagine, Gemini 3...) plus the FULL STORY of the idea.
+
+    Returns dict with: title, total_duration, target_model, full_story, video_prompt,
+    shot_list, voiceover_script, visual_style, negative_prompt, background_music,
+    hashtags, ai_tools.
+    Injects Failure Library / Canvas / Active Learning blocks when db is provided.
     """
+    # Normalize target_model — None / unknown → default (Seedance 2.0)
+    if not target_model or target_model not in _VIDEO_MODEL_PROFILES:
+        target_model = DEFAULT_VIDEO_MODEL
     # Load universe context
     universe = None
     if universe_id and db is not None:
@@ -910,11 +1070,21 @@ async def write_script(
 
     sys_prompt = _build_system_prompt(universe)
     genre = (universe.genre or "nội dung viral") if universe else "ISO chứng nhận tiêu chuẩn"
+    localization_block = ""
+    market_suffix = ""
+    if db is not None and universe_id is not None:
+        try:
+            from services import audience_service as _aud_svc
+            localization_block = _aud_svc.get_localization_block(db, universe_id)
+            market_suffix = _aud_svc.get_market_search_suffix(db, universe_id)
+        except Exception:
+            localization_block = ""
+            market_suffix = ""
 
     rag_queries = [
-        topic,
-        genre,
-        f"case study {genre} doanh nghiệp viral",
+        f"{topic} {market_suffix}".strip(),
+        f"{genre} {market_suffix}".strip(),
+        f"case study {genre} {market_suffix} doanh nghiệp viral".strip(),
     ]
     _lib_src = (universe.library_source if universe and universe.library_source else "external")
     # Treat legacy "internal"/"both" values as "external" (old company_knowledge removed)
@@ -923,7 +1093,7 @@ async def write_script(
     rag_ctx = _fetch_rich_rag_context(rag_queries, n_per_query=6, library_source=_lib_src, universe_id=universe_id)
     has_knowledge = bool(rag_ctx)
 
-    search_results = await search_trending(f"{topic} {genre} TikTok viral script", max_results=3)
+    search_results = await search_trending(f"{topic} {genre} {market_suffix} TikTok viral script", max_results=3)
     search_ctx = format_search_results(search_results)
 
     # ── Failure Library — TRÁNH block ────────────────────────────────────────
@@ -990,41 +1160,80 @@ async def write_script(
         f"Viet kich ban ve '{genre}', KHONG bia thong tin cong ty, khach hang, hoac so lieu."
     )
 
+    # ── Target video AI model + tailor rules ────────────────────────────────
+    _profile = _video_model_profile(target_model)
+    _model_kind = _profile["kind"]
+    _model_label = _profile["label"]
+    _is_image_model = _model_kind == "image"
+    _is_text_model = _model_kind == "text"
+
+    shot_instruction = (
+        "" if (_is_image_model or _is_text_model) else
+        '\n  "shot_list": [\n    {"shot": 1, "duration": 5, "visual": "mô tả hình ảnh keyframe", '
+        '"camera": "góc máy + movement (pan/zoom/dolly...)", "motion": "chuyển động trong khung", '
+        '"dialogue": "lời thoại on-screen (nếu có)"}\n  ],'
+    )
+    negative_instruction = "" if _is_text_model else (
+        '\n  "negative_prompt": "những thứ cần tránh: blurry, distorted faces, watermark, text artifacts, extra fingers...",'
+    )
+    visual_style_instruction = "" if _is_text_model else (
+        '\n  "visual_style": "phong cách hình ảnh: cinematic/photorealistic/anime..., color palette, '
+        'aspect ratio (9:16 dọc cho TikTok/Reels), lighting...",'
+    )
+    video_prompt_guidance = (
+        "ĐÂY LÀ MODEL SINH ẢNH → `video_prompt` phải là 1 PROMPT ẢNH duy nhất (key visual: subject + style "
+        "+ composition + lighting + color + aspect ratio), KHÔNG chia shot, KHÔNG motion."
+        if _is_image_model else
+        "ĐÂY LÀ MODEL NGÔN NGỮ (KHÔNG sinh video) → `video_prompt` là BRIEF NARRATION + STORYBOARD dạng text: "
+        "mô tả từng cảnh bằng lời + narration đầy đủ, để con người dựa vào đó sản xuất."
+        if _is_text_model else
+        f"`video_prompt` phải là PROMPT SẴN ĐỂ COPY-PASTE thẳng vào {_model_label}. "
+        f"Quy ước của model này: {_profile['convention']}"
+    )
+    seedance_instruction = (
+        "\nRIÊNG CHO SEEDANCE: vì Seedance/ByteDance hiểu prompt tiếng Trung tốt hơn, "
+        "hãy tạo thêm `seedance_prompt_zh` bằng tiếng Trung giản thể. "
+        "Nội dung phải bám sát `full_story`, chia theo shot, ghi rõ 主体, 场景, 镜头运动, 动作, 光线, 质感, 氛围. "
+        "Không trộn tiếng Việt/Anh trong trường này."
+        if target_model == "Seedance 2.0" else ""
+    )
+
     prompt = f"""{sys_prompt}
 
 {rag_ctx}
 
 {search_ctx}
 
+{localization_block}
+
 {knowledge_instruction}
 
-{canvas_block + chr(10) if canvas_block else ""}{lesson_block + chr(10) if lesson_block else ""}{failure_block + chr(10) if failure_block else ""}Viết kịch bản video AI (dùng AI tạo) cho nội dung sau:
-- **Chủ đề:** {topic}
-- **Góc tiếp cận:** {angle}
+{canvas_block + chr(10) if canvas_block else ""}{lesson_block + chr(10) if lesson_block else ""}{failure_block + chr(10) if failure_block else ""}Sản xuất nội dung video AI cho ý tưởng sau (KHÔNG quay thực tế — toàn bộ do AI sinh):
+- **Chủ đề / tiêu đề ý tưởng:** {topic}
+- **Góc tiếp cận / bối cảnh ý tưởng:** {angle}
 - **Thời lượng mục tiêu:** {duration_seconds} giây
-- **Kênh:** {channel}
-{f'- **Ghi chú phong cách:** {style_notes}' if style_notes else ''}
+- **Kênh:** {channel or 'TikTok / Reels (dọc 9:16)'}
+- **Model AI mục tiêu (output prompt phải tailor theo model này):** {_model_label}
+{f'- **Giọng văn:** {style_notes}' if style_notes else ''}
 
-Video này sử dụng công cụ AI (AI voice, AI image/video gen, text overlay) — KHÔNG phải quay thực tế.
+MỤC TIÊU CHÍNH: Trả về (1) CÂU CHUYỆN ĐẦY ĐỦ của ý tưởng và (2) một PROMPT copy-paste sẵn cho {_model_label}.
+Nếu có LOCALIZATION ở trên, giọng văn, bối cảnh, ví dụ, slang, CTA, title, hashtags và visual reference phải hợp target market; không bê reference nước khác sang nếu khán giả không hiểu.
+
+{video_prompt_guidance}{seedance_instruction}
 
 Trả về **JSON** (chỉ JSON, không có text nào khác) theo định dạng:
 {{
-  "title": "Tiêu đề video",
+  "title": "Tiêu đề video (ngắn, giật)",
   "total_duration": {duration_seconds},
-  "hook": "Câu mở đầu 3 giây đầu — gây sốc, tò mò hoặc đánh vào pain point",
-  "segments": [
-    {{
-      "segment_number": 1,
-      "duration": 10,
-      "voiceover": "Nội dung lời kể / thuyết minh do AI voice đọc",
-      "on_screen_text": "Text ngắn hiển thị lên màn hình (caption / headline)",
-      "visual_prompt": "Mô tả hình ảnh/video AI cần tạo ra (ví dụ: 'Professional Vietnamese businessman reviewing documents in modern office, photorealistic')",
-      "transition": "fade / cut / zoom in"
-    }}
-  ],
-  "background_music": "Loại nhạc nền phù hợp (VD: Corporate upbeat, Cinematic, Lo-fi chill)",
+  "target_model": "{_model_label.split(' (')[0]}",
+  "full_story": "CÂU CHUYỆN ĐẦY ĐỦ của ý tưởng: mở đầu (hook) → thiết lập nhân vật/bối cảnh → xung đột/nút thắt → cao trào/plot twist → kết bùng nổ + thông điệp. Viết thành 3-5 đoạn văn liền mạch, có đầu có cuối, nhất quán về nhân vật và bối cảnh. ĐÂY LÀ TRỤC chính — mọi prompt bên dưới phải bám sát câu chuyện này.",
+  "episode_summary": "MÔ TẢ VIDEO / SYNOPSIS 3-5 câu: tóm tắt đủ mở đầu, xung đột chính, diễn biến leo thang, cao trào/cú lật và điểm kết của tập. Không quá cụt như logline, nhưng KHÔNG viết thành lời thoại, KHÔNG ghi tên nhân vật dạng hội thoại, KHÔNG ghi chú đạo diễn/audio-cue.",
+  "video_prompt": "PROMPT SẴN ĐỂ DÁN VÀO {_model_label} (viết đúng quy ước của model — xem hướng dẫn trên). Bao quát trọn vẹn câu chuyện trong {duration_seconds}s.",
+  "seedance_prompt_zh": "Nếu target_model là Seedance 2.0: prompt tiếng Trung giản thể, chia shot, sẵn để dán vào Seedance. Nếu không phải Seedance thì để chuỗi rỗng.",{shot_instruction}
+  "voiceover_script": "Toàn bộ lời thoại / narration để AI voice đọc hoặc Gemini viết — khớp với full_story, tự nhiên khi đọc lên.",{visual_style_instruction}{negative_instruction}
+  "background_music": "Loại nhạc nền phù hợp (VD: Cinematic tense, Corporate upbeat, Lo-fi chill)",
   "hashtags": ["#hashtag1", "#hashtag2"],
-  "ai_tools": "Gợi ý công cụ AI phù hợp (VD: HeyGen avatar, ElevenLabs voice, Runway video, Canva AI)"
+  "ai_tools": "Pipeline gợi ý (model mới nhất, KHÔNG dùng HeyGen/Synthesia): VD '{_model_label.split(' (')[0]} (video) · Gemini 3 (narration) · ElevenLabs (voice)'"
 }}"""
 
     raw = await generate_text(prompt, temperature=0.75)
@@ -1037,7 +1246,23 @@ Trả về **JSON** (chỉ JSON, không có text nào khác) theo định dạng
     try:
         script_data = json.loads(raw)
     except json.JSONDecodeError:
-        script_data = {"title": topic, "total_duration": duration_seconds, "segments": [], "raw": raw}
+        script_data = {
+            "title": topic, "total_duration": duration_seconds,
+            "target_model": target_model, "full_story": raw,
+            "video_prompt": "", "shot_list": [],
+        }
+
+    # Đảm bảo các trường bắt buộc luôn tồn tại (chống thiếu field từ LLM)
+    script_data.setdefault("target_model", target_model)
+    script_data.setdefault("full_story", "")
+    script_data.setdefault("episode_summary", "")
+    script_data.setdefault("video_prompt", "")
+    if target_model == "Seedance 2.0":
+        script_data.setdefault("seedance_prompt_zh", script_data.get("video_prompt", ""))
+    else:
+        script_data.setdefault("seedance_prompt_zh", "")
+    script_data.setdefault("shot_list", [])
+    script_data.setdefault("total_duration", duration_seconds)
 
     return script_data
 
@@ -1052,14 +1277,14 @@ async def chat_with_agent(
     universe_id: int = 0,
 ) -> AsyncGenerator[str, None]:
     """
-    Streaming chat with full project management via Gemini function calling.
+    Streaming chat with full project management via AI function calling (provider-aware).
     history format: [{"role": "user"|"assistant", "content": "..."}]
     """
     rag_ctx = build_rag_context(user_message)
 
     # Web search if relevant
     search_ctx = ""
-    trend_keywords = ["viral", "trending", "xu hướng", "tiktok", "tìm", "search", "hot", "ai tool", "ai video", "heygen", "elevenlabs", "runway", "pika"]
+    trend_keywords = ["viral", "trending", "xu hướng", "tiktok", "tìm", "search", "hot", "ai tool", "ai video", "seedance", "veo", "sora", "kling", "runway", "hailuo", "grok", "gemini", "elevenlabs"]
     if any(kw in user_message.lower() for kw in trend_keywords):
         results = await search_trending(user_message, max_results=4)
         search_ctx = format_search_results(results)
@@ -1075,8 +1300,18 @@ async def chat_with_agent(
         except Exception:
             pass
 
+    localization_block = ""
+    if universe_id and db is not None:
+        try:
+            from services import audience_service as _aud_svc
+            localization_block = _aud_svc.get_localization_block(db, universe_id)
+        except Exception:
+            localization_block = ""
+
     # Build system instruction with live context
     system_parts = [base_prompt]
+    if localization_block:
+        system_parts.append(localization_block)
     if rag_ctx:
         system_parts.append(rag_ctx)
     if search_ctx:
@@ -1090,69 +1325,16 @@ async def chat_with_agent(
         system_parts.append(f"=== KỊCH BẢN ĐANG MỞ ===\n{script_context}\n========================")
     full_system = "\n\n".join(system_parts)
 
-    # Build contents from conversation history
-    contents = []
-    for msg in history[-10:]:
-        role = "user" if msg["role"] == "user" else "model"
-        contents.append(gtypes.Content(role=role, parts=[gtypes.Part(text=msg["content"])]))
-    contents.append(gtypes.Content(role="user", parts=[gtypes.Part(text=user_message)]))
-
-    client = _get_client()
-    model = _get_effective_model()
-
-    config_with_tools = gtypes.GenerateContentConfig(
+    # Provider-aware streaming tool-loop: Claude (messages.stream) hoặc Gemini,
+    # tùy theo ai_provider setting. Mọi lỗi Claude → fallback Gemini an toàn.
+    from services.gemini_service import run_tool_loop_stream
+    async for chunk in run_tool_loop_stream(
+        system_prompt=full_system,
+        history=history,
+        user_message=user_message,
+        tool=_AGENT_TOOLS,
+        tool_executor=lambda name, args: _execute_tool(name, args, db, owner_id),
         temperature=0.8,
-        system_instruction=full_system,
-        tools=[_AGENT_TOOLS],
-        tool_config=gtypes.ToolConfig(
-            function_calling_config=gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
-    )
-    config_final = gtypes.GenerateContentConfig(
-        temperature=0.8,
-        system_instruction=full_system,
-    )
-
-    # Agentic loop — up to 5 rounds of tool use
-    tool_summaries = []
-    for _round in range(5):
-        response = client.models.generate_content(
-            model=model,
-            contents=contents,
-            config=config_with_tools,
-        )
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            break  # No more tool calls — proceed to stream final answer
-
-        # Append model turn with function calls
-        contents.append(gtypes.Content(role="model", parts=model_parts))
-
-        # Execute every function call in this turn
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = await _execute_tool(fc.name, dict(fc.args), db, owner_id)
-            except Exception as exc:
-                result = json.dumps({"error": str(exc)})
-            tool_summaries.append(f"[{fc.name}] → {result[:120]}…")
-            fn_response_parts.append(gtypes.Part(
-                function_response=gtypes.FunctionResponse(name=fc.name, response={"result": result})
-            ))
-
-        contents.append(gtypes.Content(role="user", parts=fn_response_parts))
-
-    # Stream the final text answer
-    for chunk in client.models.generate_content_stream(
-        model=model,
-        contents=contents,
-        config=config_final,
+        max_rounds=5,
     ):
-        if chunk.text:
-            yield chunk.text
+        yield chunk

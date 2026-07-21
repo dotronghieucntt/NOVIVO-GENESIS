@@ -33,6 +33,7 @@ const TAG_FIELDS = [
   'biggest_fears', 'deepest_desires', 'shame_triggers', 'pride_triggers',
   'watch_context', 'watch_environment', 'share_triggers', 'comment_triggers',
   'subcultures', 'cultural_refs', 'meme_language', 'idols', 'hated_things',
+  'local_references', 'local_slang', 'cultural_taboos',
 ]
 
 function normalizeTagValue(value) {
@@ -77,7 +78,7 @@ function normalizeAudienceMap(data) {
 // ─── Tier completion helper ───────────────────────────────────────────────────
 function getTierCompletion(data, tier) {
   const fields = {
-    tier1: ['age_range_min', 'gender', 'occupations', 'locations', 'income_level', 'platforms', 'peak_hours', 'devices'],
+    tier1: ['target_country_code', 'target_market', 'primary_language', 'local_references', 'cultural_taboos', 'age_range_min', 'gender', 'occupations', 'locations', 'income_level', 'platforms', 'peak_hours', 'devices'],
     tier2: ['biggest_fears', 'deepest_desires', 'self_image', 'desired_image', 'shame_triggers', 'pride_triggers', 'watch_motivation'],
     tier3: ['watch_context', 'watch_environment', 'share_triggers', 'comment_triggers', 'post_watch_action', 'binge_pattern'],
     tier4: ['subcultures', 'cultural_refs', 'meme_language', 'idols', 'hated_things', 'aspiration'],
@@ -222,14 +223,83 @@ function Field({ label, hint, tooltip, children }) {
   )
 }
 
+const DEFAULT_MARKET_PRESETS = {
+  VN: { country_name: 'Việt Nam', language: 'vi' },
+  US: { country_name: 'United States', language: 'en-US' },
+  GB: { country_name: 'United Kingdom', language: 'en-GB' },
+  JP: { country_name: 'Japan', language: 'ja' },
+  KR: { country_name: 'South Korea', language: 'ko' },
+  TH: { country_name: 'Thailand', language: 'th' },
+  ID: { country_name: 'Indonesia', language: 'id' },
+  PH: { country_name: 'Philippines', language: 'en-PH / Filipino' },
+  GLOBAL: { country_name: 'Global', language: 'en' },
+}
+
+function MarketFitEditor({ data, onChange, marketPresets = DEFAULT_MARKET_PRESETS }) {
+  const set = (k, v) => onChange({ [k]: v })
+  const presets = Object.keys(marketPresets || {}).length ? marketPresets : DEFAULT_MARKET_PRESETS
+  const selectCountry = (code) => {
+    const preset = presets[code]
+    const previousPreset = presets[data.target_country_code]
+    const shouldUsePresetLanguage = !data.primary_language || data.primary_language === previousPreset?.language
+    onChange({
+      target_country_code: code || '',
+      target_country_name: preset?.country_name || '',
+      primary_language: shouldUsePresetLanguage ? (preset?.language || '') : data.primary_language,
+    })
+  }
+  return (
+    <div className="space-y-3 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-3 sm:p-4">
+      <div className="flex items-start gap-2">
+        <Globe2 size={15} className="text-cyan-400 mt-0.5" />
+        <div>
+          <p className="text-xs font-bold text-cyan-300 uppercase tracking-wide">Market Fit — Quốc gia / thị trường mục tiêu</p>
+          <p className="text-xs text-cyan-100/60 mt-1 leading-relaxed">Lớp này thắng generic location/culture. Dùng để tránh bê câu chuyện Việt Nam sang Mỹ/Nhật/Hàn khi khán giả không cùng văn hóa.</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
+        <Field label="Target country" tooltip="Quốc gia/thị trường chính mà nội dung phải tối ưu giọng văn và reference. Đây không nhất thiết trùng với địa điểm city/region bên dưới.">
+          <select className={SELECT} value={data.target_country_code ?? ''} onChange={e => selectCountry(e.target.value)}>
+            <option value="">-- Chưa chọn --</option>
+            {Object.entries(presets).map(([code, preset]) => (
+              <option key={code} value={code}>{code} — {preset.country_name || code}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Primary language" tooltip="Biến thể ngôn ngữ phải viết ra. VD: vi, en-US, en-GB, ja, ko. Giúp tránh văn dịch máy hoặc sai thị trường.">
+          <input value={data.primary_language ?? ''} onChange={e => set('primary_language', e.target.value)} placeholder="vi, en-US, ja..." className={INPUT} />
+        </Field>
+      </div>
+      <Field label="Target market cụ thể" tooltip="Mô tả đúng tệp người xem thực tế hơn country. VD: Vietnam Gen Z, US Vietnamese diaspora, SEA English-speaking moms.">
+        <input value={data.target_market ?? ''} onChange={e => set('target_market', e.target.value)} placeholder="Vietnam Gen Z / US Vietnamese diaspora / SEA English-speaking..." className={INPUT} />
+      </Field>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
+        <Field label="Local references nên dùng" tooltip="Reference địa phương khán giả hiểu ngay: ngày lễ, nhân vật, bối cảnh xã hội, đời sống, meme local.">
+          <TagInput value={data.local_references ?? []} onChange={v => set('local_references', v)} placeholder="Tết, văn phòng, Super Bowl..." />
+        </Field>
+        <Field label="Local slang / meme" tooltip="Slang/cụm từ/meme hợp thị trường. Chỉ nhập những cái chắc chắn hợp tệp khách hàng.">
+          <TagInput value={data.local_slang ?? []} onChange={v => set('local_slang', v)} placeholder="keo, flex, no cap..." />
+        </Field>
+        <Field label="Taboo / cần tránh" tooltip="Chủ đề, cách đùa, reference hoặc tone dễ làm khán giả thị trường này khó chịu.">
+          <TagInput value={data.cultural_taboos ?? []} onChange={v => set('cultural_taboos', v)} placeholder="đùa vùng miền, hard-sell, chính trị..." />
+        </Field>
+      </div>
+      <Field label="Localization notes" tooltip="Ghi chú tự do về cách hành văn thị trường này: gần gũi, trực diện, tinh tế, hài, soft CTA, trust signal...">
+        <textarea value={data.localization_notes ?? ''} onChange={e => set('localization_notes', e.target.value)} rows={2} placeholder="VD: Viết như creator bản địa, CTA mềm, dùng social proof, tránh ví dụ quá Mỹ hóa..." className={TEXTAREA} />
+      </Field>
+    </div>
+  )
+}
+
 // ─── Tier 1: Dữ liệu cứng ────────────────────────────────────────────────────
-function Tier1Editor({ data, onChange }) {
+function Tier1Editor({ data, onChange, marketPresets }) {
   const set = (k, v) => onChange({ [k]: v })
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       <p className="text-xs text-blue-400/80 leading-relaxed bg-blue-500/5 border border-blue-500/15 rounded-xl px-3 py-2">
         <strong className="text-blue-400">Tầng 1 — Dữ liệu cứng:</strong> Ai họ là, ở đâu, dùng gì, khi nào xem. Điền đầy đủ để Agent biết context người xem trước khi viết kịch bản.
       </p>
+      <MarketFitEditor data={data} onChange={onChange} marketPresets={marketPresets} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
         <Field label="Tuổi từ" hint="năm" tooltip="Giới hạn tuổi dưới của nhóm khán giả chính. VD: 18">
           <input type="number" min={10} max={80} value={data.age_range_min ?? ''} onChange={e => set('age_range_min', e.target.value ? Number(e.target.value) : null)} placeholder="18" className={INPUT} />
@@ -593,6 +663,21 @@ function AIPreviewBlock({ mapData }) {
   lines.push('NHÂN KHẨU HỌC — WHO IS WATCHING THIS')
   lines.push('══════════════════════════════════════════')
   lines.push('')
+  const marketParts = [p.target_country_code, p.target_country_name, p.target_market].filter(Boolean)
+  const localRefs = normalizeTagValue(p.local_references)
+  const localSlang = normalizeTagValue(p.local_slang)
+  const culturalTaboos = normalizeTagValue(p.cultural_taboos)
+  if (marketParts.length || p.primary_language || localRefs.length || localSlang.length || culturalTaboos.length || p.localization_notes) {
+    lines.push('LOCALIZATION — TARGET COUNTRY / MARKET')
+    if (marketParts.length) lines.push(`  Market: ${marketParts.join(' — ')}`)
+    if (p.primary_language) lines.push(`  Language/style: ${p.primary_language}`)
+    if (localRefs.length) lines.push(`  Local references: ${localRefs.slice(0, 5).join(', ')}`)
+    if (localSlang.length) lines.push(`  Local slang/meme: ${localSlang.slice(0, 5).join(', ')}`)
+    if (culturalTaboos.length) lines.push(`  Avoid/taboos: ${culturalTaboos.slice(0, 5).join(', ')}`)
+    if (p.localization_notes) lines.push(`  Founder notes: ${p.localization_notes}`)
+    lines.push('  Priority: target market thắng nếu mâu thuẫn với generic locations/culture.')
+    lines.push('')
+  }
   const t1parts = [
     p.gender,
     p.age_range_min ? `${p.age_range_min}–${p.age_range_max || '?'} tuổi` : null,
@@ -863,7 +948,10 @@ export default function AudiencePage() {
     setSaving(true)
     try {
       const emptyFields = {
-        age_range_min: null, age_range_max: null, gender: null, locations: null,
+        age_range_min: null, age_range_max: null, gender: null,
+        target_country_code: null, target_country_name: null, target_market: null,
+        primary_language: null, local_references: null, local_slang: null,
+        cultural_taboos: null, localization_notes: null, locations: null,
         income_level: null, occupations: null, education: null, devices: null,
         peak_hours: null, platforms: null, biggest_fears: null, deepest_desires: null,
         self_image: null, desired_image: null, shame_triggers: null, pride_triggers: null,
@@ -1079,7 +1167,7 @@ export default function AudiencePage() {
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.15 }}
                     >
-                      {activeTier === 'tier1' && <Tier1Editor data={formData} onChange={handleChange} />}
+                      {activeTier === 'tier1' && <Tier1Editor data={formData} onChange={handleChange} marketPresets={tables?.market_presets} />}
                       {activeTier === 'tier2' && <Tier2Editor data={formData} onChange={handleChange} />}
                       {activeTier === 'tier3' && <Tier3Editor data={formData} onChange={handleChange} />}
                       {activeTier === 'tier4' && <Tier4Editor data={formData} onChange={handleChange} />}

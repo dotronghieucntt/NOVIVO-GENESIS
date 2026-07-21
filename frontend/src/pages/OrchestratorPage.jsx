@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Bot, Zap, Copy, Check, RefreshCw,
@@ -75,7 +76,7 @@ const GEN_STEPS = [
   { label: 'Đọc Bộ Luật Máu & Lore…',      icon: BookOpen,     duration: 3000 },
   { label: 'Truy vấn Sổ Sinh Tử (RAG)…',    icon: Brain,        duration: 4000 },
   { label: 'Tính toán Arc & mâu thuẫn…',     icon: Target,       duration: 3000 },
-  { label: 'Sáng tác kịch bản với Gemini…',  icon: Sparkles,     duration: 6000 },
+  { label: 'Sáng tác kịch bản với AI…',     icon: Sparkles,     duration: 6000 },
   { label: 'Biên dịch timeline.json…',       icon: Clapperboard, duration: 2000 },
 ]
 
@@ -435,20 +436,24 @@ function EpisodeDetailDrawer({ ep: initialEp, onClose, onRefresh }) {
               {/* Kịch Bản */}
               {tab === 'narrative' && (
                 <div className="p-4 sm:p-6 space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
+                  {/* Mô tả video ngắn */}
                   {ep.narrative ? (
-                    <div className="relative">
-                      <div className="flex items-center justify-end gap-2 mb-2">
-                        <Tooltip text="Sao chép toàn bộ narrative vào clipboard">
-                          <button onClick={() => copyText(ep.narrative)} className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800 transition-all">
-                            <Copy size={11} /> Sao chép
-                          </button>
-                        </Tooltip>
-                        <Tooltip text="Tải xuống narrative dạng file .txt">
-                          <button onClick={() => downloadJson({ narrative: ep.narrative, title: ep.title, episode: ep.episode_number }, `ep${ep.episode_number}_narrative.json`)}
-                            className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800 transition-all">
-                            <Download size={11} /> Tải xuống
-                          </button>
-                        </Tooltip>
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Mô tả video</h3>
+                        <div className="flex items-center gap-2">
+                          <Tooltip text="Sao chép mô tả vào clipboard">
+                            <button onClick={() => copyText(ep.narrative)} className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800 transition-all">
+                              <Copy size={11} /> Sao chép
+                            </button>
+                          </Tooltip>
+                          <Tooltip text="Tải xuống mô tả">
+                            <button onClick={() => downloadJson({ narrative: ep.narrative, title: ep.title, episode: ep.episode_number }, `ep${ep.episode_number}_narrative.json`)}
+                              className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800 transition-all">
+                              <Download size={11} /> Tải xuống
+                            </button>
+                          </Tooltip>
+                        </div>
                       </div>
                       <div className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed bg-gray-900 rounded-xl p-4 border border-gray-800">
                         {ep.narrative}
@@ -457,26 +462,59 @@ function EpisodeDetailDrawer({ ep: initialEp, onClose, onRefresh }) {
                   ) : (
                     <div className="text-center py-16 text-gray-600">
                       <BookOpen size={32} className="mx-auto mb-3 opacity-30" />
-                      <p>Chưa có narrative</p>
+                      <p>Chưa có mô tả video</p>
                     </div>
                   )}
+                  {/* Danh sách cảnh — visual prompt cho Seedance/Grok */}
                   {scenes.length > 0 && (
                     <div>
-                      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{scenes.length} Cảnh Quay</h3>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{scenes.length} Cảnh video</h3>
+                        <Tooltip text="Sao chép toàn bộ visual prompt để dán vào Seedance/Grok">
+                          <button
+                            onClick={() => copyText(scenes.map((s, i) => `[Cảnh ${i + 1}] ${s.visual_prompt || ''}`).join('\n\n'))}
+                            className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800 transition-all"
+                          >
+                            <Copy size={11} /> Copy visual prompts
+                          </button>
+                        </Tooltip>
+                      </div>
                       <div className="space-y-2">
                         {scenes.map((sc, i) => (
-                          <div key={i} className="flex gap-3 p-3 rounded-xl bg-gray-900 border border-gray-800 text-xs">
-                            <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center text-gray-500 font-mono font-bold text-sm">
-                              {i + 1}
-                            </div>
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-amber-400 font-medium">{(sc.duration_ms / 1000).toFixed(1)}s</span>
-                                {sc.visual_type && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">{sc.visual_type}</span>}
-                                {sc.emotion_target && <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400">{sc.emotion_target}</span>}
+                          <div key={i} className="rounded-xl bg-gray-900 border border-gray-800 overflow-hidden">
+                            <div className="flex items-stretch">
+                              <div className="flex-shrink-0 w-10 flex items-center justify-center bg-gray-800/50 text-gray-500 font-mono font-bold text-sm">
+                                {i + 1}
                               </div>
-                              {sc.dialogue && <p className="text-gray-300 leading-relaxed">"{sc.dialogue}"</p>}
-                              {sc.visual_prompt && <p className="text-gray-500 leading-snug line-clamp-2">{sc.visual_prompt}</p>}
+                              <div className="min-w-0 flex-1 p-3 space-y-2">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-amber-400 font-medium text-xs">{(sc.duration_ms / 1000).toFixed(1)}s</span>
+                                  {sc.visual_type && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">{sc.visual_type}</span>}
+                                  {sc.emotion_target && <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400">{sc.emotion_target}</span>}
+                                  {sc.transition_to_next && <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400">→ {sc.transition_to_next}</span>}
+                                </div>
+                                {sc.visual_prompt && (
+                                  <div className="rounded-lg bg-amber-500/5 border border-amber-500/15 p-2">
+                                    <p className="text-[9px] font-semibold text-amber-400/80 uppercase tracking-wider mb-0.5">Visual prompt · Seedance/Grok</p>
+                                    <p className="text-gray-200 text-xs leading-snug">{sc.visual_prompt}</p>
+                                  </div>
+                                )}
+                                {sc.dialogue && (
+                                  <p className="text-xs text-gray-300 leading-relaxed">
+                                    <span className="text-[9px] font-semibold text-gray-500 uppercase mr-1">Lời thoại:</span>"{sc.dialogue}"
+                                  </p>
+                                )}
+                                {sc.text_overlay && (
+                                  <p className="text-xs text-cyan-300 leading-snug">
+                                    <span className="text-[9px] font-semibold text-cyan-500 uppercase mr-1">Text màn hình:</span>{sc.text_overlay}
+                                  </p>
+                                )}
+                                {sc.sfx && (
+                                  <p className="text-xs text-gray-500 leading-snug">
+                                    <span className="text-[9px] font-semibold text-gray-600 uppercase mr-1">SFX:</span>{sc.sfx}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -872,6 +910,11 @@ function ArcStateBar({ universe }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function OrchestratorPage() {
+  const [searchParams] = useSearchParams()
+  const urlUniverseId = searchParams.get('universe_id')
+  const urlEpisodeId = searchParams.get('episode_id')
+  const validUrlEpisodeId = /^\d+$/.test(urlEpisodeId || '') ? urlEpisodeId : null
+  const urlStatus = searchParams.get('status')
   const [universes, setUniverses]               = useState([])
   const [selectedUniverse, setSelectedUniverse] = useState('')
   const [episodes, setEpisodes]                 = useState([])
@@ -879,6 +922,7 @@ export default function OrchestratorPage() {
   const [running, setRunning]                   = useState(false)
   const [runStep, setRunStep]                   = useState(0)
   const [extraInstructions, setExtraInstructions] = useState('')
+  const [targetDuration, setTargetDuration]     = useState(60)
   const [selectedPattern, setSelectedPattern]   = useState(null)
   const [showPatternPanel, setShowPatternPanel] = useState(false)
   const [selectedEp, setSelectedEp]             = useState(null)
@@ -901,9 +945,10 @@ export default function OrchestratorPage() {
         // API returns either {items:[...]} or flat array
         const list = r.data?.items ?? (Array.isArray(r.data) ? r.data : [])
         setUniverses(list)
+        if (urlUniverseId) setSelectedUniverse(urlUniverseId)
       })
       .catch(() => {})
-  }, [])
+  }, [urlUniverseId])
 
   useEffect(() => {
     if (!selectedUniverse) {
@@ -918,7 +963,21 @@ export default function OrchestratorPage() {
     universeApi.emotions(selectedUniverse).then(r => setEmotionMap(r.data)).catch(() => setEmotionMap(null))
   }, [selectedUniverse])
 
+  useEffect(() => {
+    if (urlStatus) setStatusFilter(urlStatus)
+  }, [urlStatus])
+
   useEffect(() => { if (selectedUniverse) loadEpisodes(0) }, [statusFilter, searchQuery])
+
+  useEffect(() => {
+    if (!validUrlEpisodeId) return
+    orchestratorApi.getEpisode(validUrlEpisodeId)
+      .then(r => {
+        setSelectedEp(r.data)
+        setNewEpId(Number(validUrlEpisodeId))
+      })
+      .catch(() => toast.error('Không mở được tập vừa tạo từ Pool'))
+  }, [validUrlEpisodeId])
 
   const loadEpisodes = async (skip = 0) => {
     setLoading(true)
@@ -932,6 +991,7 @@ export default function OrchestratorPage() {
     } catch { toast.error('Không thể tải tập phim') }
     finally { setLoading(false) }
   }
+
 
   // Step ticker
   useEffect(() => {
@@ -953,7 +1013,7 @@ export default function OrchestratorPage() {
         const pat = BIBLICAL_PATTERNS.find(p => p.id === selectedPattern)
         if (pat) instructions = `[PATTERN FOCUS: ${pat.title} — ${pat.subtitle}] ` + instructions
       }
-      const r = await orchestratorApi.run(selectedUniverse, { extra_instructions: instructions })
+      const r = await orchestratorApi.run(selectedUniverse, { extra_instructions: instructions, target_duration_seconds: Number(targetDuration) })
       const newEp = r.data
       toast.success(`✅ Đã tạo Tập ${newEp.episode_number}: ${newEp.title || ''}`)
       setExtraInstructions('')
@@ -1113,6 +1173,29 @@ export default function OrchestratorPage() {
                       </motion.div>
                     )}
                   </AnimatePresence>
+                </div>
+
+                {/* Target duration */}
+                <div>
+                  <label className="text-xs sm:text-xs md:text-sm font-medium text-gray-400 block mb-2 flex items-center gap-1.5">
+                    Thời lượng tập
+                    <Tooltip text="Orchestrator sẽ chia cảnh và scale timeline_json theo tổng thời lượng này." position="right" maxWidth={240}>
+                      <Info size={11} className="text-gray-600 cursor-help" />
+                    </Tooltip>
+                  </label>
+                  <select
+                    className="w-full px-3 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-amber-500/50 transition-colors"
+                    value={targetDuration}
+                    onChange={e => setTargetDuration(Number(e.target.value))}
+                    disabled={running}
+                  >
+                    <option value={30}>30s</option>
+                    <option value={45}>45s</option>
+                    <option value={60}>60s</option>
+                    <option value={90}>90s</option>
+                    <option value={120}>120s</option>
+                    <option value={180}>180s</option>
+                  </select>
                 </div>
 
                 {/* Extra instructions */}

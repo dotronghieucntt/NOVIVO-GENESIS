@@ -46,6 +46,8 @@ from routers.int_library import router as int_library_router
 from routers.truth import router as truth_router
 from routers.pool import router as pool_router
 from routers.calendar import router as calendar_router
+from routers.memory_map import router as memory_map_router
+from routers.link_tracker import router as link_tracker_router
 
 __all__ = [
     "auth_router", "planning_router", "chat_router", "content_router",
@@ -72,4 +74,6 @@ __all__ = [
     "truth_router",
     "pool_router",
     "calendar_router",
+    "memory_map_router",
+    "link_tracker_router",
 ]

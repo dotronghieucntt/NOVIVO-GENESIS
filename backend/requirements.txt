@@ -5,6 +5,7 @@ alembic
 pydantic
 pydantic-settings
 python-jose[cryptography]
+PyJWT
 passlib[bcrypt]
 python-multipart
 httpx
@@ -20,3 +21,4 @@ sentence-transformers
 aiosqlite
 python-dotenv
 email-validator
+yt-dlp

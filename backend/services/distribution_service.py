@@ -156,6 +156,10 @@ async def generate_distribution_plan(
 
     universe = db.query(Universe).filter(Universe.id == universe_id).first()
     universe_name = universe.name if universe else "Unknown Universe"
+    from services import audience_service as _aud_svc
+    localization_block = _aud_svc.get_localization_block(db, universe_id)
+    market = _aud_svc.get_market_profile(db, universe_id)
+    market_label = market.get("target_market") or market.get("target_country_name") or "thị trường mục tiêu"
 
     # Lấy thumbnail variants đã sinh
     variants = get_variants(db, episode_id)
@@ -174,7 +178,9 @@ async def generate_distribution_plan(
         if rules:
             platform_hints[pf] = " | ".join(r.content[:80] for r in rules)
 
-    prompt = f"""Bạn là chuyên gia phân phối nội dung video ngắn tại Việt Nam.
+    prompt = f"""Bạn là chuyên gia phân phối nội dung video ngắn tại {market_label}.
+
+{localization_block}
 
 EPISODE: "{ep.title or 'Chưa có tiêu đề'}"
 UNIVERSE: {universe_name}

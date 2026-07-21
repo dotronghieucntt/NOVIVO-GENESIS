@@ -17,10 +17,10 @@ import {
   ChevronDown, ChevronUp, Info, CheckCircle,
 } from 'lucide-react'
 import { thumbnailApi, universeApi, productionApi } from '@/lib/api'
-import { asArray, asStringArray, unwrapList } from '@/lib/normalize'
+import { asArray, normalizeTextDeep, unwrapList } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, SELECT, BTN_PRIMARY, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
+import { SELECT, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
 
 // ─── Tokens — import từ @/lib/uiTokens ────────────────────────────────────────
 
@@ -79,11 +79,11 @@ function useCopyToClipboard() {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 const TRIGGER_CONFIG = {
-  curiosity:  { label: 'Tò mò',    icon: Brain,      color: 'text-violet-400', bg: 'bg-violet-500/15 border-violet-500/30' },
-  fear:       { label: 'FOMO',     icon: Zap,        color: 'text-red-400',    bg: 'bg-red-500/15 border-red-500/30' },
-  transform:  { label: 'Biến đổi', icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/30' },
-  social:     { label: 'Xã hội',   icon: Users,      color: 'text-blue-400',   bg: 'bg-blue-500/15 border-blue-500/30' },
-  identity:   { label: 'Bản sắc',  icon: Heart,      color: 'text-pink-400',   bg: 'bg-pink-500/15 border-pink-500/30' },
+  curiosity:  { label: 'Tò mò',    icon: Brain,      color: 'text-violet-400', bg: 'bg-violet-500/15 border-violet-500/30', preview: 'from-violet-950 via-gray-950 to-cyan-950', swatches: ['bg-violet-500', 'bg-cyan-400', 'bg-white'] },
+  fear:       { label: 'FOMO',     icon: Zap,        color: 'text-red-400',    bg: 'bg-red-500/15 border-red-500/30',       preview: 'from-red-950 via-gray-950 to-slate-950',    swatches: ['bg-red-500', 'bg-gray-950', 'bg-cyan-400'] },
+  transform:  { label: 'Biến đổi', icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/30', preview: 'from-emerald-950 via-gray-950 to-amber-950', swatches: ['bg-emerald-400', 'bg-amber-300', 'bg-slate-950'] },
+  social:     { label: 'Xã hội',   icon: Users,      color: 'text-blue-400',   bg: 'bg-blue-500/15 border-blue-500/30',     preview: 'from-blue-950 via-gray-950 to-violet-950',  swatches: ['bg-blue-400', 'bg-violet-400', 'bg-white'] },
+  identity:   { label: 'Bản sắc',  icon: Heart,      color: 'text-pink-400',   bg: 'bg-pink-500/15 border-pink-500/30',     preview: 'from-pink-950 via-gray-950 to-orange-950',  swatches: ['bg-pink-400', 'bg-orange-300', 'bg-slate-950'] },
 }
 
 const TRIGGER_DESCRIPTIONS = {
@@ -94,6 +94,19 @@ const TRIGGER_DESCRIPTIONS = {
   identity:   'Bản sắc / giá trị cá nhân — khán giả thấy mình trong nội dung.',
 }
 
+const DEFAULT_PREVIEW = {
+  preview: 'from-slate-950 via-gray-950 to-violet-950',
+  swatches: ['bg-violet-400', 'bg-cyan-400', 'bg-white'],
+}
+
+const PANEL_ACTION =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+
+const PRIMARY_ACTION =
+  `${PANEL_ACTION} border-violet-500/30 bg-violet-600/20 text-violet-200 hover:bg-violet-600/30 hover:text-white`
+
+const normalizeThumbnailData = (value) => normalizeTextDeep(value)
+
 // ─── Variant Card ─────────────────────────────────────────────────────────────
 function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
   const [ctr, setCtr] = useState(variant.ctr != null ? String(variant.ctr) : '')
@@ -103,6 +116,8 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
   const { copied, copy } = useCopyToClipboard()
   const trigger = TRIGGER_CONFIG[variant.psychology_trigger] || {}
   const TriggerIcon = trigger.icon || Zap
+  const preview = trigger.preview ? trigger : DEFAULT_PREVIEW
+  const overlayText = variant.text_overlay || (variant.title || '').split(' ').slice(0, 4).join(' ') || `Variant ${label}`
 
   const saveCTR = async () => {
     const val = parseFloat(ctr)
@@ -120,50 +135,74 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
         layout
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`rounded-2xl border-2 overflow-hidden transition-all ${
+        className={`rounded-xl border overflow-hidden transition-all ${
           isSelected
-            ? 'border-violet-500 shadow-lg shadow-violet-500/10'
+            ? 'border-violet-500/70 shadow-lg shadow-violet-500/10'
             : 'border-gray-800 hover:border-gray-700'
-        } bg-gray-900`}
+        } bg-gray-900/95`}
       >
         {/* Card Header */}
-        <div className={`px-4 py-3 flex items-center justify-between gap-2 flex-wrap ${isSelected ? 'bg-violet-500/10' : 'bg-gray-900'}`}>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-2.5">
-            <span className="text-lg font-black text-violet-400">{label}</span>
+        <div className={`px-3 sm:px-4 py-3 flex items-center justify-between gap-2 ${isSelected ? 'bg-violet-500/10' : 'bg-gray-900'}`}>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-violet-500/15 text-lg font-black text-violet-300">{label}</span>
             {isSelected && (
               <Tooltip text="Variant này đang được chọn để sử dụng cho bài đăng." position="right" maxWidth={220}>
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 cursor-default">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 cursor-default whitespace-nowrap">
                   <CheckCircle2 size={10} /> Đang dùng
                 </span>
               </Tooltip>
             )}
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+          <div className="flex items-center justify-end gap-1.5">
             {trigger.label && (
               <Tooltip text={TRIGGER_DESCRIPTIONS[variant.psychology_trigger] || trigger.label} position="bottom" maxWidth={240}>
-                <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border cursor-default ${trigger.bg} ${trigger.color}`}>
+                <span className={`hidden sm:inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border cursor-default whitespace-nowrap ${trigger.bg} ${trigger.color}`}>
                   <TriggerIcon size={10} />
                   {trigger.label}
                 </span>
               </Tooltip>
             )}
             <Tooltip text="Sao chép tiêu đề này." position="left" maxWidth={180}>
-              <button onClick={() => copy(variant.title)} className={ICON_BTN}>
+              <button onClick={() => copy(variant.title || '')} className={ICON_BTN} aria-label={`Sao chép tiêu đề variant ${label}`}>
                 {copied ? <CheckCircle size={13} className="text-emerald-400" /> : <Copy size={13} />}
               </button>
             </Tooltip>
             <Tooltip text={expanded ? 'Thu gọn chi tiết.' : 'Mở rộng chi tiết.'} position="left" maxWidth={180}>
-              <button onClick={() => setExpanded(e => !e)} className={ICON_BTN}>
+              <button onClick={() => setExpanded(e => !e)} className={ICON_BTN} aria-label={expanded ? 'Thu gọn chi tiết' : 'Mở rộng chi tiết'}>
                 {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
             </Tooltip>
           </div>
         </div>
 
+        <div className="px-3 sm:px-4 pt-3">
+          <div className={`relative flex h-32 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br ${preview.preview}`}>
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_28%_24%,rgba(255,255,255,0.20),transparent_28%),linear-gradient(110deg,rgba(255,255,255,0.13)_0_1px,transparent_1px_32px)]" />
+            <div className="relative z-10 flex h-full w-full flex-col justify-between p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white/80">Variant {label}</span>
+                {trigger.label && (
+                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${trigger.bg} ${trigger.color}`}>{trigger.label}</span>
+                )}
+              </div>
+              <div>
+                <p className="max-w-[82%] text-lg font-black uppercase leading-[0.95] text-white drop-shadow-lg break-words">
+                  {overlayText}
+                </p>
+                <div className="mt-2 flex gap-1.5">
+                  {preview.swatches.map((swatch) => (
+                    <span key={swatch} className={`h-3 w-3 rounded-full border border-white/30 ${swatch}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Title — always visible */}
-        <div className="px-4 pt-3 pb-2">
+        <div className="px-3 sm:px-4 pt-3 pb-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Tiêu đề</p>
-          <p className="text-base font-bold text-white leading-snug">{variant.title}</p>
+          <p className="text-base font-bold text-white leading-snug break-words">{variant.title}</p>
         </div>
 
         {/* Expandable details */}
@@ -173,19 +212,19 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
               initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="px-4 pb-4 space-y-3">
+              <div className="px-3 sm:px-4 pb-4 space-y-3">
                 {variant.thumbnail_concept && (
                   <div className="rounded-xl bg-gray-950 border border-gray-800 p-3">
                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
                       <Image size={11} /> Concept Visual
                     </p>
-                    <p className="text-xs text-gray-300 leading-relaxed">{variant.thumbnail_concept}</p>
+                    <p className="text-xs text-gray-300 leading-relaxed break-words">{variant.thumbnail_concept}</p>
                   </div>
                 )}
                 {variant.color_palette && (
                   <div className="rounded-xl bg-gray-950 border border-gray-800 p-3">
                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Bảng màu</p>
-                    <p className="text-xs text-gray-300">
+                    <p className="text-xs text-gray-300 break-words">
                       {Array.isArray(variant.color_palette)
                         ? variant.color_palette.join(' · ')
                         : variant.color_palette}
@@ -195,7 +234,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
                 {variant.why_it_works && (
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-2.5 bg-violet-500/5 border border-violet-500/20 rounded-xl">
                     <Info size={11} className="text-violet-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-violet-300 italic leading-relaxed">{variant.why_it_works}</p>
+                    <p className="text-xs text-violet-300 italic leading-relaxed break-words">{variant.why_it_works}</p>
                   </div>
                 )}
               </div>
@@ -204,18 +243,18 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
         </AnimatePresence>
 
         {/* Actions footer */}
-        <div className="px-4 py-3 border-t border-gray-800 flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
+        <div className="px-3 sm:px-4 py-3 border-t border-gray-800 grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-2">
           {!isSelected && (
             <Tooltip text={`Chọn variant ${label} này — đây sẽ là thumbnail và tiêu đề chính thức cho tập này.`} position="top" maxWidth={260}>
               <button
                 onClick={() => setConfirmSelect(true)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs py-1.5 px-3 rounded-xl bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 border border-violet-500/30 transition-colors font-semibold"
+                className={`${PANEL_ACTION} w-full border-violet-500/30 bg-violet-500/15 text-violet-300 hover:bg-violet-500/25 hover:text-white`}
               >
                 <CheckCircle2 size={12} /> Chọn {label}
               </button>
             </Tooltip>
           )}
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+          <div className={`flex min-w-0 items-center gap-1.5 ${isSelected ? 'sm:col-span-2' : ''}`}>
             <Tooltip text="Nhập CTR (Click-Through Rate) thực tế sau khi đăng bài — dùng để so sánh hiệu quả A vs B và cải thiện AI." position="top" maxWidth={280}>
               <div className="flex items-center gap-1.5 flex-1 min-w-0">
                 <MousePointerClick size={12} className="text-gray-500 flex-shrink-0" />
@@ -228,7 +267,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
                   onChange={e => setCtr(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && saveCTR()}
                   placeholder="CTR %"
-                  className="w-full text-xs px-2 py-1.5 rounded-lg bg-gray-950 border border-gray-700 text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors"
+                  className="h-9 w-full rounded-lg border border-gray-700 bg-gray-950 px-2 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:outline-none focus:border-violet-500/50"
                 />
               </div>
             </Tooltip>
@@ -236,7 +275,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
               <button
                 onClick={saveCTR}
                 disabled={savingCtr || !ctr}
-                className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40 transition-colors font-semibold border border-emerald-500/30"
+                className="inline-flex h-9 min-w-12 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/25 disabled:opacity-40"
               >
                 {savingCtr ? <Loader2 size={10} className="animate-spin" /> : 'Lưu'}
               </button>
@@ -274,7 +313,7 @@ function EpisodeVariantsPanel({ episodeId }) {
     setLoading(true)
     try {
       const r = await thumbnailApi.getVariants(episodeId)
-      setVariants(unwrapList(r.data))
+      setVariants(normalizeThumbnailData(unwrapList(r.data)))
     } catch { } finally { setLoading(false) }
   }, [episodeId])
 
@@ -285,7 +324,7 @@ function EpisodeVariantsPanel({ episodeId }) {
     setGenerating(true)
     try {
       const r = await thumbnailApi.generateVariants(episodeId)
-      setVariants(Array.isArray(r.data) ? r.data : (asArray(r.data?.variants)))
+      setVariants(normalizeThumbnailData(Array.isArray(r.data) ? r.data : (asArray(r.data?.variants))))
       toast.success('Đã sinh 2 variant A/B!')
     } catch { toast.error('Không thể sinh variants') } finally { setGenerating(false) }
   }
@@ -308,7 +347,7 @@ function EpisodeVariantsPanel({ episodeId }) {
     setAutoSelecting(true)
     try {
       const r = await thumbnailApi.autoSelectWinner(episodeId)
-      const winner = r.data?.winner
+      const winner = normalizeThumbnailData(r.data?.winner)
       toast.success(winner
         ? `Variant ${winner.variant?.toUpperCase()} thắng cuộc (CTR cao hơn)`
         : 'Đã chọn variant thắng cuộc')
@@ -323,26 +362,28 @@ function EpisodeVariantsPanel({ episodeId }) {
   return (
     <div>
       {/* Panel Header */}
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-          <Image size={16} className="text-violet-400" />
-          <h2 className="text-sm font-bold text-white">A/B Thumbnail & Tiêu Đề</h2>
+      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl border border-violet-500/20 bg-violet-500/10">
+            <Image size={16} className="text-violet-400" />
+          </span>
+          <h2 className="min-w-0 text-sm font-bold text-white sm:text-base">A/B Thumbnail & Tiêu Đề</h2>
           {hasVariants && (
-            <span className="text-xs text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">{variants.length} variants</span>
+            <span className="flex-shrink-0 rounded-full bg-gray-800 px-2 py-0.5 text-xs text-gray-500">{variants.length} variants</span>
           )}
         </div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-          <Tooltip text="Làm mới dữ liệu variants." position="bottom">
-            <button onClick={load} disabled={loading} className={ICON_BTN}>
+        <div className="grid grid-cols-[36px_minmax(0,1fr)] gap-2 sm:flex sm:items-center sm:justify-end">
+          <Tooltip text="Làm mới dữ liệu variants." position="bottom" className="w-9">
+            <button onClick={load} disabled={loading} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-40" aria-label="Làm mới variants">
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
           {hasVariants && (
-            <Tooltip text="AI tự động phân tích CTR và chọn variant thắng cuộc — cần đã nhập CTR cho cả 2 variant." position="bottom" maxWidth={280}>
+            <Tooltip text="AI tự động phân tích CTR và chọn variant thắng cuộc — cần đã nhập CTR cho cả 2 variant." position="bottom" maxWidth={280} className="min-w-0">
               <button
                 onClick={() => setConfirmAutoSelect(true)}
                 disabled={autoSelecting}
-                className={BTN_GHOST + ' text-xs py-1.5'}
+                className={`${PANEL_ACTION} w-full border-gray-700 text-gray-400 hover:bg-gray-800 hover:text-white sm:w-auto`}
               >
                 {autoSelecting ? <Loader2 size={12} className="animate-spin" /> : <Target size={12} />}
                 Tự chọn thắng cuộc
@@ -352,11 +393,11 @@ function EpisodeVariantsPanel({ episodeId }) {
           <Tooltip text={hasVariants
             ? 'Tạo lại 2 variant A/B mới — AI dùng dữ liệu tập, từ khóa xu hướng và 5 trigger tâm lý.'
             : 'AI sinh 2 variant A/B — dùng 5 trigger tâm lý: tò mò, FOMO, biến đổi, xã hội, bản sắc.'}
-            position="bottom" maxWidth={300}>
+            position="bottom" maxWidth={300} className={hasVariants ? 'col-span-2 sm:col-span-1' : 'min-w-0'}>
             <button
               onClick={() => hasVariants ? setConfirmRegenerate(true) : generate()}
               disabled={generating}
-              className={BTN_PRIMARY + ' text-xs py-1.5'}
+              className={`${PRIMARY_ACTION} w-full sm:w-auto`}
             >
               {generating ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
               {generating ? 'Đang sinh...' : hasVariants ? 'Sinh lại A/B' : 'Sinh A/B'}
@@ -372,7 +413,7 @@ function EpisodeVariantsPanel({ episodeId }) {
       )}
 
       {!loading && !hasVariants && (
-        <div className="text-center py-16 rounded-2xl border border-dashed border-gray-800">
+        <div className="text-center py-16 rounded-xl border border-dashed border-gray-800">
           <Image size={32} className="mx-auto mb-3 opacity-20 text-gray-400" />
           <p className="text-sm text-gray-400 mb-1">Chưa có variant nào</p>
           <p className="text-xs text-gray-600">Bấm "Sinh A/B" để AI tạo 2 phiên bản thumbnail + tiêu đề tâm lý</p>
@@ -380,7 +421,7 @@ function EpisodeVariantsPanel({ episodeId }) {
       )}
 
       {!loading && hasVariants && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+        <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {varA && (
             <VariantCard
               variant={varA} label="A"
@@ -402,7 +443,7 @@ function EpisodeVariantsPanel({ episodeId }) {
 
       {/* CTR Comparison */}
       {varA?.ctr != null && varB?.ctr != null && (
-        <div className="rounded-2xl border border-gray-800 bg-gray-900 p-3 sm:p-4 md:p-5">
+        <div className="rounded-xl border border-gray-800 bg-gray-900 p-3 sm:p-4 md:p-5">
           <p className="text-xs font-semibold text-gray-400 mb-3 flex items-center gap-1.5">
             <BarChart2 size={13} className="text-violet-400" /> So sánh CTR thực tế
           </p>
@@ -411,8 +452,8 @@ function EpisodeVariantsPanel({ episodeId }) {
               { l: 'A', v: varA.ctr, sel: varA.selected, color: 'bg-violet-500' },
               { l: 'B', v: varB.ctr, sel: varB.selected, color: 'bg-cyan-500' },
             ].map(item => (
-              <div key={item.l} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                <span className={`text-xs font-black w-5 ${item.sel ? 'text-violet-400' : 'text-gray-500'}`}>{item.l}</span>
+              <div key={item.l} className="grid grid-cols-[1.25rem_minmax(0,1fr)_3rem_1rem] items-center gap-2 sm:gap-3">
+                <span className={`text-xs font-black ${item.sel ? 'text-violet-400' : 'text-gray-500'}`}>{item.l}</span>
                 <div className="flex-1 h-3 rounded-full bg-gray-800 overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }} animate={{ width: `${Math.min(item.v, 100)}%` }}
@@ -423,7 +464,7 @@ function EpisodeVariantsPanel({ episodeId }) {
                 <span className={`text-xs font-bold w-12 text-right ${item.sel ? 'text-white' : 'text-gray-500'}`}>
                   {item.v.toFixed(1)}%
                 </span>
-                {item.sel && <span className="text-xs text-violet-400 font-semibold">✓</span>}
+                <span className="text-xs text-violet-400 font-semibold">{item.sel ? '✓' : ''}</span>
               </div>
             ))}
           </div>
@@ -476,7 +517,7 @@ function AllVariantsView({ universeId }) {
     setLoading(true)
     try {
       const r = await thumbnailApi.listAll({ universe_id: parseInt(universeId) })
-      setAllVariants(unwrapList(r.data))
+      setAllVariants(normalizeThumbnailData(unwrapList(r.data)))
     } catch { toast.error('Không thể tải danh sách') } finally { setLoading(false) }
   }, [universeId])
 
@@ -491,49 +532,51 @@ function AllVariantsView({ universeId }) {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 md:mb-5 items-center">
-        <Tooltip text="Lọc theo trigger tâm lý." position="bottom" maxWidth={200}>
-          <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)} className={`${SELECT} w-auto text-xs py-1.5`}>
+      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,180px)_minmax(0,180px)_auto_1fr] sm:items-center">
+        <Tooltip text="Lọc theo trigger tâm lý." position="bottom" maxWidth={200} className="w-full">
+          <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)} className={`${SELECT} h-9 w-full text-xs`}>
             <option value="">Tất cả trigger</option>
             {Object.entries(TRIGGER_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </Tooltip>
-        <Tooltip text="Lọc theo trạng thái đã chọn." position="bottom" maxWidth={200}>
-          <select value={filterSelected} onChange={e => setFilterSelected(e.target.value)} className={`${SELECT} w-auto text-xs py-1.5`}>
+        <Tooltip text="Lọc theo trạng thái đã chọn." position="bottom" maxWidth={200} className="w-full">
+          <select value={filterSelected} onChange={e => setFilterSelected(e.target.value)} className={`${SELECT} h-9 w-full text-xs`}>
             <option value="">Tất cả trạng thái</option>
             <option value="yes">Đã chọn</option>
             <option value="no">Chưa chọn</option>
           </select>
         </Tooltip>
         <Tooltip text="Làm mới danh sách." position="bottom">
-          <button onClick={load} className={ICON_BTN}><RefreshCw size={13} /></button>
+          <button onClick={load} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white" aria-label="Làm mới danh sách">
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          </button>
         </Tooltip>
-        <span className="text-xs text-gray-500">{filtered.length} / {allVariants.length} variants</span>
+        <span className="text-xs text-gray-500 sm:justify-self-end">{filtered.length} / {allVariants.length} variants</span>
       </div>
 
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-violet-400" /></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 rounded-2xl border border-dashed border-gray-800 text-gray-500">
+        <div className="text-center py-12 rounded-xl border border-dashed border-gray-800 text-gray-500">
           <Image size={28} className="mx-auto mb-2 opacity-20" />
           <p className="text-sm">Chưa có variant nào trong universe này</p>
         </div>
       ) : (
-        <div className="space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="space-y-2 sm:space-y-3">
           {filtered.map(v => {
             const t = TRIGGER_CONFIG[v.psychology_trigger] || {}
             const TIcon = t.icon || Zap
             const sel = v.is_selected || v.selected
             return (
-              <div key={v.id} className={`rounded-xl border p-3 sm:p-3.5 flex items-start gap-2 sm:gap-3 flex-wrap transition-colors ${sel ? 'border-violet-500/30 bg-violet-500/5' : 'border-gray-800 bg-gray-900 hover:border-gray-700'}`}>
+              <div key={v.id} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border p-3 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] ${sel ? 'border-violet-500/30 bg-violet-500/5' : 'border-gray-800 bg-gray-900 hover:border-gray-700'}`}>
                 <Tooltip text={`Variant ${v.variant}`} position="right" maxWidth={100}>
                   <span className={`text-xs font-black px-2 py-1 rounded-lg flex-shrink-0 cursor-default ${v.variant === 'A' ? 'bg-violet-500/15 text-violet-400' : 'bg-cyan-500/15 text-cyan-400'}`}>
                     {v.variant}
                   </span>
                 </Tooltip>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{v.title}</p>
-                  <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-1 flex-wrap">
+                  <p className="text-sm font-semibold text-white leading-snug line-clamp-2">{v.title}</p>
+                  <div className="flex items-center gap-2 sm:gap-3 mt-1 flex-wrap">
                     <span className="text-xs text-gray-500">Tập #{v.episode_id}</span>
                     {t.label && (
                       <Tooltip text={TRIGGER_DESCRIPTIONS[v.psychology_trigger] || t.label} position="top" maxWidth={220}>
@@ -544,7 +587,7 @@ function AllVariantsView({ universeId }) {
                     )}
                   </div>
                 </div>
-                <div className="text-right flex-shrink-0 space-y-0.5">
+                <div className="col-span-2 flex items-center justify-between gap-3 text-left sm:col-span-1 sm:flex-col sm:items-end sm:justify-start sm:text-right">
                   {sel && <p className="text-xs text-violet-400 font-semibold">✓ Đã chọn</p>}
                   {v.ctr != null && (
                     <Tooltip text="CTR thực tế đã ghi nhận sau khi đăng bài." position="left" maxWidth={200}>
@@ -573,7 +616,7 @@ export default function ThumbnailPage() {
 
   useEffect(() => {
     universeApi.listUniverses().then(r => {
-      const list = unwrapList(r.data)
+      const list = normalizeThumbnailData(unwrapList(r.data))
       setUniverses(list)
       if (list.length > 0) setUniverseId(String(list[0].id))
     }).catch(() => {})
@@ -583,7 +626,7 @@ export default function ThumbnailPage() {
     if (!universeId) return
     productionApi.listEpisodes({ universe_id: parseInt(universeId), limit: 50 })
       .then(r => {
-        const list = Array.isArray(r.data) ? r.data : (asArray(r.data?.items).length ? r.data.items : (asArray(r.data?.episodes)))
+        const list = normalizeThumbnailData(Array.isArray(r.data) ? r.data : (asArray(r.data?.items).length ? r.data.items : (asArray(r.data?.episodes))))
         setEpisodes(list)
         if (list.length > 0) setEpisodeId(String(list[0].id))
       }).catch(() => {})
@@ -595,25 +638,25 @@ export default function ThumbnailPage() {
   ]
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-gray-950">
+    <div className="flex h-full min-w-0 flex-col overflow-hidden bg-gray-950">
       {/* Header */}
-      <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex items-center gap-2 sm:gap-3 md:gap-4">
-        <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center">
+      <div className="flex flex-shrink-0 items-center gap-3 border-b border-gray-800 px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/15">
           <Image size={18} className="text-violet-400" />
         </div>
-        <div>
-          <h1 className="text-lg font-bold text-white">Thumbnail & Tiêu Đề</h1>
-          <p className="text-xs text-gray-500">AI sinh A/B variants tâm lý học — Theo dõi CTR thực tế</p>
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-white sm:text-lg">Thumbnail & Tiêu Đề</h1>
+          <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">AI sinh A/B variants tâm lý học — Theo dõi CTR thực tế</p>
         </div>
       </div>
 
       {/* Controls Bar */}
-      <div className="px-4 sm:px-6 py-3 border-b border-gray-800 flex items-center gap-2 sm:gap-3 flex-wrap bg-gray-900/50">
+      <div className="grid flex-shrink-0 grid-cols-1 gap-2 border-b border-gray-800 bg-gray-900/50 px-3 py-3 sm:grid-cols-2 sm:px-6 xl:grid-cols-[220px_minmax(260px,1fr)_auto]">
         <Tooltip text="Chọn vũ trụ nội dung để làm việc." position="bottom" maxWidth={220} className="w-full">
           <select
             value={universeId}
             onChange={e => setUniverseId(e.target.value)}
-            className={`${SELECT} w-full sm:max-w-[200px]`}
+            className={`${SELECT} h-10 w-full text-xs sm:text-sm`}
           >
             <option value="">— Chọn Universe —</option>
             {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -625,7 +668,7 @@ export default function ThumbnailPage() {
             <select
               value={episodeId}
               onChange={e => setEpisodeId(e.target.value)}
-              className={`${SELECT} w-full sm:max-w-[240px]`}
+              className={`${SELECT} h-10 w-full text-xs sm:text-sm`}
             >
               <option value="">— Chọn tập —</option>
               {episodes.map(e => (
@@ -637,12 +680,12 @@ export default function ThumbnailPage() {
           </Tooltip>
         )}
 
-        <div className="flex gap-1 bg-gray-900 border border-gray-800 rounded-xl p-1 ml-auto">
+        <div className={`${tab === 'episode' ? 'sm:col-span-2 xl:col-span-1' : 'sm:col-span-1 xl:col-span-1 xl:col-start-3'} grid grid-cols-2 gap-1 rounded-xl border border-gray-800 bg-gray-900 p-1 xl:ml-auto`}>
           {TABS.map(t => (
-            <Tooltip key={t.k} text={t.k === 'episode' ? 'Xem và sinh A/B variant cho từng tập cụ thể.' : 'Xem tất cả thumbnail variants trong universe này.'} position="bottom" maxWidth={220}>
+            <Tooltip key={t.k} text={t.k === 'episode' ? 'Xem và sinh A/B variant cho từng tập cụ thể.' : 'Xem tất cả thumbnail variants trong universe này.'} position="bottom" maxWidth={220} className="w-full">
               <button
                 onClick={() => setTab(t.k)}
-                className={`text-xs px-3 py-1.5 rounded-lg transition-all font-medium ${tab === t.k ? 'bg-violet-600 text-white shadow' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
+                className={`h-8 w-full whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-all ${tab === t.k ? 'bg-violet-600 text-white shadow' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}`}
               >
                 {t.l}
               </button>
@@ -652,7 +695,7 @@ export default function ThumbnailPage() {
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-5 xl:p-6">
         {tab === 'episode' && (
           episodeId ? (
             <EpisodeVariantsPanel key={episodeId} episodeId={parseInt(episodeId)} />

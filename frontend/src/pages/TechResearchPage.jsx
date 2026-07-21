@@ -908,7 +908,7 @@ function AddQuickTab({ reference, onCreated }) {
               placeholder={`Ví dụ:\n"Tao vừa thấy ElevenLabs ra tính năng Voice Design — tạo giọng custom từ text description. Cực kỳ chính xác cảm xúc. Áp vào nhân vật NOVIVO được không?"`}
               value={chatText} onChange={e => setChatText(e.target.value)} />
           </Tooltip>
-          <Tooltip text="Gửi đến Gemini để phân tích và tạo entry draft. Gemini sẽ tự đánh giá 4 câu hỏi và đề xuất độ ưu tiên." maxWidth={280} position="top">
+          <Tooltip text="Gửi đến AI để phân tích và tạo entry draft. AI sẽ tự đánh giá 4 câu hỏi và đề xuất độ ưu tiên." maxWidth={280} position="top">
             <button onClick={runChatbotParse} disabled={chatLoading || chatText.trim().length < 5}
               className={BTN_PRIMARY + ' text-xs'}>
               {chatLoading ? <Loader2 size={13} className="animate-spin" /> : <Brain size={13} />}

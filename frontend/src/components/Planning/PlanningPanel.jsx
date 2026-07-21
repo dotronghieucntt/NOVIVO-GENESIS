@@ -4,7 +4,7 @@ import {
   CalendarPlus, Loader2, RefreshCw, FileText, Music, Hash,
   Mic, Wand2, Eye, Zap, Bot, Plus, Trash2, Pencil, Check,
   X, ChevronDown, Filter, Sparkles, BookOpen, Clock, Tag,
-  MoreHorizontal, ArrowRight, Copy, RotateCcw,
+  MoreHorizontal, ArrowRight, Copy, RotateCcw, Cpu,
 } from 'lucide-react'
 import { planningApi, universeApi } from '@/lib/api'
 import { asArray, asStringArray } from '@/lib/normalize'
@@ -236,7 +236,26 @@ function IdeaRow({ idea, onUpdate, onDelete, onGenScript }) {
 }
 
 // ─── Script output panel ──────────────────────────────────────────────────
+function CopyBtn({ text, label = 'Copy' }) {
+  const [copied, setCopied] = useState(false)
+  const doCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text || '')
+      setCopied(true); toast.success('Đã sao chép'); setTimeout(() => setCopied(false), 2000)
+    } catch { toast.error('Không thể sao chép') }
+  }
+  return (
+    <button onClick={doCopy} className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg border transition-colors flex-shrink-0"
+      style={{ background: 'rgba(139,92,246,0.15)', borderColor: 'rgba(139,92,246,0.3)', color: '#c4b5fd' }}>
+      {copied ? <Check size={11} /> : <Copy size={11} />} {label}
+    </button>
+  )
+}
+
 function ScriptPanel({ script, onClose }) {
+  const isNew = Boolean(script.full_story || script.video_prompt)
+  const shots = asArray(script.shot_list)
+  const segments = asArray(script.segments)
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -244,24 +263,88 @@ function ScriptPanel({ script, onClose }) {
       exit={{ opacity: 0, y: 10 }}
       className="glass-card p-5 space-y-4"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <FileText size={16} className="text-brand-400" />
-        <h3 className="font-bold text-sm text-primary flex-1">{script.title || 'Kịch bản'}</h3>
+        <h3 className="font-bold text-sm text-primary flex-1 min-w-0">{script.title || 'Kịch bản'}</h3>
+        {isNew && script.target_model && (
+          <span className="text-xs px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,211,238,0.15)', color: '#67e8f9', border: '1px solid rgba(34,211,238,0.3)' }}><Cpu size={10} /> {script.target_model}</span>
+        )}
         {script.total_duration && <span className="text-xs text-secondary">{script.total_duration}s</span>}
         <button onClick={onClose} className="btn-icon text-secondary hover:text-primary"><X size={14} /></button>
       </div>
 
-      {script.hook && (
+      {/* NEW FORMAT — Full Story */}
+      {isNew && script.full_story && (
+        <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}>
+          <p className="text-xs font-semibold text-yellow-300 mb-1 flex items-center gap-1.5"><Zap size={11} /> Full Story — câu chuyện đầy đủ của ý tưởng</p>
+          <p className="text-sm text-primary whitespace-pre-wrap leading-relaxed">{script.full_story}</p>
+        </div>
+      )}
+
+      {/* NEW FORMAT — Video Prompt (deliverable chính, có Copy) */}
+      {isNew && script.video_prompt && (
+        <div className="rounded-xl p-3 space-y-2" style={{ background: 'var(--bg-secondary)', border: '1px solid rgba(139,92,246,0.3)' }}>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold flex items-center gap-1.5 flex-1" style={{ color: '#c4b5fd' }}><Wand2 size={11} /> Prompt cho {script.target_model || 'AI Video'} (copy & dán vào tool)</p>
+            <CopyBtn text={script.video_prompt} label="Copy prompt" />
+          </div>
+          <pre className="text-xs whitespace-pre-wrap font-mono leading-relaxed rounded-lg p-2.5 max-h-60 overflow-y-auto" style={{ background: 'var(--bg-primary)', color: '#d1fae5', border: '1px solid var(--border)' }}>{script.video_prompt}</pre>
+        </div>
+      )}
+
+      {/* NEW FORMAT — Shot list */}
+      {isNew && shots.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-secondary uppercase tracking-wide">{shots.length} shot</p>
+          {shots.map((sh, i) => (
+            <div key={i} className="rounded-xl p-3.5 space-y-1" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd' }}>Shot {sh.shot || i + 1}</span>
+                {sh.duration && <span className="ml-auto text-xs text-secondary">{sh.duration}s</span>}
+              </div>
+              {sh.visual && <p className="text-xs text-primary"><span className="text-yellow-300/80">Visual:</span> {sh.visual}</p>}
+              {sh.camera && <p className="text-xs text-secondary"><span style={{ color: '#67e8f9' }}>Camera:</span> {sh.camera}</p>}
+              {sh.motion && <p className="text-xs text-secondary"><span style={{ color: '#67e8f9' }}>Motion:</span> {sh.motion}</p>}
+              {sh.dialogue && <p className="text-xs" style={{ color: '#c4b5fd' }}><span className="text-brand-400">Dialogue:</span> {sh.dialogue}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* NEW FORMAT — Voiceover / Visual style / Negative prompt */}
+      {isNew && script.voiceover_script && (
+        <div className="rounded-xl p-3 space-y-1.5" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold flex items-center gap-1.5 flex-1" style={{ color: '#c4b5fd' }}><Mic size={11} /> Voiceover / Narration</p>
+            <CopyBtn text={script.voiceover_script} />
+          </div>
+          <p className="text-sm text-primary whitespace-pre-wrap">{script.voiceover_script}</p>
+        </div>
+      )}
+      {isNew && script.visual_style && (
+        <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)' }}>
+          <p className="text-xs text-secondary mb-1 flex items-center gap-1.5"><Eye size={11} /> Visual style</p>
+          <p className="text-xs text-primary">{script.visual_style}</p>
+        </div>
+      )}
+      {isNew && script.negative_prompt && (
+        <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)' }}>
+          <p className="text-xs text-secondary mb-1">Negative prompt</p>
+          <p className="text-xs" style={{ color: '#fecaca' }}>{script.negative_prompt}</p>
+        </div>
+      )}
+
+      {/* LEGACY FALLBACK — kịch bản cũ dạng segments */}
+      {!isNew && script.hook && (
         <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}>
           <p className="text-xs font-semibold text-yellow-300 mb-1 flex items-center gap-1.5"><Zap size={11} /> Hook (3 giây đầu)</p>
           <p className="text-sm text-primary italic">"{script.hook}"</p>
         </div>
       )}
-
-      {asArray(script.segments).length > 0 && (
+      {!isNew && segments.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-secondary uppercase tracking-wide">{asArray(script.segments).length} phân đoạn</p>
-          {asArray(script.segments).map((seg, i) => (
+          <p className="text-xs font-semibold text-secondary uppercase tracking-wide">{segments.length} phân đoạn</p>
+          {segments.map((seg, i) => (
             <div key={i} className="rounded-xl p-3.5 space-y-2" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd' }}>Đoạn {seg.segment_number}</span>
@@ -293,7 +376,7 @@ function ScriptPanel({ script, onClose }) {
 
       {script.ai_tools && (
         <div className="rounded-xl p-3 text-xs" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-          <p className="font-semibold text-purple-300 mb-1 flex items-center gap-1.5"><Bot size={11} /> Công cụ AI gợi ý</p>
+          <p className="font-semibold text-purple-300 mb-1 flex items-center gap-1.5"><Bot size={11} /> Pipeline AI gợi ý</p>
           <p className="text-secondary">{script.ai_tools}</p>
         </div>
       )}
@@ -423,6 +506,7 @@ export default function PlanningPanel() {
         channel,
         num_topics: numTopics,
         extra_context: `${voiceTone} | ${aiStyle}`,
+        duration_seconds: duration,
         universe_id: selectedUniverseId ? parseInt(selectedUniverseId) : undefined,
       })
       const topics = res.data.topics || []
@@ -430,6 +514,7 @@ export default function PlanningPanel() {
 
       // Auto-save tất cả ý tưởng vào DB ngay sau khi tạo
       const saved = []
+      let duplicates = 0
       for (const t of topics) {
         try {
           const r = await planningApi.createIdea({
@@ -439,14 +524,15 @@ export default function PlanningPanel() {
             universe_id: selectedUniverseId ? parseInt(selectedUniverseId) : undefined,
           })
           saved.push(r.data)
-        } catch {
-          // bỏ qua nếu lưu 1 topic thất bại
+        } catch (e) {
+          if (e.response?.status === 409) duplicates += 1
         }
       }
       if (saved.length > 0) {
         setIdeas(prev => [...saved, ...prev])
         toast.success(`Đã lưu ${saved.length} ý tưởng vào danh sách!`)
       }
+      if (duplicates > 0) toast(`Bỏ qua ${duplicates} ý tưởng bị trùng lịch sử.`)
     } catch (err) {
       const msg = err.response?.data?.detail || 'Không thể tạo chủ đề. Kiểm tra API key.'
       toast.error(msg)
@@ -511,12 +597,13 @@ export default function PlanningPanel() {
         angle: topic.angle || '',
         duration_seconds: duration,
         channel,
-        style_notes: `${voiceTone} | Dạng sản xuất: ${aiStyle}`,
+        target_model: aiStyle,
+        style_notes: voiceTone,
         save: true,
         universe_id: selectedUniverseId || undefined,
       })
       setScript(res.data.script)
-      toast.success('Kịch bản đã được lưu vào Kanban!')
+      toast.success('Đã tạo Prompt AI Video + Full Story, lưu vào Kanban!')
     } catch (err) {
       const msg = err.response?.data?.detail || 'Không thể tạo kịch bản.'
       toast.error(msg)

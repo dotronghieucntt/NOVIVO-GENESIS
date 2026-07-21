@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Sparkles, RotateCcw, Plus, MessageSquare, Clock,
-  ChevronLeft, ChevronRight, Globe, ArrowDown, Info,
+  ChevronLeft, ChevronRight, Globe, ArrowDown, Info, Trash2,
 } from 'lucide-react'
 import MessageBubble from './MessageBubble'
 import ChatInput from './ChatInput'
@@ -158,6 +158,33 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
     setMessages([{ id: 0, role: 'assistant', content: WELCOME }])
   }
 
+  const deleteSession = async (e, session) => {
+    e.stopPropagation()
+    if (!confirm(`Xóa phiên chat "${session.title}"?`)) return
+    const ids = session.messages.map((m) => m.id).filter(Boolean)
+    try {
+      if (ids.length) await chatApi.deleteMessages(ids)
+      setSessions((prev) => prev.filter((s) => s.id !== session.id))
+      if (activeSession === session.id) newChat()
+      toast.success('Đã xóa phiên chat')
+    } catch {
+      toast.error('Không thể xóa phiên chat')
+    }
+  }
+
+  const clearAllHistory = async () => {
+    if (sessions.length === 0) return
+    if (!confirm('Xóa TOÀN BỘ lịch sử chat? Hành động này không thể hoàn tác.')) return
+    try {
+      await chatApi.clearHistory()
+      setSessions([])
+      if (activeSession !== null) newChat()
+      toast.success('Đã xóa toàn bộ lịch sử chat')
+    } catch {
+      toast.error('Không thể xóa lịch sử')
+    }
+  }
+
   const handleSend = async (text) => {
     if (!text.trim() || isStreaming) return
     if (activeSession !== null) {
@@ -274,6 +301,16 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
                       >
                         <MessageSquare size={11} className="flex-shrink-0 mt-0.5 opacity-50" />
                         <span className="line-clamp-2 leading-relaxed flex-1">{session.title}</span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => deleteSession(e, session)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') deleteSession(e, session) }}
+                          className="flex-shrink-0 mt-0.5 opacity-0 group-hover/sess:opacity-100 text-secondary hover:text-red-400 transition-all p-0.5 cursor-pointer"
+                          title="Xóa phiên này"
+                        >
+                          <Trash2 size={11} />
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -282,11 +319,20 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
             </div>
 
             {/* Bottom info */}
-            <div className="px-3 py-2 border-t flex-shrink-0" style={{ borderColor: 'var(--border)' }}>
-              <p className="text-[10px] text-secondary text-center flex items-center justify-center gap-1">
+            <div className="px-3 py-2 border-t flex-shrink-0 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+              <p className="text-[10px] text-secondary flex items-center gap-1">
                 <Info size={9} />
                 {sessions.length} phiên · lưu tự động
               </p>
+              {sessions.length > 0 && (
+                <button
+                  onClick={clearAllHistory}
+                  className="text-[10px] text-secondary hover:text-red-400 flex items-center gap-1 transition-colors"
+                  title="Xóa toàn bộ lịch sử chat"
+                >
+                  <Trash2 size={10} /> Xóa tất cả
+                </button>
+              )}
             </div>
           </motion.div>
         )}

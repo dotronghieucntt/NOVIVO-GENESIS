@@ -220,13 +220,13 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
         <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 sm:p-4 md:p-5">
           <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
             <BarChart2 size={11} /> API Metrics (7 ngày gần nhất)
-            <Tooltip text="Thống kê từ PromptLog — chi phí Gemini, tỷ lệ retry, tỷ lệ parse thất bại">
+            <Tooltip text="Thống kê từ PromptLog — chi phí AI, tỷ lệ retry, tỷ lệ parse thất bại">
               <Info size={11} className="text-gray-700 cursor-help" />
             </Tooltip>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
             {[
-              { label: 'Chi phí ước tính', value: metrics.estimated_cost_usd != null ? `$${metrics.estimated_cost_usd.toFixed(4)}` : '—', tip: 'Tổng chi phí Gemini API ước tính trong 7 ngày qua dựa trên token count' },
+              { label: 'Chi phí ước tính', value: metrics.estimated_cost_usd != null ? `$${metrics.estimated_cost_usd.toFixed(4)}` : '—', tip: 'Tổng chi phí AI API ước tính trong 7 ngày qua dựa trên token count' },
               { label: 'Retry rate',       value: metrics.retry_rate != null ? `${metrics.retry_rate}%` : '—',         cls: (metrics.retry_rate ?? 0) > 5 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ request phải retry — nếu > 5% là có vấn đề' },
               { label: 'Parse fail rate',  value: metrics.parse_fail_rate != null ? `${metrics.parse_fail_rate}%` : '—', cls: (metrics.parse_fail_rate ?? 0) > 3 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ AI trả về JSON không parse được — nếu > 3% cần review prompt' },
             ].map(m => (
@@ -684,7 +684,7 @@ function PromptStatsPanel({ data, loading }) {
             { label: 'Tổng request',    value: data.summary.total_requests,    tip: 'Tổng số lần gọi AI trong kỳ phân tích' },
             { label: 'Avg tokens',      value: data.summary.avg_tokens,         tip: 'Trung bình tokens mỗi request — nếu tăng đều là prompt đang phình' },
             { label: 'Parse fail rate', value: `${data.summary.parse_fail_rate ?? 0}%`, tip: 'Tỷ lệ AI trả về output không thể parse — cần review prompt' },
-            { label: 'Cost ước tính',   value: `$${(data.summary.estimated_cost ?? 0).toFixed(3)}`, tip: 'Chi phí Gemini ước tính dựa trên token count' },
+            { label: 'Cost ước tính',   value: `$${(data.summary.estimated_cost ?? 0).toFixed(3)}`, tip: 'Chi phí AI ước tính dựa trên token count' },
           ].map(s => (
             <Tooltip key={s.label} text={s.tip} className="w-full h-full">
               <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 cursor-default w-full">

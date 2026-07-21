@@ -13,7 +13,7 @@ from core.deps import get_current_user, require_admin
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 # Keys that are readable by all logged-in users (non-secret)
-_PUBLIC_KEYS = {"gemini_model", "ai_provider", "ai_model", "tavily_enabled", "review_worker_model", "review_aggregator_model", "review_judge_model", "review_cycle_hours", "review_enabled", "dept_enabled", "dept_model", "dept_director_model", "dept_manager_model", "dept_writer_model", "dept_researcher_model", "dept_trend_spotter_model", "dept_qc_model", "anthropic_provider", "anthropic_base_url", "gemini_temperature", "gemini_thinking_budget", "claude_temperature", "claude_max_tokens", "max_duplication_rate", "default_topics_per_day", "history_days", "ext_library_crawl_hours", "checkin_overdue_days", "review_startup_delay_sec", "trend_startup_delay_sec", "ext_library_startup_delay_sec"}
+_PUBLIC_KEYS = {"gemini_model", "ai_provider", "ai_model", "tavily_enabled", "review_worker_model", "review_aggregator_model", "review_judge_model", "review_cycle_hours", "review_enabled", "dept_enabled", "dept_model", "dept_director_model", "dept_manager_model", "dept_writer_model", "dept_researcher_model", "dept_trend_spotter_model", "dept_qc_model", "anthropic_provider", "anthropic_base_url", "genz_mode", "gemini_temperature", "gemini_thinking_budget", "claude_temperature", "claude_max_tokens", "max_duplication_rate", "default_topics_per_day", "history_days", "ext_library_crawl_hours", "checkin_overdue_days", "review_startup_delay_sec", "trend_startup_delay_sec", "ext_library_startup_delay_sec", "link_tracking_enabled", "link_tracking_cycle_hours", "link_tracker_startup_delay_sec"}
 # Keys that require admin to write
 _ADMIN_WRITE_KEYS = {"gemini_api_key", "tavily_api_key", "telegram_bot_token", "anthropic_api_key"}
 
@@ -24,10 +24,12 @@ _ALL_DEFAULTS = {
     # AI Core — Provider mặc định toàn cục (gemini | claude); model rỗng = default từng provider
     "ai_provider": "gemini",
     "ai_model": "",
-    # AI Core — Anthropic/Claude (direct or OpusMax proxy)
+    # AI Core — Anthropic/Claude (direct | proxy OpusMax | genz gwai.cloud)
     "anthropic_api_key": "",  # load từ .env qua config.py — KHÔNG hardcode key thật
     "anthropic_provider": "proxy",
     "anthropic_base_url": "https://opusmax.shop",
+    # Genz-specific: mode default|max (max = extended thinking + 1M context, theo docx Genz)
+    "genz_mode": "default",
     # Web Search
     "tavily_api_key": "",
     # Telegram Notifications
@@ -64,6 +66,10 @@ _ALL_DEFAULTS = {
     "review_startup_delay_sec": "60",
     "trend_startup_delay_sec": "120",
     "ext_library_startup_delay_sec": "180",
+    # Link Tracker (Analytics auto-track video link)
+    "link_tracking_enabled": "true",
+    "link_tracking_cycle_hours": "24",
+    "link_tracker_startup_delay_sec": "240",
 }
 
 
@@ -125,6 +131,7 @@ class SettingsUpdate(BaseModel):
     anthropic_api_key: str | None = None
     anthropic_provider: str | None = None
     anthropic_base_url: str | None = None
+    genz_mode: str | None = None
     # Web Search
     tavily_api_key: str | None = None
     # Telegram
@@ -160,6 +167,10 @@ class SettingsUpdate(BaseModel):
     review_startup_delay_sec: str | None = None
     trend_startup_delay_sec: str | None = None
     ext_library_startup_delay_sec: str | None = None
+    # Link Tracker
+    link_tracking_enabled: str | None = None
+    link_tracking_cycle_hours: str | None = None
+    link_tracker_startup_delay_sec: str | None = None
 
 
 @router.patch("")
@@ -212,8 +223,8 @@ def update_settings(
 
     if "anthropic_provider" in payload:
         provider = payload["anthropic_provider"].strip().lower()
-        if provider not in {"direct", "proxy"}:
-            raise HTTPException(400, "anthropic_provider phải là direct hoặc proxy")
+        if provider not in {"direct", "proxy", "genz"}:
+            raise HTTPException(400, "anthropic_provider phải là direct, proxy hoặc genz")
         set_setting(db, "anthropic_provider", provider)
         updated["anthropic_provider"] = provider
 
@@ -221,6 +232,13 @@ def update_settings(
         base_url = payload["anthropic_base_url"].strip().rstrip("/")
         set_setting(db, "anthropic_base_url", base_url)
         updated["anthropic_base_url"] = base_url
+
+    if "genz_mode" in payload:
+        mode = payload["genz_mode"].strip().lower()
+        if mode not in {"default", "max"}:
+            raise HTTPException(400, "genz_mode phải là default hoặc max")
+        set_setting(db, "genz_mode", mode)
+        updated["genz_mode"] = mode
 
     if "telegram_bot_token" in payload:
         set_setting(db, "telegram_bot_token", payload["telegram_bot_token"].strip())
@@ -239,7 +257,8 @@ def update_settings(
                    "claude_temperature", "claude_max_tokens",
                    "max_duplication_rate", "default_topics_per_day", "history_days",
                    "ext_library_crawl_hours", "checkin_overdue_days",
-                   "review_startup_delay_sec", "trend_startup_delay_sec", "ext_library_startup_delay_sec"):
+                   "review_startup_delay_sec", "trend_startup_delay_sec", "ext_library_startup_delay_sec",
+                   "link_tracking_enabled", "link_tracking_cycle_hours", "link_tracker_startup_delay_sec"):
         if _field in payload:
             set_setting(db, _field, str(payload[_field]).strip())
             updated[_field] = payload[_field]
@@ -405,12 +424,17 @@ async def test_tavily(
 class TestClaudeRequest(BaseModel):
     key: str | None = None
     model: str | None = None
-    provider: str | None = None  # direct | proxy
+    provider: str | None = None  # direct | proxy | genz
     base_url: str | None = None
+    genz_mode: str | None = None  # default | max (chỉ tác dụng khi provider == genz)
 
 
-def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tuple[str, str, str]:
-    """Resolve key/provider/base_url from request → DB → config defaults."""
+# Header override cho Genz: proxy gwai.cloud chặn User-Agent mặc định của Anthropic SDK.
+_GENZ_DEFAULT_HEADERS = {"User-Agent": "NOVIVO/1.0"}
+
+
+def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tuple[str, str, str, str]:
+    """Resolve key/provider/base_url/genz_mode from request → DB → config defaults."""
     from config import settings as cfg
 
     key = (body.key or "").strip()
@@ -422,14 +446,22 @@ def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tup
         raise HTTPException(status_code=400, detail="Chưa cấu hình Anthropic/OpusMax API Key")
 
     provider = (body.provider or get_setting(db, "anthropic_provider") or getattr(cfg, "ANTHROPIC_PROVIDER", "direct") or "direct").strip().lower()
-    if provider not in {"direct", "proxy"}:
-        raise HTTPException(status_code=400, detail="Provider phải là direct hoặc proxy")
+    if provider not in {"direct", "proxy", "genz"}:
+        raise HTTPException(status_code=400, detail="Provider phải là direct, proxy hoặc genz")
 
     base_url = (body.base_url or get_setting(db, "anthropic_base_url") or getattr(cfg, "ANTHROPIC_BASE_URL", "") or "").strip().rstrip("/")
-    return key, provider, base_url
+    if provider == "genz" and not base_url:
+        base_url = "https://1gw.gwai.cloud"
+
+    genz_mode = (body.genz_mode or get_setting(db, "genz_mode") or "default").strip().lower()
+    if genz_mode not in {"default", "max"}:
+        genz_mode = "default"
+    return key, provider, base_url, genz_mode
 
 
 def _make_anthropic_client(_anthropic, key: str, provider: str, base_url: str):
+    if provider == "genz" and base_url:
+        return _anthropic.Anthropic(api_key=key, base_url=base_url, default_headers=_GENZ_DEFAULT_HEADERS)
     if provider == "proxy" and base_url:
         return _anthropic.Anthropic(api_key=key, base_url=base_url)
     return _anthropic.Anthropic(api_key=key)
@@ -442,9 +474,12 @@ async def test_claude(
     _: User = Depends(require_admin),
 ):
     import anthropic as _anthropic
+    from services.claude_service import _normalize_model_for_genz
 
-    key, provider, base_url = _resolve_anthropic_proxy_config(body, db)
+    key, provider, base_url, genz_mode = _resolve_anthropic_proxy_config(body, db)
     model = (body.model or "claude-haiku-4-5").strip()
+    if provider == "genz":
+        model = _normalize_model_for_genz(model, genz_mode)
     try:
         client = _make_anthropic_client(_anthropic, key, provider, base_url)
         resp = client.messages.create(
@@ -452,7 +487,7 @@ async def test_claude(
             max_tokens=10,
             messages=[{"role": "user", "content": "reply OK"}],
         )
-        return {"ok": True, "message": f"Key hợp lệ — model: {model}", "model": model, "provider": provider, "base_url": base_url if provider == "proxy" else ""}
+        return {"ok": True, "message": f"Key hợp lệ — model: {model}", "model": model, "provider": provider, "base_url": base_url if provider in ("proxy", "genz") else "", "genz_mode": genz_mode if provider == "genz" else None}
     except _anthropic.AuthenticationError:
         raise HTTPException(status_code=400, detail="Anthropic API Key không hợp lệ (401).")
     except _anthropic.RateLimitError:
@@ -470,7 +505,7 @@ async def list_anthropic_models(
     """List Claude/OpusMax models using Anthropic-compatible /v1/models."""
     import anthropic as _anthropic
 
-    key, provider, base_url = _resolve_anthropic_proxy_config(body, db)
+    key, provider, base_url, genz_mode = _resolve_anthropic_proxy_config(body, db)
     try:
         client = _make_anthropic_client(_anthropic, key, provider, base_url)
         page = client.models.list()
@@ -485,7 +520,7 @@ async def list_anthropic_models(
         return {
             "ok": True,
             "provider": provider,
-            "base_url": base_url if provider == "proxy" else "",
+            "base_url": base_url if provider in ("proxy", "genz") else "",
             "count": len(models),
             "models": models,
         }
@@ -510,6 +545,13 @@ _OPUSMAX_TEST_MODELS = [
     "claude-sonnet-4-6",
 ]
 
+# Model Genz hỗ trợ theo mode (xác nhận bằng ping — xem test_genz_models.py).
+# claude-sonnet-4-7-max KHÔNG hoạt động (403) dù docx ghi dùng; haiku-4-5-max hoạt động dù không list.
+_GENZ_TEST_MODELS = {
+    "default": ["claude-haiku-4-5", "claude-sonnet-4-6", "claude-opus-4-7"],
+    "max":     ["claude-haiku-4-5-max", "claude-sonnet-4-6-max", "claude-opus-4-8-max", "claude-opus-4-7-max"],
+}
+
 
 @router.post("/test-anthropic-models-all")
 async def test_all_anthropic_models(
@@ -521,13 +563,19 @@ async def test_all_anthropic_models(
     import anthropic as _anthropic
 
     import asyncio
-    key, provider, base_url = _resolve_anthropic_proxy_config(body, db)
-    # max_retries=0 + timeout=20/call + delay 1s: cả 9 model chạy xong dưới 60s (axios timeout).
+    key, provider, base_url, genz_mode = _resolve_anthropic_proxy_config(body, db)
+    # max_retries=0 + timeout=20/call + delay 1s: cả list model chạy xong dưới 60s (axios timeout).
     # Retry chỉ làm chậm thêm khi lỗi tạm thời — ta đã classify errored nên không cần retry.
-    if provider == "proxy" and base_url:
+    if provider == "genz" and base_url:
+        client = _anthropic.Anthropic(api_key=key, base_url=base_url, max_retries=0, timeout=20,
+                                      default_headers=_GENZ_DEFAULT_HEADERS)
+        test_models = _GENZ_TEST_MODELS.get(genz_mode, _GENZ_TEST_MODELS["default"])
+    elif provider == "proxy" and base_url:
         client = _anthropic.Anthropic(api_key=key, base_url=base_url, max_retries=0, timeout=20)
+        test_models = _OPUSMAX_TEST_MODELS
     else:
         client = _anthropic.Anthropic(api_key=key, max_retries=0, timeout=20)
+        test_models = _OPUSMAX_TEST_MODELS
 
     def _classify(exc) -> str:
         """'dead' = chết chắc (503 no-accounts / 404 / 400 bad model); 'errored' = tạm thời."""
@@ -540,12 +588,13 @@ async def test_all_anthropic_models(
             return "dead"
         if status == 400 and "model" in msg:
             return "dead"
-        # 401 (throttle/key), 429, timeout, connection, 503 overload → LỖI TẠM THỜI
+        # 403 model_not_allowed (Genz max mode với key demo), 401 (throttle/key), 429,
+        # timeout, connection, 503 overload → LỖI TẠM THỜI
         return "errored"
 
     results = []
-    for idx, model in enumerate(_OPUSMAX_TEST_MODELS):
-        # OpusMax throttle demo key khi test burst liên tục → delay 1s giữa mỗi model
+    for idx, model in enumerate(test_models):
+        # Provider throttle demo key khi test burst liên tục → delay 1s giữa mỗi model
         if idx > 0:
             await asyncio.sleep(1)
         try:
@@ -569,7 +618,8 @@ async def test_all_anthropic_models(
     return {
         "ok": True,
         "provider": provider,
-        "base_url": base_url if provider == "proxy" else "",
+        "base_url": base_url if provider in ("proxy", "genz") else "",
+        "genz_mode": genz_mode if provider == "genz" else None,
         "total": len(results),
         "alive_count": len(alive),
         "dead_count": len(dead),

@@ -278,7 +278,7 @@ function CheckInAnswerPanel({ checkin, onDone, onSkip }) {
       setQuestions(r.data.questions || [])
       toast.success('Câu hỏi đã được tạo!')
     } catch {
-      toast.error('Không thể tạo câu hỏi — kiểm tra Gemini API key')
+      toast.error('Không thể tạo câu hỏi — kiểm tra cấu hình AI trong Settings')
     } finally { setGenerating(false) }
   }
 

@@ -715,11 +715,11 @@ function AIAnalysisTab({ universeId }) {
         <div className="text-center max-w-sm">
           <p className="text-sm font-bold text-gray-300 mb-2">AI CFO Phân Tích Ngân Sách</p>
           <p className="text-xs text-gray-600 leading-relaxed">
-            Gemini đóng vai CFO chuyên nghiệp: phân tích chi phí theo danh mục, đề xuất cắt giảm/tăng đầu tư,
+            AI đóng vai CFO chuyên nghiệp: phân tích chi phí theo danh mục, đề xuất cắt giảm/tăng đầu tư,
             dự báo ROI 3 tháng, chiến lược pivot nếu ROI âm kéo dài.
           </p>
         </div>
-        <Tooltip text="Gọi Gemini phân tích tài chính. Cần có dữ liệu chi phí và views để cho kết quả chính xác." maxWidth={280} position="bottom">
+        <Tooltip text="Gọi AI phân tích tài chính. Cần có dữ liệu chi phí và views để cho kết quả chính xác." maxWidth={280} position="bottom">
           <button onClick={run} className={BTN_PRIMARY}>
             <Brain size={14} /> Chạy AI Phân Tích
           </button>
@@ -1075,7 +1075,7 @@ export default function BudgetPage() {
     { id: 'trend',    label: 'Xu Hướng',     icon: BarChart2,
       tip: 'Biểu đồ cột chi phí theo từng tháng. Cần nhập Tháng khi ghi chi phí.' },
     { id: 'ai',       label: 'AI Phân Tích', icon: Brain,
-      tip: 'Gemini CFO phân tích chuyên sâu: cắt giảm, tăng doanh thu, dự báo ROI 3 tháng, chiến lược pivot.' },
+      tip: 'AI CFO phân tích chuyên sâu: cắt giảm, tăng doanh thu, dự báo ROI 3 tháng, chiến lược pivot.' },
     { id: 'global',   label: 'Toàn Cục',     icon: Globe,
       tip: 'Tổng hợp tất cả Universe: xếp hạng theo ROI, cảnh báo lỗ, tổng đầu tư & doanh thu toàn hệ thống.' },
   ]

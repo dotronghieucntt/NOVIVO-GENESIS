@@ -45,6 +45,8 @@ from routers import (
     truth_router,
     pool_router,
     calendar_router,
+    memory_map_router,
+    link_tracker_router,
 )
 from config import settings
 
@@ -71,6 +73,7 @@ async def lifespan(app: FastAPI):
     _asyncio.create_task(_async_review_scheduler())
     _asyncio.create_task(_async_trend_monitor_scheduler())
     _asyncio.create_task(_async_ext_library_crawler_scheduler())
+    _asyncio.create_task(_async_link_tracker_scheduler())
     yield
 
 
@@ -612,6 +615,40 @@ async def _async_ext_library_crawler_scheduler():
         await asyncio.sleep(_crawl_hours * 3600)
 
 
+async def _async_link_tracker_scheduler():
+    """
+    Link Tracker — tự phân tích lại tất cả link active theo chu kỳ.
+    Chu kỳ đọc từ DB (link_tracking_cycle_hours, default 24h). Toggle qua link_tracking_enabled.
+    """
+    import asyncio
+    from services import link_tracker_service as _lt_svc
+    from services.settings_service import get_int
+    from routers.settings import get_setting
+
+    await asyncio.sleep(get_int("link_tracker_startup_delay_sec", 240))
+    print("[LinkTracker] Auto-scheduler started")
+
+    while True:
+        _cycle_hours = 24
+        try:
+            db = SessionLocal()
+            try:
+                _enabled_str = get_setting(db, "link_tracking_enabled") or "true"
+                _enabled = _enabled_str.lower() not in ("false", "0", "")
+                _cycle_hours = max(1, get_int("link_tracking_cycle_hours", 24))
+                if not _enabled:
+                    print("[LinkTracker] Disabled via settings — skipping this cycle")
+                else:
+                    res = await _lt_svc.run_daily_cycle(db)
+                    print(f"[LinkTracker] Cycle done — {res}")
+            finally:
+                db.close()
+        except Exception as _e:
+            print(f"[LinkTracker] Scheduler error (non-fatal): {_e}")
+
+        await asyncio.sleep(_cycle_hours * 3600)
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
@@ -710,6 +747,8 @@ app.include_router(int_library_router)       # KHO NỘI BỘ 7 NGĂN — /api/i
 app.include_router(truth_router)             # Giá Trị & Chân Lý — /api/truth
 app.include_router(pool_router)              # Hồ Tổng Hợp — Pooling Idea Engine — /api/pool
 app.include_router(calendar_router)          # Lịch Vũ Trụ — Universe Calendar (xương sống) — /api/calendar
+app.include_router(memory_map_router)        # Bản Đồ Ký Ức — Memory Map (graph sự kiện theo tập) — /api/memory-map
+app.include_router(link_tracker_router)     # Link Tracker — dán link video, AI tự phân tích rút bài học — /api/link-tracker
 
 
 @app.get('/health', include_in_schema=False)

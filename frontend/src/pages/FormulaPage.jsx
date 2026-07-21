@@ -161,11 +161,11 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
   const usedEntries = (formula.episodes_used || []).filter(e => e.views).slice(-5).reverse()
 
   return (
-    <motion.div layout className={`rounded-xl border p-3 sm:p-4 md:p-5 transition-colors ${sat.bg}`}>
+    <motion.div layout className={`rounded-xl border p-4 sm:p-5 md:p-6 transition-colors ${sat.bg}`}>
       {/* Header row */}
-      <div className="flex items-start gap-2 sm:gap-3 md:gap-4">
+      <div className="flex items-start gap-3 sm:gap-4">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap mb-1.5">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap mb-2">
             <Tooltip text={TYPE_TOOLTIPS[formula.formula_type] || ''} position="right" maxWidth={220}>
               <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${typeColor}`}>
                 {TYPE_LABELS[formula.formula_type] || formula.formula_type}
@@ -182,15 +182,15 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
               </Tooltip>
             )}
           </div>
-          <h3 className="font-bold text-gray-100 text-sm leading-snug">{formula.name}</h3>
-          <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{formula.psychology_mechanism}</p>
-          <div className="mt-2">
+          <h3 className="font-bold text-gray-100 text-sm sm:text-base leading-snug">{formula.name}</h3>
+          <p className="text-xs text-gray-500 mt-1 line-clamp-2">{formula.psychology_mechanism}</p>
+          <div className="mt-3">
             <SaturationBar formula={formula} />
           </div>
         </div>
 
         {/* Action buttons */}
-        <div className="flex gap-1 flex-shrink-0">
+        <div className="flex gap-1.5 flex-shrink-0">
           <Tooltip text={expanded ? 'Thu gọn chi tiết' : 'Xem toàn bộ cấu trúc, hiệu quả thực tế và lịch sử sử dụng'} position="left" maxWidth={220}>
             <button onClick={() => setExpanded(p => !p)} className={ICON_BTN}>
               {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -219,7 +219,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
         {expanded && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden">
-            <div className="mt-3 pt-3 border-t border-gray-700/50 flex flex-col gap-3 text-xs">
+            <div className="mt-4 pt-4 border-t border-gray-700/50 flex flex-col gap-3 sm:gap-4 text-xs">
 
               {/* Video structure */}
               {(formula.hook_structure || formula.body_structure || formula.climax_structure || formula.tail_structure) && (
@@ -1175,7 +1175,7 @@ export default function FormulaPage() {
       {/* ─── LEFT — Formula Library ─── */}
       <div className={`flex-1 flex flex-col overflow-hidden border-r border-gray-800 ${showRightPanel ? 'hidden lg:flex' : 'flex'}`}>
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-800 flex-shrink-0">
+        <div className="px-5 sm:px-7 py-4 sm:py-6 border-b border-gray-800 flex-shrink-0">
           <div className="flex items-center justify-between flex-wrap gap-2 mb-2 sm:mb-4 md:mb-5">
             <div>
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-amber-400 to-rose-400 bg-clip-text text-transparent flex items-center gap-2 sm:gap-3 md:gap-4">
@@ -1205,12 +1205,12 @@ export default function FormulaPage() {
 
           {/* Stats */}
           {statItems.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-4 md:mb-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-5 md:mb-6">
               {statItems.map(s => (
                 <Tooltip key={s.label} text={s.tooltip} position="bottom" maxWidth={220} className="w-full h-full">
-                  <div className="text-center rounded-xl bg-gray-900 border border-gray-800 p-3 sm:p-4 cursor-default hover:border-gray-700 transition-colors w-full">
-                    <p className={`text-xl sm:text-2xl font-bold tabular-nums ${s.color}`}>{s.val}</p>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">{s.label}</p>
+                  <div className="text-center rounded-xl bg-gray-900 border border-gray-800 p-4 sm:p-5 cursor-default hover:border-gray-700 transition-colors w-full">
+                    <p className={`text-2xl sm:text-3xl font-bold tabular-nums ${s.color}`}>{s.val}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{s.label}</p>
                   </div>
                 </Tooltip>
               ))}
@@ -1218,7 +1218,7 @@ export default function FormulaPage() {
           )}
 
           {/* Search */}
-          <div className="relative mb-2">
+          <div className="relative mb-3">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
             <Tooltip text="Tìm kiếm theo tên công thức, cơ chế tâm lý, hoặc mô tả hook" position="bottom" maxWidth={220} className="w-full">
               <input className={INPUT + ' pl-8'} placeholder="Tìm theo tên, cơ chế tâm lý…"
@@ -1227,7 +1227,7 @@ export default function FormulaPage() {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4 mb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3">
             <Tooltip text="Lọc theo loại công thức: hook 3s, giữ chân, twist, nhịp độ, cấu trúc, cliffhanger, cảm xúc" position="bottom" maxWidth={280} className="w-full">
               <select className={SELECT + ' w-full'} value={filterType} onChange={e => setFilterType(e.target.value)}>
                 <option value="">Tất cả loại</option>
@@ -1251,14 +1251,14 @@ export default function FormulaPage() {
           </Tooltip>
 
           {!loading && (
-            <p className="text-xs text-gray-600 mt-2">
+            <p className="text-xs text-gray-600 mt-3">
               {filtered.length} công thức{search ? ` khớp với "${search}"` : ''}
             </p>
           )}
         </div>
 
         {/* Formula list */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 flex flex-col gap-2 sm:gap-3 md:gap-4">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-4 sm:py-6 flex flex-col gap-3 sm:gap-4 md:gap-5">
           {loading
             ? [1,2,3,4].map(i => <SkeletonCard key={i} />)
             : filtered.length === 0
@@ -1284,14 +1284,14 @@ export default function FormulaPage() {
       </div>
 
       {/* ─── RIGHT — Tabbed panel ─── */}
-      <div className={`${showRightPanel ? 'flex' : 'hidden'} lg:flex w-full lg:w-[440px] flex-col bg-gray-950`}>
+      <div className={`${showRightPanel ? 'flex' : 'hidden'} lg:flex w-full lg:w-[460px] xl:w-[480px] flex-col bg-gray-950`}>
         {/* Tab bar */}
         <div className="flex border-b border-gray-800 flex-shrink-0">
           {RIGHT_TABS.map(tab => (
             <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
               <button
                 onClick={() => { if (tab.id !== 'create' || isAdmin) setRightTab(tab.id) }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-colors border-b-2 ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-3.5 text-xs font-semibold transition-colors border-b-2 ${
                   rightTab === tab.id
                     ? 'text-amber-400 border-amber-400 bg-amber-500/5'
                     : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-gray-900'

@@ -487,20 +487,32 @@ async def run_department_session(
         # ── BUOC 1: Trend Spotter ─────────────────────────────────────────────
         logger.info(f"[Dept] Buoc 1/6 — Trend Spotter (session #{session.id})")
 
+        localization_block = ""
+        market_suffix = ""
+        try:
+            from services import audience_service as _aud_svc
+            localization_block = _aud_svc.get_localization_block(db, universe_id)
+            market_suffix = _aud_svc.get_market_search_suffix(db, universe_id)
+        except Exception:
+            localization_block = ""
+            market_suffix = ""
+
         # Lay xu huong tu web search neu co TAVILY_API_KEY
         web_context = ""
         try:
             from services.web_search_service import search_trending, format_search_results
             genre = universe.genre or "video noi dung"
-            results = await search_trending(f"{genre} xu huong TikTok Reels", max_results=5)
+            results = await search_trending(f"{genre} {market_suffix} xu huong TikTok Reels", max_results=5)
             if results:
                 web_context = format_search_results(results)
         except Exception as e:
             logger.warning(f"[Dept] Web search failed (non-fatal): {e}")
 
+        strategy_summary = universe_summary + (f"\n\n{localization_block}" if localization_block else "")
+
         trend_prompt = f"""Vu tru can kiem tra xu huong:
 
-{universe_summary}
+{strategy_summary}
 
 Thong tin xu huong hien tai tu Internet:
 {web_context or '(Khong co ket qua web search — dung kien thuc huan luyen de du doan xu huong)'}
@@ -536,7 +548,7 @@ Tap tiep theo se la Tap #{next_ep_num}.
 {session.trend_report or '(Khong co bao cao xu huong)'}
 
 Thong tin Vu tru:
-{universe_summary}
+{strategy_summary}
 
 Nhiem vu: Phan tich co hoi, khan gia, doi thu cho Tap #{next_ep_num}.
 Cung cap research report de Senior Writer co the bat dau viet draft.
@@ -573,7 +585,7 @@ Bao cao xu huong:
 {session.trend_report or '(Khong co bao cao)'}
 
 Trang thai Vu tru:
-{universe_summary}
+{strategy_summary}
 
 Dong Thoi Gian (Arc):
 {arc_block or '(Chua co arc)'}
@@ -598,9 +610,9 @@ Dam bao co it nhat 1 callback den tap cu neu Vu tru da co >= 5 tap.
 {session.writer_draft or '(Khong co draft)'}
 
 Trang thai Vu tru (de kiem tra tinh nhat quan):
-{universe_summary}
+{strategy_summary}
 
-Nhiem vu: Chay het 10 diem checklist tren draft nay.
+Nhiem vu: Chay het 10 diem checklist tren draft nay, bao gom market_fit neu co LOCALIZATION.
 Chi Pass/Fail — KHONG chinh sua noi dung.
 """
         qc_text, qc_data = await _run_persona_task(
@@ -635,7 +647,7 @@ Chi Pass/Fail — KHONG chinh sua noi dung.
 QC Passed: {qc_passed}
 
 === TRANG THAI VU TRU ===
-{universe_summary}
+{strategy_summary}
 Tap moc (boi 10 / dac biet): {'CO' if is_milestone else 'KHONG'}
 
 Nhiem vu: Tong hop creative_brief hoan chinh cho Orchestrator (Tap #{next_ep_num}).
@@ -661,7 +673,7 @@ Du kien: escalate_to_director = {str(is_milestone or not qc_passed).lower()}
 {session.creative_brief or '(Khong co brief)'}
 
 Trang thai Vu tru:
-{universe_summary}
+{strategy_summary}
 
 Ly do escalate: {'Tap moc (boi 10)' if is_milestone else manager_data.get('escalation_reason', 'Content Manager escalate')}
 

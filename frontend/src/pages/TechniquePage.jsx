@@ -39,7 +39,7 @@ import { techniqueApi, universeApi } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import ReactMarkdown from 'react-markdown'
-import { asArray } from '@/lib/normalize'
+import { asArray, normalizeTextDeep } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, BTN_AMBER, ICON_BTN, LABEL } from '@/lib/uiTokens'
 
@@ -94,6 +94,8 @@ const NHOM_CONFIG = {
   mau_sac:             { label: 'Màu sắc',       icon: Palette, color: 'text-rose-400',   desc: 'Color grading, LUT, tông màu nhân vật theo cảm xúc' },
   chu_do_hoa:          { label: 'Chữ & đồ họa', icon: Type,    color: 'text-amber-400',   desc: 'Subtitle động, motion graphic, callout text theo nhịp' },
 }
+
+const normalizeTechniqueData = (value) => normalizeTextDeep(value)
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 function SkeletonCard() {
@@ -367,8 +369,8 @@ function TechniqueBot({ onSaved, universes }) {
     setLoading(true)
     try {
       const r = await techniqueApi.parse(text)
-      setDraft(r.data.draft)
-      const d = r.data.draft
+      const d = normalizeTechniqueData(r.data.draft)
+      setDraft(d)
       setMsgs(p => [...p, {
         role: 'ai',
         content: `**Phân tích xong!**\n\n**${d.name}** [${TANG_CONFIG[d.tang]?.label || d.tang} / ${NHOM_CONFIG[d.nhom]?.label || d.nhom}]\n\n*Cơ chế:* ${d.co_che}\n\nXem draft bên dưới, chỉnh sửa nếu cần rồi nhấn **Lưu**.`,
@@ -380,7 +382,7 @@ function TechniqueBot({ onSaved, universes }) {
 
   const confirmDraft = async () => {
     try {
-      await techniqueApi.confirm(draft, selectedUniverse ? parseInt(selectedUniverse) : null)
+      await techniqueApi.confirm(normalizeTechniqueData(draft), selectedUniverse ? parseInt(selectedUniverse) : null)
       toast.success('Đã lưu kỹ xảo vào kho!')
       setDraft(null)
       setMsgs(p => [...p, {
@@ -497,14 +499,14 @@ function TechniqueBot({ onSaved, universes }) {
 
       {/* Sample prompts */}
       {msgs.length <= 2 && !draft && (
-        <div className="px-3 pt-2 pb-0 flex-shrink-0">
-          <p className="text-xs text-gray-600 mb-1.5 flex items-center gap-1">
+        <div className="px-3 pt-2 pb-2 flex-shrink-0 border-t border-gray-900/80 max-[620px]:hidden [@media(max-height:760px)]:hidden">
+          <p className="text-xs text-gray-600 mb-2 flex items-center gap-1">
             <Sparkles size={10} /> Thử nhanh (click để điền):
           </p>
-          <div className="flex flex-col gap-1 max-h-24 overflow-y-auto">
+          <div className="flex gap-2 overflow-x-auto overflow-y-hidden pb-1 pr-1 scrollbar-thin">
             {SAMPLE_PROMPTS.map((p, i) => (
               <button key={i} onClick={() => setInput(p)}
-                className="text-left text-xs text-gray-500 hover:text-gray-200 hover:bg-gray-800/60 px-2 py-1 rounded-lg transition-colors leading-snug truncate">
+                className="h-8 max-w-[230px] flex-shrink-0 truncate rounded-lg border border-gray-800 bg-gray-900/60 px-2.5 text-left text-xs leading-none text-gray-500 transition-colors hover:border-violet-500/30 hover:bg-gray-800/70 hover:text-gray-200">
                 {p}
               </button>
             ))}
@@ -513,9 +515,9 @@ function TechniqueBot({ onSaved, universes }) {
       )}
 
       {/* Input */}
-      <div className="border-t border-gray-800 p-3 flex gap-2 sm:gap-3 md:gap-4 flex-shrink-0">
+      <div className="border-t border-gray-800 bg-gray-950 px-3 pt-3 pb-6 lg:pb-7 flex gap-2 flex-shrink-0 shadow-[0_-18px_30px_rgba(0,0,0,0.35)]">
         <textarea
-          className={TEXTAREA + ' text-xs flex-1'}
+          className={TEXTAREA + ' text-xs flex-1 min-h-[44px] max-h-[88px]'}
           rows={2}
           placeholder="Mô tả kỹ xảo bạn vừa quan sát…"
           value={input}
@@ -523,7 +525,12 @@ function TechniqueBot({ onSaved, universes }) {
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
         />
         <Tooltip text="Gửi mô tả để AI phân tích và tạo draft (Enter để gửi nhanh)" position="left" maxWidth={200}>
-          <button onClick={send} disabled={loading || !input.trim()} className={BTN_PRIMARY + ' p-2.5 self-end flex-shrink-0'}>
+          <button
+            onClick={send}
+            disabled={loading || !input.trim()}
+            className="h-[44px] w-[44px] self-end flex-shrink-0 inline-flex items-center justify-center rounded-xl border border-violet-500/25 bg-violet-600/15 text-violet-300 hover:bg-violet-600/25 hover:text-white transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+            aria-label="Gửi mô tả kỹ xảo"
+          >
             <Send size={14} />
           </button>
         </Tooltip>
@@ -556,7 +563,7 @@ function QuerySimulator({ universes }) {
         scene_context: sceneContext || null,
         top_k:         topK,
       })
-      setResult(r.data)
+      setResult(normalizeTechniqueData(r.data))
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Lỗi query simulation')
     } finally { setLoading(false) }
@@ -811,7 +818,7 @@ function ManualCreatePanel({ universes, onSaved }) {
         ffmpeg_notes:    form.ffmpeg_notes    || null,
         universe_id:     form.universe_id ? parseInt(form.universe_id) : null,
       }
-      await techniqueApi.create(payload)
+      await techniqueApi.create(normalizeTechniqueData(payload))
       toast.success('Đã tạo kỹ xảo mới!')
       setForm(empty)
       onSaved()
@@ -1002,7 +1009,7 @@ function RecordResultModal({ technique, onClose, onSaved }) {
       if (commentReaction) payload.comment_reaction  = commentReaction
       const r = await techniqueApi.recordResult(technique.id, payload)
       toast.success('Đã cập nhật kết quả thực tế!')
-      onSaved(r.data)
+      onSaved(normalizeTechniqueData(r.data))
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Lỗi cập nhật')
     } finally { setSaving(false) }
@@ -1122,8 +1129,8 @@ function EditTechniqueModal({ technique, onClose, onSaved }) {
         actual_retention_delta: form.actual_retention_delta ? parseFloat(form.actual_retention_delta) / 100 : null,
         comment_reaction: form.comment_reaction || null,
       }
-      const r = await techniqueApi.update(technique.id, payload)
-      onSaved(r.data)
+      const r = await techniqueApi.update(technique.id, normalizeTechniqueData(payload))
+      onSaved(normalizeTechniqueData(r.data))
     } catch { toast.error('Lỗi cập nhật') }
     finally { setSaving(false) }
   }
@@ -1298,9 +1305,9 @@ export default function TechniquePage() {
         techniqueApi.stats(),
         universeApi.listUniverses(),
       ])
-      setTechniques(tl.data ?? [])
+      setTechniques((tl.data ?? []).map(normalizeTechniqueData))
       if (st.data) setStats(st.data)
-      setUniverses(ul.data ?? [])
+      setUniverses((ul.data ?? []).map(normalizeTechniqueData))
     } catch { toast.error('Không thể tải dữ liệu') }
     finally { setLoading(false) }
   }, [filterTang, filterNhom, filterUniverse, activeOnly])
@@ -1392,9 +1399,6 @@ export default function TechniquePage() {
                     Layer 6 / 6
                   </span>
                 </Tooltip>
-                <span className="text-[10px] font-bold text-green-400 bg-green-500/15 border border-green-500/30 px-1.5 py-0.5 rounded-full cursor-default flex items-center gap-1 flex-shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block animate-pulse" /> UPDATE 05/07
-                </span>
               </div>
               <p className="text-xs text-gray-500">Thư viện kỹ xảo điện ảnh — kể chuyện (A) + hậu kỳ (B)</p>
             </div>
@@ -1424,10 +1428,10 @@ export default function TechniquePage() {
                 const SIcon = s.icon
                 return (
                   <div key={s.label} title={s.tooltip}
-                    className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-5 py-3.5 sm:py-4 bg-gray-950 hover:bg-gray-900 cursor-default transition-colors min-w-0">
+                    className="flex items-center gap-2 px-3 sm:px-4 py-3.5 sm:py-4 bg-gray-950 hover:bg-gray-900 cursor-default transition-colors min-w-0">
                     <SIcon size={16} className={`${s.color} opacity-60 flex-shrink-0`} />
-                    <span className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none flex-shrink-0 ${s.color}`}>{s.val}</span>
-                    <span className="text-xs sm:text-sm text-gray-400 font-medium leading-tight truncate">{s.label}</span>
+                    <span className={`text-2xl lg:text-[28px] font-bold tabular-nums leading-none flex-shrink-0 ${s.color}`}>{s.val}</span>
+                    <span className="text-xs sm:text-sm text-gray-400 font-medium leading-tight min-w-0 break-words">{s.label}</span>
                   </div>
                 )
               })}
@@ -1577,13 +1581,23 @@ export default function TechniquePage() {
 
       {/* ─── RIGHT — 3-tab panel ─── */}
       <div className={`${showRightPanel ? "flex" : "hidden"} lg:flex w-full lg:w-[440px] flex-col bg-gray-950 lg:flex-shrink-0`}>
+        <div className="lg:hidden flex items-center justify-between border-b border-gray-800 px-3 py-2 flex-shrink-0">
+          <button
+            onClick={() => setShowRightPanel(false)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/70 px-2.5 py-1.5 text-xs font-semibold text-gray-300 hover:text-white hover:border-violet-500/40 transition-colors"
+          >
+            <ChevronRight size={13} className="rotate-180 text-violet-400" />
+            Thư viện
+          </button>
+          <span className="text-[11px] font-bold uppercase tracking-wide text-violet-300">Layer 6 Tools</span>
+        </div>
         {/* Tab bar */}
-        <div className="flex border-b border-gray-800 flex-shrink-0">
+        <div className="flex border-b border-gray-800 flex-shrink-0 overflow-x-auto scrollbar-hide">
           {RIGHT_TABS.map(tab => (
             <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
               <button
                 onClick={() => { if (tab.id !== 'create' || isAdmin) setRightTab(tab.id) }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-colors border-b-2 ${
+                className={`min-w-[125px] flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-colors border-b-2 whitespace-nowrap ${
                   rightTab === tab.id
                     ? 'text-violet-400 border-violet-400 bg-violet-500/5'
                     : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-gray-900'
@@ -1626,7 +1640,8 @@ export default function TechniquePage() {
         {editTechnique && (
           <EditTechniqueModal technique={editTechnique} onClose={() => setEditTechnique(null)}
             onSaved={(updated) => {
-              setTechniques(p => p.map(t => t.id === updated.id ? updated : t))
+              const normalized = normalizeTechniqueData(updated)
+              setTechniques(p => p.map(t => t.id === normalized.id ? normalized : t))
               setEditTechnique(null)
               toast.success('Đã cập nhật kỹ xảo')
             }} />
@@ -1637,7 +1652,8 @@ export default function TechniquePage() {
         {recordTarget && (
           <RecordResultModal technique={recordTarget} onClose={() => setRecordTarget(null)}
             onSaved={(updated) => {
-              setTechniques(p => p.map(t => t.id === updated.id ? updated : t))
+              const normalized = normalizeTechniqueData(updated)
+              setTechniques(p => p.map(t => t.id === normalized.id ? normalized : t))
               setRecordTarget(null)
             }} />
         )}

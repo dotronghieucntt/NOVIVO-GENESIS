@@ -36,6 +36,14 @@ class AudienceProfile(Base):
     age_range_min  = Column(Integer, nullable=True)   # e.g. 25
     age_range_max  = Column(Integer, nullable=True)   # e.g. 45
     gender         = Column(String(50), nullable=True)  # "Nữ", "Nam", "Hỗn hợp"
+    target_country_code = Column(String(16), nullable=True)   # "VN", "US", "JP", "GLOBAL"
+    target_country_name = Column(String(100), nullable=True)  # "Việt Nam", "United States"
+    target_market       = Column(String(150), nullable=True)  # "Vietnam Gen Z", "US Vietnamese diaspora"
+    primary_language    = Column(String(50), nullable=True)   # "vi", "en-US", "ja"
+    local_references    = Column(JSON, nullable=True)         # references địa phương nên dùng
+    local_slang         = Column(JSON, nullable=True)         # slang / meme / cụm từ địa phương
+    cultural_taboos     = Column(JSON, nullable=True)         # chủ đề / cách nói cần tránh
+    localization_notes  = Column(Text, nullable=True)         # founder notes về giọng văn thị trường
     locations      = Column(JSON, nullable=True)      # ["Hà Nội", "TP.HCM", ...]
     income_level   = Column(String(100), nullable=True)  # "Trung bình", "Khá", "Cao"
     occupations    = Column(JSON, nullable=True)      # ["Nội trợ", "Văn phòng", ...]

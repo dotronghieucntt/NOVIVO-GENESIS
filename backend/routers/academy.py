@@ -33,6 +33,34 @@ from services import academy_service
 
 router = APIRouter(prefix="/api/academy", tags=["academy"])
 
+def _enum_value(value):
+    return getattr(value, "value", value)
+
+
+def _dt_iso(value):
+    return value.isoformat() if value else None
+
+
+def _serialize_exercise(ex: StaffExercise) -> dict:
+    return {
+        "id": ex.id,
+        "assigned_to": ex.assigned_to,
+        "universe_id": ex.universe_id,
+        "level": _enum_value(ex.level),
+        "skill_domain": ex.skill_domain,
+        "title": ex.title,
+        "instruction": ex.instruction,
+        "reference_urls": ex.reference_urls,
+        "expected_outcome": ex.expected_outcome,
+        "hint": ex.hint,
+        "source": _enum_value(ex.source),
+        "source_ref": ex.source_ref,
+        "status": _enum_value(ex.status),
+        "deadline": _dt_iso(ex.deadline),
+        "created_at": _dt_iso(ex.created_at),
+    }
+
+
 
 # ─── Request bodies ────────────────────────────────────────────────────────────
 
@@ -126,7 +154,7 @@ def list_exercises(
         target_id = user_id
     else:
         target_id = user.id
-    return academy_service.get_my_exercises(db, target_id, status=status)
+    return [_serialize_exercise(ex) for ex in academy_service.get_my_exercises(db, target_id, status=status)]
 
 
 @router.get("/exercises/{exercise_id}")

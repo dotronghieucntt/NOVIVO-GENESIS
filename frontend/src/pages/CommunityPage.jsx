@@ -421,6 +421,7 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
   const [platform, setPlatform]   = useState('manual')
   const [episodeId, setEpisodeId] = useState('')
   const [text, setText]           = useState('')
+  const [urls, setUrls]           = useState('')
   const [loading, setLoading]     = useState(false)
   const [mode, setMode]           = useState('bulk') // 'bulk' | 'single'
 
@@ -437,6 +438,7 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
   }, [onClose])
 
   const lineCount = text.split('\n').filter(l => l.trim()).length
+  const urlCount  = urls.split('\n').map(s => s.trim()).filter(s => s.startsWith('http')).length
 
   const submitBulk = async () => {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
@@ -480,6 +482,37 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
     } finally { setLoading(false) }
   }
 
+  const submitUrls = async () => {
+    const list = urls.split('\n').map(s => s.trim()).filter(s => s.startsWith('http'))
+    if (list.length === 0) { toast.error('Dán ít nhất 1 link hợp lệ (bắt đầu bằng http)'); return }
+    setLoading(true)
+    try {
+      const r = await communityApi.ingestUrls({
+        universe_id: universeId,
+        episode_id:  episodeId ? parseInt(episodeId) : undefined,
+        urls: list,
+      })
+      const d = r.data || {}
+      const failed = (d.url_results || []).filter(u => !u.ok)
+      if (d.total_comments > 0) {
+        toast.success(
+          `Đã lấy ${d.total_comments} comment từ ${d.ok_urls}/${d.total_urls} link, AI đã phân tích ${d.analyzed} tín hiệu!`,
+          { duration: 6000 }
+        )
+      } else {
+        toast.error('Không lấy được comment từ link nào — kiểm tra lại link hoặc cookie nền tảng')
+      }
+      if (failed.length > 0) {
+        const sample = failed[0].error || 'Lỗi không xác định'
+        toast(`${failed.length} link thất bại: ${sample}`, { icon: '⚠️', duration: 6000 })
+      }
+      onDone?.()
+      onClose()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Không thể đọc link — thử lại sau')
+    } finally { setLoading(false) }
+  }
+
   return (
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
@@ -520,18 +553,36 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
               Nhập chi tiết
             </button>
           </Tooltip>
+          <Tooltip text="Dán danh sách link (YouTube/TikTok/Facebook/webpage) — AI tự vào từng link đọc comment, import rồi phân tích luôn. Mất 30-90 giây." position="bottom" maxWidth={320}>
+            <button
+              onClick={() => setMode('url')}
+              className={`flex-1 text-xs py-1.5 rounded-lg transition-colors ${mode === 'url' ? 'bg-gray-800 text-white' : 'text-gray-500 hover:text-gray-300'}`}
+            >
+              Dán link
+            </button>
+          </Tooltip>
         </div>
 
         <div className="space-y-3">
           {/* Platform + Episode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
             <div>
-              <Tooltip text="Nguồn của comments — ảnh hưởng đến cách AI phân tích context và pattern." position="top" maxWidth={240}>
-                <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
-              </Tooltip>
-              <select value={platform} onChange={e => setPlatform(e.target.value)} className={`${SELECT} text-xs py-1.5`}>
-                {Object.entries(PLATFORM_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
+              {mode === 'url' ? (
+                <Tooltip text="Ở chế độ dán link, nền tảng được tự nhận diện theo từng link (YouTube/TikTok/Facebook/webpage)." position="top" maxWidth={280}>
+                  <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
+                </Tooltip>
+              ) : (
+                <Tooltip text="Nguồn của comments — ảnh hưởng đến cách AI phân tích context và pattern." position="top" maxWidth={240}>
+                  <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
+                </Tooltip>
+              )}
+              {mode === 'url' ? (
+                <div className={`${SELECT} text-xs py-1.5 text-gray-500 italic`}>Tự nhận diện theo link</div>
+              ) : (
+                <select value={platform} onChange={e => setPlatform(e.target.value)} className={`${SELECT} text-xs py-1.5`}>
+                  {Object.entries(PLATFORM_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              )}
             </div>
             <div>
               <Tooltip text="Gắn comments với tập phim cụ thể — giúp AI phân tích chính xác hơn theo context tập đó." position="top" maxWidth={260}>
@@ -561,6 +612,25 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
               <div className="flex justify-between mt-1">
                 <p className="text-xs text-gray-700">Mỗi dòng = 1 tín hiệu riêng</p>
                 <p className={`text-xs font-medium ${lineCount > 0 ? 'text-violet-400' : 'text-gray-700'}`}>{lineCount} comments</p>
+              </div>
+            </div>
+          ) : mode === 'url' ? (
+            <div>
+              <Tooltip text="Dán link video/bài viết — hệ thống tự vào đọc comment hoặc nội dung. YouTube dùng yt-dlp (tin cậy nhất); TikTok/Facebook dùng AI best-effort; webpage crawl HTML." position="top" maxWidth={320}>
+                <label className={`${LABEL} cursor-help flex items-center gap-1`}>
+                  Danh sách link <span className="text-red-400">*</span> <Info size={9} className="opacity-50" />
+                </label>
+              </Tooltip>
+              <textarea
+                value={urls}
+                onChange={e => setUrls(e.target.value)}
+                placeholder={'Dán mỗi link 1 dòng — YouTube, TikTok, Facebook, webpage\n\nVD:\nhttps://youtube.com/watch?v=...\nhttps://tiktok.com/@user/video/...\nhttps://example.com/blog/...'}
+                rows={7}
+                className={`${INPUT} resize-none text-xs py-2`}
+              />
+              <div className="flex justify-between mt-1">
+                <p className="text-xs text-gray-700">AI tự đọc comment → tự phân tích luôn</p>
+                <p className={`text-xs font-medium ${urlCount > 0 ? 'text-violet-400' : 'text-gray-700'}`}>{urlCount} link</p>
               </div>
             </div>
           ) : (
@@ -601,14 +671,24 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
-          <Tooltip text="Import vào hệ thống với trạng thái 'Thô'. Sau đó bấm 'Phân tích AI' để AI xử lý và sinh ý tưởng." position="top" maxWidth={280}>
+          <Tooltip
+            text={mode === 'url'
+              ? "AI tự vào từng link đọc comment/nội dung, import rồi phân tích luôn. Mất 30-90 giây tùy số link."
+              : "Import vào hệ thống với trạng thái 'Thô'. Sau đó bấm 'Phân tích AI' để AI xử lý và sinh ý tưởng."}
+            position="top" maxWidth={300}
+          >
             <button
-              onClick={mode === 'bulk' ? submitBulk : submitSingle}
+              onClick={mode === 'bulk' ? submitBulk : mode === 'url' ? submitUrls : submitSingle}
               disabled={loading}
               className={`flex-1 ${BTN_PRIMARY}`}
             >
               {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-              {loading ? 'Đang import…' : `Import${mode === 'bulk' && lineCount > 0 ? ` (${lineCount})` : ''}`}
+              {loading
+                ? (mode === 'url' ? 'Đang đọc link…' : 'Đang import…')
+                : `Import${
+                    mode === 'bulk' && lineCount > 0 ? ` (${lineCount})` :
+                    mode === 'url' && urlCount > 0 ? ` (${urlCount})` : ''
+                  }`}
             </button>
           </Tooltip>
         </div>
@@ -652,7 +732,7 @@ export default function CommunityPage() {
   useEffect(() => {
     if (!universeId) return
     productionApi.listEpisodes({ universe_id: parseInt(universeId), limit: 50 })
-      .then(r => setEpisodes(r.data?.episodes || r.data || []))
+      .then(r => setEpisodes(r.data?.items || r.data?.episodes || r.data || []))
       .catch(() => {})
   }, [universeId])
 
@@ -695,7 +775,7 @@ export default function CommunityPage() {
       toast.success(`AI đã phân tích ${count} tín hiệu!`)
       await loadSignals()
       await loadStats()
-    } catch { toast.error('Không thể phân tích — kiểm tra Gemini API key') }
+    } catch { toast.error('Không thể phân tích — kiểm tra cấu hình AI trong Settings') }
     setAnalyzing(false)
   }
 

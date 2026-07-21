@@ -11,12 +11,13 @@ Endpoints:
 
 from typing import Optional
 from datetime import datetime, timezone
+import re
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from core.deps import get_current_user, require_admin
+from core.deps import get_current_user, require_admin, require_menu
 from database import get_db
 from models.user import User
 from models.universe import Episode, EpisodeStatus, Universe
@@ -30,6 +31,10 @@ router = APIRouter(prefix="/api/orchestrator", tags=["orchestrator"])
 
 class OrchestratorRunRequest(BaseModel):
     extra_instructions: str = ""
+    target_duration_seconds: int = 60
+    target_episode_number: Optional[int] = None
+    source_idea_id: Optional[int] = None
+
 
 
 class EpisodeUpdate(BaseModel):
@@ -66,6 +71,17 @@ def _ep_out(ep: Episode, include_timeline: bool = False) -> dict:
         out["script_json"]  = ep.script_json
         out["timeline_json"] = ep.timeline_json
     return out
+
+
+def _parse_episode_number(value: Optional[str]) -> Optional[int]:
+    if not value:
+        return None
+    s = str(value).strip()
+    explicit = re.search(r"(?:tập|tap|ep|episode)\s*#?\s*(\d+)", s, re.IGNORECASE)
+    if explicit:
+        return int(explicit.group(1))
+    fallback = re.search(r"\d+", s)
+    return int(fallback.group(0)) if fallback else None
 
 
 # ──────────────────────────────────────────────
@@ -106,8 +122,27 @@ async def run_orchestrator(
         )
     # ─────────────────────────────────────────────────────────────────────────
 
+    target_episode_number = body.target_episode_number
+    if not target_episode_number and body.source_idea_id:
+        try:
+            from models.pool import IdeaResult
+            idea = db.query(IdeaResult).filter(
+                IdeaResult.id == body.source_idea_id,
+                IdeaResult.universe_id == universe_id,
+            ).first()
+            if idea and idea.master_prompt:
+                target_episode_number = _parse_episode_number(idea.master_prompt.episode_ref)
+        except Exception:
+            target_episode_number = body.target_episode_number
+
     try:
-        ep = await _run(db, universe_id, extra_instructions=body.extra_instructions)
+        ep = await _run(
+            db,
+            universe_id,
+            extra_instructions=body.extra_instructions,
+            target_duration_seconds=body.target_duration_seconds,
+            target_episode_number=target_episode_number,
+        )
     except RuntimeError as e:
         raise HTTPException(500, str(e))
 
@@ -184,7 +219,7 @@ def list_episodes(
     status: Optional[str] = None,
     search: Optional[str] = Query(None, description="Search by title or hook_text"),
     skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
+    limit: int = Query(20, ge=1, le=200),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
@@ -223,7 +258,7 @@ def update_episode(
     episode_id: int,
     body: EpisodeUpdate,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_menu("/orchestrator")),
 ):
     ep = db.query(Episode).filter(Episode.id == episode_id).first()
     if not ep:
@@ -245,8 +280,23 @@ def update_episode(
     db.commit()
     db.refresh(ep)
 
-    # If episode just became published → schedule learning loop check-ins + generate T+0 questions
+    if data.get("status") == EpisodeStatus.approved:
+        try:
+            from services.pool_service import create_kanban_script_from_episode
+            create_kanban_script_from_episode(db, ep.id, user.id)
+            db.refresh(ep)
+        except ValueError:
+            pass
+
+    # If episode just became published → sync Kanban + schedule learning loop check-ins + generate T+0 questions
     if ep.status == EpisodeStatus.published and not was_published_before:
+        try:
+            from services.pool_service import create_kanban_script_from_episode
+            create_kanban_script_from_episode(db, ep.id, user.id, status="Đã đăng", allow_non_pool=True)
+            db.refresh(ep)
+        except Exception as _ke:
+            import logging
+            logging.getLogger(__name__).warning("[Orchestrator] kanban sync failed after publish (non-fatal): %s", _ke)
         try:
             from services.learning_service import schedule_checkins as _sched_ci
             _sched_ci(db, ep.id)
@@ -261,6 +311,7 @@ def update_episode(
             pass  # No running loop — startup maintenance will handle it
 
     return _ep_out(ep, include_timeline=True)
+
 
 
 async def _gen_post_questions_orch(episode_id: int):

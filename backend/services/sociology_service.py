@@ -533,13 +533,9 @@ Chỉ list các issues THỰC SỰ phù hợp với Vũ trụ này (tối thiể
 """
 
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
         import re as _re
-
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
-        _resp = _client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        _raw = _resp.text or ""
+        from services.gemini_service import generate_text
+        _raw = await generate_text(prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             result = json.loads(_match.group())
@@ -698,13 +694,9 @@ verdict: PROFOUND (9-10) | DEEP (7-8) | SURFACE (4-6) | ABSENT (0-3)
 """
 
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
         import re as _re
-
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
-        _resp = _client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        _raw = _resp.text or ""
+        from services.gemini_service import generate_text
+        _raw = await generate_text(prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             eval_result = json.loads(_match.group())

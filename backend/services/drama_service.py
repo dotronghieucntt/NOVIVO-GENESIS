@@ -593,9 +593,7 @@ async def evaluate_drama(db, universe_id: int, episode_num: int, script_text: st
     ai_notes = ""
 
     try:
-        from services.gemini_service import get_gemini_client, get_effective_model as _gem_model
-        _client = get_gemini_client()
-        _model = _gem_model()
+        from services.gemini_service import generate_text
 
         drama_guide = get_drama_guide(db, universe_id)
         drama_block = get_drama_block(db, universe_id)
@@ -625,12 +623,8 @@ Trả lời theo JSON chính xác:
   "improvement_notes": "gợi ý cải thiện nếu có"
 }}
 """
-        _resp = _client.models.generate_content(
-            model=_model,
-            contents=eval_prompt,
-        )
         import json as _j, re as _re
-        _raw = _resp.text or ""
+        _raw = await generate_text(eval_prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             _parsed = _j.loads(_match.group())

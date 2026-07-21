@@ -1,0 +1,21 @@
+- generic [ref=e5]:
+  - generic [ref=e6]:
+    - img "NOVIVO" [ref=e7]
+    - paragraph [ref=e8]: Đăng nhập để bắt đầu sáng tạo
+  - generic [ref=e9]:
+    - generic [ref=e10]:
+      - generic [ref=e11]: Tên đăng nhập
+      - textbox "admin" [active] [ref=e12]
+    - generic [ref=e13]:
+      - generic [ref=e14]: Mật khẩu
+      - generic [ref=e15]:
+        - textbox "••••••••" [ref=e16]
+        - button [ref=e17] [cursor=pointer]:
+          - img [ref=e18]
+    - generic [ref=e21] [cursor=pointer]:
+      - checkbox "Ghi nhớ tài khoản" [ref=e22]
+      - generic [ref=e23]: Ghi nhớ tài khoản
+    - button "Đăng nhập" [disabled] [ref=e25]:
+      - img [ref=e26]
+      - text: Đăng nhập
+  - paragraph [ref=e28]: NOVIVO GENESIS · Internal Platform

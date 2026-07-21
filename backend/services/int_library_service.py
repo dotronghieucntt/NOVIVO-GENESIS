@@ -362,4 +362,14 @@ def get_int_context_block(universe_id: int, hint: str, n_per_ngan: int = 3) -> s
             snippet = r["content"][:300].replace("\n", " ")
             lines.append(f"  • {snippet}")
 
+    # ── Nối thêm block Bản đồ Ký ức (sự kiện đã diễn ra, tham chiếu cho tập sau) ──
+    try:
+        from services.memory_map_service import memory_context_block
+        mem_block = memory_context_block(None, universe_id)
+        if mem_block:
+            lines.append("\n" + mem_block)
+            has_content = True
+    except Exception:
+        pass
+
     return "\n".join(lines) if has_content else ""

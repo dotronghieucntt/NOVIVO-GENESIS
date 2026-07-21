@@ -250,3 +250,35 @@ def require_tier(max_tier: int):
             )
         return current_user
     return _check
+
+
+def require_menu(menu_path: str):
+    """
+    Factory enforcing per-user menu permission (mền).
+
+    Admin / Tier 1 luôn pass. Staff khác phải có `menu_path` BẬT trong
+    permission merge (tier default + override) — đồng bộ với frontend
+    `canAccessMenu` và tab Phân quyền trong Settings.
+
+    Usage:  _=Depends(require_menu("/universe"))
+            _=Depends(require_menu("/orchestrator"))
+    """
+    def _check(
+        current_user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> User:
+        if current_user.role == UserRole.admin or (current_user.company_tier or 4) <= 1:
+            return current_user
+        # Lazy import — control_center_service kéo theo nhiều model,
+        # import top-level sẽ gây circular.
+        from services.control_center_service import get_employee_permissions
+
+        perms = get_employee_permissions(db, current_user.id)
+        menus = (perms.get("permissions") or {}).get("menus") or {}
+        if not menus.get(menu_path):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Bạn không có quyền truy cập tính năng này.",
+            )
+        return current_user
+    return _check

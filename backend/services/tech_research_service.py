@@ -453,9 +453,7 @@ async def assess_module_impact(db, entry_id: int) -> dict:
 async def _ai_parse_tech(user_text: str) -> dict:
     """Parse user's free-form text into structured TechEntry fields."""
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
+        from services.gemini_service import generate_text
 
         domains_str = "\n".join([f"- {k}: {v['description']}" for k, v in DOMAIN_CATALOG.items()])
         modules_str = "\n".join([f"- Module {k}: {v}" for k, v in MODULE_MAP.items()])
@@ -514,12 +512,8 @@ Quy tắc:
 - Nếu không đủ thông tin → recommendation = "watch", confidence <= 5
 - affected_modules: chỉ list module thực sự bị ảnh hưởng (1-4 modules)
 """
-        _resp = _client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=parse_prompt,
-        )
         import re as _re
-        _raw = _resp.text or ""
+        _raw = await generate_text(parse_prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             return json.loads(_match.group())
@@ -549,9 +543,7 @@ Quy tắc:
 async def _ai_evaluate(entry) -> dict:
     """Fill/refresh evaluation for an existing entry."""
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
+        from services.gemini_service import generate_text
 
         prompt = f"""
 Bạn là Research Analyst cho NOVIVO.
@@ -584,9 +576,8 @@ Trả lời theo JSON:
 3. Chi phí học và triển khai có xứng không?
 4. Đối thủ đã dùng chưa?
 """
-        _resp = _client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
         import re as _re
-        _raw = _resp.text or ""
+        _raw = await generate_text(prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             return json.loads(_match.group())
@@ -598,9 +589,7 @@ Trả lời theo JSON:
 async def _ai_generate_test_plan(entry) -> dict:
     """Generate a concrete test plan for sandboxing."""
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
+        from services.gemini_service import generate_text
 
         prompt = f"""
 Tạo kế hoạch test cụ thể cho công nghệ sau trong hệ thống NOVIVO.
@@ -629,9 +618,8 @@ Trả về JSON:
   "notes": "lưu ý khi test"
 }}
 """
-        _resp = _client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
         import re as _re
-        _raw = _resp.text or ""
+        _raw = await generate_text(prompt) or ""
         _match = _re.search(r'\{.*\}', _raw, _re.DOTALL)
         if _match:
             return json.loads(_match.group())
@@ -651,9 +639,7 @@ Trả về JSON:
 async def _ai_assess_modules(entry) -> list:
     """AI identifies which NOVIVO modules are impacted."""
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
+        from services.gemini_service import generate_text
 
         modules_str = "\n".join([f"- Module {k}: {v}" for k, v in MODULE_MAP.items()])
 
@@ -683,9 +669,8 @@ Trả về JSON array (chỉ modules thực sự bị ảnh hưởng, tối đa 
   }}
 ]
 """
-        _resp = _client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
         import re as _re
-        _raw = _resp.text or ""
+        _raw = await generate_text(prompt) or ""
         _match = _re.search(r'\[.*\]', _raw, _re.DOTALL)
         if _match:
             return json.loads(_match.group())
@@ -919,9 +904,7 @@ async def _ai_extract_from_crawl(page_text: str, source_url: str,
     Returns list of entry-like dicts ready for create_entry().
     """
     try:
-        from config import settings as _cfg
-        from google import genai as _genai
-        _client = _genai.Client(api_key=_cfg.GEMINI_API_KEY)
+        from services.gemini_service import generate_text
 
         domains_str = ", ".join(DOMAIN_CATALOG.keys())
         hint_str = f"\nDomain gợi ý: {domain_hint}" if domain_hint else ""
@@ -959,12 +942,8 @@ Trả về JSON array:
 
 QUAN TRỌNG: Trả về JSON array thuần túy, không có markdown block.
 """
-        _resp = _client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
         import re as _re
-        _raw = (_resp.text or "").strip()
+        _raw = (await generate_text(prompt) or "").strip()
         _match = _re.search(r'\[.*\]', _raw, _re.DOTALL)
         if _match:
             result = json.loads(_match.group())

@@ -14,6 +14,14 @@ from models.learning import CheckInTiming, CheckInStatus, LessonStatus, LessonCa
 
 router = APIRouter(prefix="/api/learning", tags=["learning"])
 
+def _enum_value(value):
+    return getattr(value, "value", value)
+
+
+def _dt_iso(value):
+    return value.isoformat() if value else None
+
+
 
 # ─── Request bodies ───────────────────────────────────────────────────────────
 
@@ -46,11 +54,11 @@ def list_pending(
             "id":           ci.id,
             "episode_id":   ci.episode_id,
             "universe_id":  ci.universe_id,
-            "timing":       ci.timing.value,
-            "status":       ci.status.value,
+            "timing":       _enum_value(ci.timing),
+            "status":       _enum_value(ci.status),
             "questions":    ci.questions or [],
             "has_questions": bool(ci.questions),
-            "due_at":       ci.due_at.isoformat(),
+            "due_at":       _dt_iso(ci.due_at),
             "context":      ci.question_context,
         }
         for ci in checkins
@@ -66,8 +74,8 @@ def list_due(db: Session = Depends(get_db), _ = Depends(get_current_user)):
             "id":         ci.id,
             "episode_id": ci.episode_id,
             "universe_id":ci.universe_id,
-            "timing":     ci.timing.value,
-            "due_at":     ci.due_at.isoformat(),
+            "timing":     _enum_value(ci.timing),
+            "due_at":     _dt_iso(ci.due_at),
             "has_questions": bool(ci.questions),
         }
         for ci in checkins
@@ -84,13 +92,13 @@ def get_checkin(checkin_id: int, db: Session = Depends(get_db), _ = Depends(get_
         "id":           ci.id,
         "episode_id":   ci.episode_id,
         "universe_id":  ci.universe_id,
-        "timing":       ci.timing.value,
-        "status":       ci.status.value,
+        "timing":       _enum_value(ci.timing),
+        "status":       _enum_value(ci.status),
         "questions":    ci.questions,
         "answers":      ci.answers,
         "question_context": ci.question_context,
-        "due_at":       ci.due_at.isoformat(),
-        "answered_at":  ci.answered_at.isoformat() if ci.answered_at else None,
+        "due_at":       _dt_iso(ci.due_at),
+        "answered_at":  _dt_iso(ci.answered_at),
     }
 
 
@@ -176,7 +184,7 @@ async def _extract_lesson_bg(checkin_id: int, answers: dict, answered_by: int):
                     value        = obs_val,
                     source       = ObservationSource.checkin_answer,
                     source_id    = checkin_id,
-                    notes        = f"Trả lời check-in {ci.timing.value} ({answer_count} câu)",
+                    notes        = f"Trả lời check-in {_enum_value(ci.timing)} ({answer_count} câu)",
                 )
                 # Activity Trail
                 try:
@@ -188,11 +196,11 @@ async def _extract_lesson_bg(checkin_id: int, answers: dict, answered_by: int):
                         action_type = ActionType.checkin_answer,
                         detail      = {
                             "checkin_id":   checkin_id,
-                            "timing":       ci.timing.value,
+                            "timing":       _enum_value(ci.timing),
                             "answer_count": answer_count,
                             "skill_domain": skill_domain,
                         },
-                        summary    = f"💬 Trả lời check-in {ci.timing.value} ({answer_count} câu)",
+                        summary    = f"💬 Trả lời check-in {_enum_value(ci.timing)} ({answer_count} câu)",
                         episode_id = ci.episode_id,
                     )
                 except Exception:
@@ -329,12 +337,12 @@ def list_checkin_history(
             "id":           ci.id,
             "episode_id":   ci.episode_id,
             "universe_id":  ci.universe_id,
-            "timing":       ci.timing.value,
-            "status":       ci.status.value,
+            "timing":       _enum_value(ci.timing),
+            "status":       _enum_value(ci.status),
             "questions":    ci.questions or [],
             "answers":      ci.answers or {},
-            "due_at":       ci.due_at.isoformat(),
-            "answered_at":  ci.answered_at.isoformat() if ci.answered_at else None,
+            "due_at":       _dt_iso(ci.due_at),
+            "answered_at":  _dt_iso(ci.answered_at),
         }
         for ci in checkins
     ]

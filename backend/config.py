@@ -18,8 +18,8 @@ class Settings(BaseSettings):
 
     # Anthropic (Claude) — dùng cho 3-tầng AI Review theo spec
     ANTHROPIC_API_KEY: str = ""  # load từ .env (ANTHROPIC_API_KEY) — KHÔNG hardcode key thật
-    ANTHROPIC_PROVIDER: str = "proxy"   # direct | proxy
-    ANTHROPIC_BASE_URL: str = "https://opusmax.shop"  # OpusMax proxy
+    ANTHROPIC_PROVIDER: str = "proxy"   # direct | proxy | genz (genz base_url = https://1gw.gwai.cloud)
+    ANTHROPIC_BASE_URL: str = "https://opusmax.shop"  # OpusMax proxy (genz dùng https://1gw.gwai.cloud)
 
     # Telegram Bot — Thông báo cho Founder (3-tầng AI Review)
     TELEGRAM_BOT_TOKEN: str = ""

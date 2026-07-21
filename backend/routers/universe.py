@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from core.deps import get_current_user, require_admin
+from core.deps import get_current_user, require_admin, require_menu
 from database import get_db
 from models.user import User
 from models.universe import (
@@ -279,7 +279,7 @@ def get_universe(
 def create_universe(
     body: UniverseCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_menu("/universe")),
 ):
     """Create a new universe. Requires authentication (no admin role needed)."""
     slug = _slugify(body.name)
@@ -351,7 +351,7 @@ def add_character(
     universe_id: int,
     body: CharacterCreate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_menu("/universe")),
 ):
     u = db.query(Universe).filter(Universe.id == universe_id).first()
     if not u:
@@ -371,7 +371,7 @@ def update_character(
     char_id: int,
     body: CharacterUpdate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_menu("/universe")),
 ):
     c = db.query(UniverseCharacter).filter(
         UniverseCharacter.id == char_id,
@@ -394,7 +394,7 @@ def delete_character(
     universe_id: int,
     char_id: int,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
     c = db.query(UniverseCharacter).filter(
         UniverseCharacter.id == char_id,
@@ -740,7 +740,7 @@ def upsert_society(
     universe_id: int,
     body: SocietyUpsert,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_menu("/society")),
 ):
     """
     Create or update the social operating system for a universe.
@@ -1100,7 +1100,7 @@ class GenerateDraftRequest(BaseModel):
 async def generate_universe_draft(
     body: GenerateDraftRequest,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
     """AI sinh draft Universe (form Bước 1 + society Bước 2) từ mô tả ngắn của user."""
     import json as _json

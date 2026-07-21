@@ -331,6 +331,25 @@ async def run_engine(
         raise HTTPException(400, str(e))
 
 
+@router.post("/collect")
+def collect_signals(
+    body: dict,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """
+    Bước 1 THU THẬP — quét các module đã setup, tự đẩy tín hiệu vào Pool.
+    Body: { universe_id, force? }
+    Trả về: { collected, skipped, by_module, total_pending }
+    """
+    universe_id = body.get("universe_id")
+    if not universe_id:
+        raise HTTPException(400, "Cần cung cấp universe_id")
+    return pool_service.collect_signals(
+        db, universe_id=universe_id, force=bool(body.get("force", False))
+    )
+
+
 # ──────────────────────────────────────────────
 # IDEAS
 # ──────────────────────────────────────────────
@@ -340,12 +359,13 @@ def list_ideas(
     universe_id: Optional[int] = Query(None),
     status: Optional[str] = Query(None),
     concept_label: Optional[str] = Query(None),
+    episode_ref: Optional[str] = Query(None),
     limit: int = Query(30, le=200),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
     ideas = pool_service.get_ideas(db, universe_id=universe_id, status=status,
-                                   concept_label=concept_label, limit=limit)
+                                   concept_label=concept_label, episode_ref=episode_ref, limit=limit)
     return [pool_service._idea_out(i) for i in ideas]
 
 
@@ -360,6 +380,36 @@ def delete_idea(
         raise HTTPException(403, "Chỉ admin/cấp quản lý mới có thể xóa ý tưởng")
     if not pool_service.delete_idea(db, idea_id):
         raise HTTPException(404, "Không tìm thấy ý tưởng")
+
+
+@router.post("/ideas/{idea_id}/generate-script")
+async def generate_script_from_idea(
+    idea_id: int,
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Tạo bản nháp tập từ Pool idea để Bộ Não Điều Phối duyệt; chưa đẩy Kanban."""
+    try:
+        episode = await pool_service.create_episode_from_idea(
+            db=db,
+            idea_id=idea_id,
+            duration_seconds=body.get("duration_seconds", 60),
+            channel=body.get("channel") or "",
+            target_model=body.get("target_model") or "",
+            style_notes=body.get("style_notes") or "",
+            target_episode_number=body.get("target_episode_number"),
+        )
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {
+        "episode_id": episode.id,
+        "episode_number": episode.episode_number,
+        "script": (episode.script_json or {}).get("draft_script_data") or episode.script_json,
+        "episode_ref": str(episode.episode_number),
+        "pool_idea_id": (episode.script_json or {}).get("pool_idea_id"),
+        "pending_review": True,
+    }
 
 
 @router.patch("/ideas/{idea_id}/status")

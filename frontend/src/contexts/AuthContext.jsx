@@ -12,6 +12,17 @@ function extractToken(data) {
   return data?.token || data?.access_token || data?.data?.token || data?.data?.access_token
 }
 
+function isExpiredJwt(token) {
+  try {
+    const [, payload] = token.split('.')
+    if (!payload) return false
+    const data = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof data.exp === 'number' && data.exp * 1000 <= Date.now()
+  } catch {
+    return false
+  }
+}
+
 // Gộp company_tier + permissions từ local shadow user (NOVIVO vẫn là nguồn role/full_name/email)
 // Nếu backend offline → giữ nguyên NOVIVO user (fallback permissive)
 async function enrichUser(novivoUser) {
@@ -35,7 +46,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const token = localStorage.getItem('token')
-    if (!token) {
+    if (!token || isExpiredJwt(token)) {
+      if (token) localStorage.removeItem('token')
       setLoading(false)
       return
     }

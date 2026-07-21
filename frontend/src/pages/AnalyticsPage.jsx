@@ -13,9 +13,9 @@ import {
   BarChart2, TrendingUp, AlertTriangle, Bot, RefreshCw,
   Send, Eye, Zap, Trophy, AlertOctagon,
   Database, Search, RotateCcw, ChevronDown, ChevronRight, CheckCircle,
-  Clock, Cpu, Loader2,
+  Clock, Cpu, Loader2, Link2, Youtube, Trash2, Pause, Play, FileText,
 } from 'lucide-react'
-import { universeApi, orchestratorApi, analyticsApi } from '@/lib/api'
+import { universeApi, orchestratorApi, analyticsApi, linkTrackerApi } from '@/lib/api'
 import { asArray, unwrapList } from '@/lib/normalize'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
@@ -447,9 +447,218 @@ function MetricIngestForm({ episodes, onIngested }) {
   )
 }
 
+// ─── LinkTrackerPanel ─────────────────────────────────────────────────────────
+const PLATFORM_META = {
+  youtube:   { icon: Youtube,   label: 'YouTube',   color: 'text-red-400' },
+  tiktok:    { icon: Link2,     label: 'TikTok',    color: 'text-pink-400' },
+  facebook:  { icon: Link2,     label: 'Facebook',  color: 'text-blue-400' },
+  instagram: { icon: Link2,     label: 'Instagram', color: 'text-purple-400' },
+  article:   { icon: FileText,  label: 'Bài viết',  color: 'text-gray-400' },
+  unknown:   { icon: Link2,     label: 'Link',      color: 'text-gray-400' },
+}
+const KIND_LABEL = { own: 'Video của mình', competitor: 'Đối thủ / Viral', script: 'Kịch bản / Text' }
+
+function LinkCard({ link, universes, onChanged }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const meta = PLATFORM_META[link.platform] || PLATFORM_META.unknown
+  const Icon = meta.icon
+  const latest = link.latest_lesson
+
+  const handleReanalyze = async () => {
+    setBusy(true)
+    try {
+      await linkTrackerApi.reanalyze(link.id)
+      toast.success('Đã phân tích lại!')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi phân tích lại') }
+    finally { setBusy(false) }
+  }
+  const handleToggleStatus = async () => {
+    const next = link.status === 'active' ? 'paused' : 'active'
+    try {
+      await linkTrackerApi.update(link.id, { status: next })
+      toast.success(next === 'active' ? 'Đã tiếp tục theo dõi' : 'Đã tạm dừng')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi') }
+  }
+  const handleDelete = async () => {
+    if (!confirm('Xóa link này khỏi danh sách theo dõi?')) return
+    try {
+      await linkTrackerApi.remove(link.id)
+      toast.success('Đã xóa')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi') }
+  }
+
+  const scoreColor = latest?.score == null ? 'text-gray-500' : latest.score >= 7 ? 'text-emerald-400' : latest.score >= 5 ? 'text-yellow-400' : 'text-red-400'
+
+  return (
+    <div className={`${CARD} ${link.status !== 'active' ? 'opacity-60' : ''}`}>
+      <div className="flex items-start gap-2 sm:gap-3">
+        <div className="mt-0.5 shrink-0"><Icon size={16} className={meta.color} /></div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-0.5">
+            <span className="text-xs sm:text-sm font-semibold text-gray-100 truncate">{link.title || '(chưa có tiêu đề)'}</span>
+            {latest?.score != null && (
+              <span className={`text-xs font-bold ${scoreColor}`}>{latest.score}/10</span>
+            )}
+          </div>
+          <a href={link.url} target="_blank" rel="noreferrer"
+             className="text-xs text-gray-500 hover:text-violet-400 truncate block max-w-full">{link.url}</a>
+          <div className="flex items-center gap-2 sm:gap-3 mt-1 flex-wrap text-xs text-gray-600">
+            <span className={`px-1.5 py-0.5 rounded ${link.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-gray-500/10 text-gray-400'}`}>
+              {link.status === 'active' ? 'Đang theo dõi' : 'Đã tạm dừng'}
+            </span>
+            <span>{KIND_LABEL[link.kind] || link.kind}</span>
+            {link.last_analyzed_at && <span>• AI xem: {new Date(link.last_analyzed_at).toLocaleDateString('vi-VN')}</span>}
+            {link.last_error && <span className="text-red-500">• {link.last_error.slice(0, 40)}</span>}
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Tooltip text="AI xem lại transcript & rút bài học mới" position="bottom" maxWidth={200}>
+            <button onClick={handleReanalyze} disabled={busy}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-violet-400 hover:bg-gray-800 transition-all disabled:opacity-40">
+              {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            </button>
+          </Tooltip>
+          <Tooltip text={link.status === 'active' ? 'Tạm dừng theo dõi' : 'Tiếp tục theo dõi'} position="bottom">
+            <button onClick={handleToggleStatus} className="p-1.5 rounded-lg text-gray-400 hover:text-yellow-400 hover:bg-gray-800 transition-all">
+              {link.status === 'active' ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+          </Tooltip>
+          <Tooltip text="Xóa" position="bottom">
+            <button onClick={handleDelete} className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-gray-800 transition-all">
+              <Trash2 size={13} />
+            </button>
+          </Tooltip>
+          {latest?.analysis && (
+            <button onClick={() => setOpen(v => !v)} className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200">
+              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
+        </div>
+      </div>
+      {open && latest && (
+        <div className="mt-3 border-t border-gray-800 pt-3 space-y-2">
+          <p className="text-xs text-gray-300 leading-relaxed">{latest.analysis}</p>
+          {Array.isArray(latest.lessons) && latest.lessons.length > 0 && (
+            <ul className="space-y-1">
+              {latest.lessons.map((l, i) => (
+                <li key={i} className="text-xs text-violet-300 flex items-start gap-2">
+                  <Zap size={11} className="mt-0.5 shrink-0 text-yellow-400" /> <span>{l}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-gray-600 pt-1">{link.lessons?.length || 0} lần phân tích</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function LinkTrackerPanel({ universes }) {
+  const [links, setLinks]                 = useState([])
+  const [loading, setLoading]             = useState(true)
+  const [url, setUrl]                     = useState('')
+  const [kind, setKind]                   = useState('competitor')
+  const [universeId, setUniverseId]       = useState('')
+  const [creating, setCreating]           = useState(false)
+
+  const load = useCallback(() => {
+    setLoading(true)
+    linkTrackerApi.list()
+      .then(r => setLinks(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setLinks([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const handleCreate = async () => {
+    if (!url.trim()) { toast.error('Nhập link video hoặc bài viết'); return }
+    if (!/^https?:\/\//.test(url.trim())) { toast.error('Link phải bắt đầu bằng http:// hoặc https://'); return }
+    setCreating(true)
+    try {
+      await linkTrackerApi.create({
+        url: url.trim(),
+        kind,
+        universe_id: universeId || undefined,
+      })
+      toast.success('Đã thêm! AI đang xem transcript & rút bài học…')
+      setUrl('')
+      load()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Lỗi khi thêm link')
+    } finally { setCreating(false) }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="flex flex-col gap-5">
+        <div className={CARD}>
+          <h3 className="font-bold text-sm mb-3 text-white flex items-center gap-2 sm:gap-3 md:gap-4">
+            <Link2 size={14} className="text-violet-400" /> Dán Link Để AI Tự Xem
+          </h3>
+          <p className="text-xs text-gray-500 mb-3 leading-relaxed">
+            Hệ thống sẽ tự lấy transcript/subtitle, AI phân tích rút bài học. Tự theo dõi lại mỗi ngày để cập nhật.
+            Hỗ trợ YouTube, TikTok, Facebook Reels, hoặc link bài viết/kịch bản.
+          </p>
+          <label className={LABEL}>Link video / bài viết</label>
+          <input className={INPUT} value={url}
+            onChange={e => setUrl(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && !creating && handleCreate()}
+            placeholder="https://youtube.com/shorts/…" />
+          <label className={`${LABEL} mt-3`}>Loại nội dung</label>
+          <select className={SELECT} value={kind} onChange={e => setKind(e.target.value)}>
+            <option value="competitor" style={{ background: '#030712' }}>Đối thủ / Viral (rút công thức)</option>
+            <option value="own" style={{ background: '#030712' }}>Video của mình (chấm theo luật viral)</option>
+            <option value="script" style={{ background: '#030712' }}>Kịch bản / Bài viết</option>
+          </select>
+          <label className={`${LABEL} mt-3`}>Vũ trụ (tùy chọn)</label>
+          <select className={SELECT} value={universeId} onChange={e => setUniverseId(e.target.value)}>
+            <option value="" style={{ background: '#030712' }}>-- Học chung (không gắn vũ trụ) --</option>
+            {asArray(universes).map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
+          </select>
+          <Tooltip text="AI sẽ lấy transcript và phân tích ngay — có thể mất 10-30 giây." position="top" maxWidth={280} className="w-full">
+            <button onClick={handleCreate} disabled={creating || !url.trim()}
+              className={`w-full ${BTN_PRIMARY} mt-3`}>
+              {creating ? <><Loader2 size={14} className="animate-spin" /> AI đang xem…</> : <><Zap size={14} /> Thêm & Phân tích</>}
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+
+      <div className="lg:col-span-2">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-sm text-white flex items-center gap-2 sm:gap-3 md:gap-4">
+            <Eye size={14} className="text-blue-400" /> Link Đang Theo Dõi
+          </h3>
+          <span className="text-xs text-gray-500">{links.length} link</span>
+        </div>
+        {loading ? (
+          <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 animate-pulse bg-gray-800 rounded-xl" />)}</div>
+        ) : links.length === 0 ? (
+          <div className="text-center py-16 text-gray-600">
+            <Link2 size={48} className="mx-auto mb-3 sm:mb-4 md:mb-5 opacity-20" />
+            <p>Chưa có link nào.</p>
+            <p className="text-xs mt-2">Dán link bên trái để AI tự xem và rút bài học.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {links.map(link => <LinkCard key={link.id} link={link} universes={universes} onChanged={load} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ─── MAIN PAGE ──────────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'perf',    label: '📊 Hiệu Suất',     tooltip: 'Xem số liệu views, retention, tập tốt/xấu nhất' },
+  { id: 'links',   label: '🔗 Link Tracker',   tooltip: 'Dán link video/article → AI tự xem transcript và rút bài học. Tự theo dõi hằng ngày.' },
   { id: 'correct', label: '🤖 Tự Kiểm Điểm',  tooltip: 'Lịch sử AI tự kiểm điểm và đề xuất thay đổi quy tắc' },
   { id: 'memory',  label: '🧠 Bộ Nhớ AI',      tooltip: 'Thống kê ChromaDB và truy vấn ngữ nghĩa (admin only)', adminOnly: true },
 ]
@@ -790,6 +999,13 @@ export default function AnalyticsPage() {
                 )}
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {/* ── Tab: Link Tracker ── */}
+        {tab === 'links' && (
+          <motion.div key="links" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <LinkTrackerPanel universes={universes} />
           </motion.div>
         )}
 

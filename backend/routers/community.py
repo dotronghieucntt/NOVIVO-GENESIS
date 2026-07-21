@@ -28,6 +28,12 @@ class IngestBody(BaseModel):
     comments:    list[CommentItem]
 
 
+class IngestUrlsBody(BaseModel):
+    universe_id: int
+    episode_id:  Optional[int] = None
+    urls:        list[str]
+
+
 # ─── Ingest + Analysis ────────────────────────────────────────────────────────
 
 @router.post("/ingest", status_code=201)
@@ -49,6 +55,76 @@ def ingest_comments(
         platform=body.platform or "manual",
     )
     return {"created": len(result), "signals": result}
+
+
+@router.post("/ingest-urls")
+async def ingest_urls(
+    body: IngestUrlsBody,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """
+    Dán danh sách link → hệ thống tự vào từng link đọc comment/nội dung
+    → ingest như tín hiệu thô → tự chạy AI phân tích.
+
+    Mỗi URL fetch theo platform:
+      - youtube/tiktok: yt-dlp
+      - facebook/tiktok fallback: AI best-effort
+      - webpage: crawler HTML tĩnh
+    """
+    from services import comment_fetcher_service as fetcher
+
+    clean_urls = [u.strip() for u in body.urls if u and u.strip().startswith("http")]
+    if not clean_urls:
+        raise HTTPException(400, "Không có link hợp lệ (cần bắt đầu bằng http)")
+
+    url_results = []
+    total_comments = 0
+
+    for url in clean_urls:
+        try:
+            comments, platform, error = await fetcher.fetch_from_url(url)
+        except Exception as exc:
+            url_results.append({"url": url, "ok": False, "fetched_count": 0, "error": str(exc)})
+            continue
+
+        if error or not comments:
+            url_results.append({
+                "url": url,
+                "ok": False,
+                "fetched_count": 0,
+                "error": error or "Không lấy được comment",
+                "platform": platform,
+            })
+            continue
+
+        comm_svc.ingest_comments(
+            db,
+            universe_id=body.universe_id,
+            comments=comments,
+            episode_id=body.episode_id,
+            platform=platform,
+        )
+        total_comments += len(comments)
+        url_results.append({"url": url, "ok": True, "fetched_count": len(comments), "platform": platform})
+
+    # Auto-analyze sau khi ingest xong
+    analyzed = 0
+    if total_comments > 0:
+        try:
+            res = await comm_svc.analyze_patterns(db, body.universe_id)
+            analyzed = res.get("analyzed", 0)
+        except Exception:
+            pass
+
+    ok_count = sum(1 for r in url_results if r["ok"])
+    return {
+        "total_urls":      len(clean_urls),
+        "ok_urls":         ok_count,
+        "total_comments":  total_comments,
+        "analyzed":        analyzed,
+        "url_results":     url_results,
+    }
 
 
 @router.post("/universe/{universe_id}/analyze")

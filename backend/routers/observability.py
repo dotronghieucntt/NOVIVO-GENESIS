@@ -198,6 +198,19 @@ def pulse(db: Session = Depends(get_db), _=Depends(get_current_user)):
     return observability_service.get_pulse(db)
 
 
+@router.get("/indicators")
+def indicators(hours: int = 24, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    """
+    Chỉ báo hoạt động module — module nào "chạy" trong orchestrator runs.
+
+    Trả về per-module: status, count, calls (24h), last_activity, avg_chars,
+    avg_duration, success_rate, active.
+    + running[]: episodes đang mid-flow.
+    + recent_runs[]: 10 PromptLog mới nhất + section_sizes breakdown.
+    """
+    return observability_service.get_module_indicators(db, hours=hours)
+
+
 # ─── FOUNDER OVERRIDE ─────────────────────────────────────────────────────────
 
 @router.post("/override/parse")

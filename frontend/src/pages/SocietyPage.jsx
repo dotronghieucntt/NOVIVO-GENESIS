@@ -562,7 +562,7 @@ export default function SocietyPage() {
             </select>
             {universeId && (
               <>
-                <Tooltip text="Dùng Gemini AI tạo toàn bộ khuôn mẫu 7 tầng dựa trên thông tin vũ trụ. Bạn xem lại và quyết định áp dụng." position="bottom" maxWidth={260}>
+                <Tooltip text="Dùng AI tạo toàn bộ khuôn mẫu 7 tầng dựa trên thông tin vũ trụ. Bạn xem lại và quyết định áp dụng." position="bottom" maxWidth={260}>
                   <button onClick={handleGenerateTemplate} disabled={generating}
                     className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-40">
                     {generating

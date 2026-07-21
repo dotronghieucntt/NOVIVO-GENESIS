@@ -12,6 +12,7 @@ import AdminPage from '@/pages/AdminPage'
 import SettingsPage from '@/pages/SettingsPage'
 import UniversePage from '@/pages/UniversePage'
 import OrchestratorPage from '@/pages/OrchestratorPage'
+import WorkflowPage from '@/pages/WorkflowPage'
 import ProductionPage from '@/pages/ProductionPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import TrainingPage from '@/pages/TrainingPage'
@@ -23,6 +24,7 @@ import FounderVoicePage from '@/pages/FounderVoicePage'
 import FailureLibraryPage from '@/pages/FailureLibraryPage'
 import CompliancePage from '@/pages/CompliancePage'
 import ObservabilityPage from '@/pages/ObservabilityPage'
+import IndicatorPage from '@/pages/IndicatorPage'
 import CanvasPage from '@/pages/CanvasPage'
 import LearningPage from '@/pages/LearningPage'
 import AcademyPage from '@/pages/AcademyPage'
@@ -51,6 +53,7 @@ import TruthPage from '@/pages/TruthPage'
 import PoolingPage from '@/pages/PoolingPage'
 import CalendarPage from '@/pages/CalendarPage'
 import ReviewPage from '@/pages/ReviewPage'
+import MemoryMapPage from '@/pages/MemoryMapPage'
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'manager']
 
@@ -96,6 +99,8 @@ export default function App() {
               {/* Universe Engine — 5-layer content factory */}
               <Route path="universe" element={<UniversePage />} />
               <Route path="orchestrator" element={<OrchestratorPage />} />
+              {/* Workflow — Bản đồ luồng dữ liệu toàn hệ thống */}
+              <Route path="workflow" element={<WorkflowPage />} />
               <Route path="production" element={<ProductionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               {/* Training Chatbot */}
@@ -116,6 +121,8 @@ export default function App() {
               <Route path="failure" element={<FailureLibraryPage />} />
               {/* Observability Layer — Kính hiển vi của hệ thống */}
               <Route path="observe" element={<ObservabilityPage />} />
+              {/* Chỉ Báo Hoạt Động — Dashboard đồ thị module nào đang chạy */}
+              <Route path="indicator" element={<IndicatorPage />} />
               {/* Canvas Intelligence — Bức tranh ghép của mỗi vũ trụ */}
               <Route path="canvas" element={<CanvasPage />} />
               {/* Active Learning Loop — Vòng lặp học tập chủ động */}
@@ -170,6 +177,8 @@ export default function App() {
               <Route path="calendar" element={<CalendarPage />} />
               {/* Review Tự Động — 3-tier LLM pipeline */}
               <Route path="review" element={<ReviewPage />} />
+              {/* Bản Đồ Ký Ức — Memory Map (graph sự kiện theo tập) */}
+              <Route path="memory" element={<MemoryMapPage />} />
               {/* Control Center — Admin Only */}
               <Route path="control" element={<ProtectedRoute adminOnly><ControlCenterPage /></ProtectedRoute>} />
               <Route

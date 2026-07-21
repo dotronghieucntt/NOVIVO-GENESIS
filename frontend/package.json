@@ -2,15 +2,17 @@
   "name": "ai-content-planner",
   "private": true,
   "version": "2.0.0",
-  "description": "NOVIVO AI Content Planer – lên kế hoạch nội dung thông minh với AI",
+  "description": "NOVIVO AI Content Planer â€“ lÃªn káº¿ hoáº¡ch ná»™i dung thÃ´ng minh vá»›i AI",
   "author": "NOVIVO <support@novivo.net>",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "electron": "electron .",
-    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron . --no-sandbox\"",
+    "backend:dev": "cd .. && python watchdog.py",
+    "electron:frontend": "concurrently -n vite,electron \"vite\" \"wait-on http://localhost:5173 http://localhost:8001/health && cmd /c set ELECTRON_RUN_AS_NODE=&& electron . --no-sandbox\"",
+    "electron:dev": "concurrently -n watchdog,vite,electron \"npm run backend:dev\" \"vite --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://localhost:5173 http://127.0.0.1:8001/health && electron . --no-sandbox\"",
     "electron:build": "vite build && electron-builder"
   },
   "dependencies": {
@@ -53,7 +55,7 @@
   "build": {
     "appId": "com.novivo.agentplaner",
     "productName": "NOVIVO Agent Planer",
-    "copyright": "Copyright © 2026 NOVIVO",
+    "copyright": "Copyright Â© 2026 NOVIVO",
     "directories": {
       "output": "dist-electron"
     },
@@ -65,7 +67,9 @@
       {
         "from": "../dist-backend/novivo_backend",
         "to": "backend/novivo_backend",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "extraFiles": [
@@ -76,7 +80,12 @@
     ],
     "win": {
       "target": [
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "public/icon.ico",
       "artifactName": "NOVIVO-Setup-${version}.exe"

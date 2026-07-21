@@ -72,7 +72,7 @@ const DEPT_ROLE_DEFS = [
   { key: 'dept_qc_model',            label: 'QC Agent',                     desc: 'Kiểm tra chất lượng pass/fail — cần suy luận chặt chẽ.',              def: 'claude-sonnet-4-6' },
 ]
 
-// Màu ô model theo provider đang chọn: Direct = cam (Anthropic), Proxy = cyan (OpusMax).
+// Màu ô model theo provider đang chọn: Direct = cam (Anthropic), Proxy = cyan (OpusMax), Genz = emerald.
 // Để người dùng nhìn vào là biết model đang chạy qua đâu.
 function modelAccentClasses(provider) {
   if (provider === 'proxy') {
@@ -83,12 +83,58 @@ function modelAccentClasses(provider) {
       label: 'OpusMax',
     }
   }
+  if (provider === 'genz') {
+    return {
+      selectedBorder: 'border-emerald-500',
+      selectedBg: 'bg-emerald-500/10',
+      selectedText: 'text-emerald-300',
+      label: 'Genz',
+    }
+  }
   return {
     selectedBorder: 'border-orange-500',
     selectedBg: 'bg-orange-500/10',
     selectedText: 'text-orange-300',
     label: 'Anthropic',
   }
+}
+
+// Base URL mặc định theo provider — để auto-fill khi đổi provider.
+const PROVIDER_DEFAULT_URLS = {
+  proxy: 'https://opusmax.shop',
+  genz: 'https://1gw.gwai.cloud',
+}
+const PROVIDER_DEFAULT_URL_LIST = Object.values(PROVIDER_DEFAULT_URLS)
+
+// Model nào mỗi provider THỰC SỰ phục vụ — đồng bộ backend
+// (OPUSMAX_SUPPORTED_MODELS + _GENZ_AVAILABLE trong claude_service.py).
+// Để khi chọn Direct/Proxy/Genz, dropdown chỉ hiện model thuộc provider đó.
+const MODELS_BY_PROVIDER = {
+  direct: new Set([
+    'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-opus-4-8-thinking',
+    'claude-haiku-4-5', 'claude-opus-4-7', 'claude-opus-4-7-thinking',
+    'claude-opus-4-6', 'claude-opus-4-6-thinking', 'claude-sonnet-4-5',
+  ]),
+  proxy: new Set([
+    'claude-haiku-4-5', 'claude-opus-4-6', 'claude-opus-4-6-thinking',
+    'claude-opus-4-7', 'claude-opus-4-7-thinking', 'claude-opus-4-8',
+    'claude-opus-4-8-thinking', 'claude-sonnet-4-5', 'claude-sonnet-4-6',
+  ]),
+  genz_default: new Set(['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-7', 'claude-opus-4-6']),
+  genz_max:     new Set(['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-opus-4-7', 'claude-opus-4-6']),
+}
+
+// Gemini luôn hiện (fallback độc lập với Claude provider).
+function providerSupportsModel(value, provider, genzMode) {
+  if (!value || value.startsWith('gemini-')) return true
+  const set = provider === 'genz'
+    ? (genzMode === 'max' ? MODELS_BY_PROVIDER.genz_max : MODELS_BY_PROVIDER.genz_default)
+    : (MODELS_BY_PROVIDER[provider] || MODELS_BY_PROVIDER.direct)
+  return set.has(value)
+}
+
+function filterModelsByProvider(models, provider, genzMode) {
+  return models.filter(m => providerSupportsModel(m.value, provider, genzMode))
 }
 
 export default function SettingsPage() {
@@ -124,6 +170,7 @@ export default function SettingsPage() {
   const [anthropicKey, setAnthropicKey]     = useState('')
   const [anthropicProvider, setAnthropicProvider] = useState('proxy')
   const [anthropicBaseUrl, setAnthropicBaseUrl]   = useState('https://opusmax.shop')
+  const [genzMode, setGenzMode]                   = useState('default')
   const [showAnthropic, setShowAnthropic]   = useState(false)
   const [telegramToken, setTelegramToken]   = useState('')
   const [telegramChatId, setTelegramChatId] = useState('')
@@ -157,6 +204,7 @@ export default function SettingsPage() {
       setAnthropicKey(isAdmin ? (d.anthropic_api_key || '') : '')
       setAnthropicProvider(d.anthropic_provider || 'proxy')
       setAnthropicBaseUrl(d.anthropic_base_url || 'https://opusmax.shop')
+      setGenzMode(d.genz_mode === 'max' ? 'max' : 'default')
       setTelegramToken(isAdmin ? (d.telegram_bot_token || '') : '')
       setTelegramChatId(d.telegram_chat_id || '')
       setReviewWorkerModel(coerceReviewModel(d.review_worker_model, 'claude-haiku-4-5'))
@@ -174,6 +222,31 @@ export default function SettingsPage() {
 
   useEffect(() => { load() }, []) // eslint-disable-line
 
+  // Khi đổi Claude provider (direct/proxy/genz) hoặc Genz mode → ép model đang chọn
+  // về 1 model mà provider đó phục vụ. Tránh chọn Opus-4-8 rồi chuyển sang Genz default
+  // (không có Opus-4-8) → dropdown hiện trống / lưu model provider không hỗ trợ.
+  useEffect(() => {
+    const pick = (v, fallback) => providerSupportsModel(v, anthropicProvider, genzMode) ? v : fallback
+    if (aiProvider === 'claude') {
+      setAiModel(prev => pick(prev, 'claude-sonnet-4-6'))
+    }
+    setReviewWorkerModel(prev => pick(prev, 'claude-haiku-4-5'))
+    setReviewAggModel(prev => pick(prev, 'claude-sonnet-4-6'))
+    setReviewJudgeModel(prev => pick(prev,
+      (anthropicProvider === 'genz' && genzMode === 'default') ? 'claude-opus-4-7' : 'claude-opus-4-8'))
+    setDeptRoleModels(prev => {
+      let changed = false
+      const next = { ...prev }
+      for (const role of DEPT_ROLE_DEFS) {
+        if (!providerSupportsModel(next[role.key], anthropicProvider, genzMode)) {
+          next[role.key] = providerSupportsModel(role.def, anthropicProvider, genzMode) ? role.def : 'claude-sonnet-4-6'
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [anthropicProvider, genzMode]) // eslint-disable-line
+
   const save = async () => {
     if (!isAdmin) return
     setSaving(true)
@@ -188,6 +261,7 @@ export default function SettingsPage() {
       if (anthropicKey !== remote.anthropic_api_key) payload.anthropic_api_key = anthropicKey
       if (anthropicProvider !== (remote.anthropic_provider || 'proxy')) payload.anthropic_provider = anthropicProvider
       if (anthropicBaseUrl !== (remote.anthropic_base_url || 'https://opusmax.shop')) payload.anthropic_base_url = anthropicBaseUrl
+      if (genzMode !== (remote.genz_mode || 'default')) payload.genz_mode = genzMode
       if (telegramToken !== remote.telegram_bot_token) payload.telegram_bot_token = telegramToken
       if (telegramChatId !== remote.telegram_chat_id) payload.telegram_chat_id = telegramChatId
       if (reviewWorkerModel !== (remote.review_worker_model || 'claude-haiku-4-5')) payload.review_worker_model = reviewWorkerModel
@@ -251,7 +325,7 @@ export default function SettingsPage() {
   const testClaude = async () => {
     setTestingClaude(true); setClaudeTestResult(null)
     try {
-      const r = await settingsApi.testClaude(anthropicKey, 'claude-haiku-4-5', anthropicProvider, anthropicBaseUrl)
+      const r = await settingsApi.testClaude(anthropicKey, 'claude-haiku-4-5', anthropicProvider, anthropicBaseUrl, genzMode)
       setClaudeTestResult(r.data)
       toast.success('Anthropic/OpusMax API Key hợp lệ!')
     } catch (err) {
@@ -264,7 +338,7 @@ export default function SettingsPage() {
   const listAnthropicModels = async () => {
     setTestingClaudeModels(true); setClaudeModelsResult(null)
     try {
-      const r = await settingsApi.listAnthropicModels(anthropicKey, anthropicProvider, anthropicBaseUrl)
+      const r = await settingsApi.listAnthropicModels(anthropicKey, anthropicProvider, anthropicBaseUrl, genzMode)
       setClaudeModelsResult(r.data)
       toast.success(`Lấy được ${r.data?.count || 0} model`)
     } catch (err) {
@@ -277,7 +351,7 @@ export default function SettingsPage() {
   const testAllModels = async () => {
     setTestingAllModels(true); setAllModelsResult(null)
     try {
-      const r = await settingsApi.testAllAnthropicModels(anthropicKey, anthropicProvider, anthropicBaseUrl)
+      const r = await settingsApi.testAllAnthropicModels(anthropicKey, anthropicProvider, anthropicBaseUrl, genzMode)
       const data = r.data || {}
       setDeadModels(prev => {
         const next = new Set(prev)
@@ -385,7 +459,9 @@ export default function SettingsPage() {
                   key={opt.id}
                   onClick={() => {
                     setAiProvider(opt.id)
-                    const list = opt.id === 'claude' ? CLAUDE_MODELS : GEMINI_MODELS
+                    const list = opt.id === 'claude'
+                      ? filterModelsByProvider(CLAUDE_MODELS, anthropicProvider, genzMode)
+                      : GEMINI_MODELS
                     if (!list.some(m => m.value === aiModel)) {
                       setAiModel(opt.id === 'claude' ? 'claude-sonnet-4-6' : 'gemini-3.5-flash')
                     }
@@ -405,7 +481,9 @@ export default function SettingsPage() {
                 onChange={e => setAiModel(e.target.value)}
                 className={SELECT}
               >
-                {(aiProvider === 'claude' ? CLAUDE_MODELS : GEMINI_MODELS).map(m => (
+                {(aiProvider === 'claude'
+                  ? filterModelsByProvider(CLAUDE_MODELS, anthropicProvider, genzMode)
+                  : GEMINI_MODELS).map(m => (
                   <option key={m.value} value={m.value} style={{ background: '#030712' }}>
                     {m.label}{m.badge ? ` · ${m.badge}` : ''}
                   </option>
@@ -618,19 +696,36 @@ export default function SettingsPage() {
             </div>
 
             {/* Provider selector */}
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
+            <div className='grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3'>
               {[
-                { value: 'direct', label: 'Direct Anthropic', tip: 'Gọi thẳng api.anthropic.com bằng Anthropic key.' },
-                { value: 'proxy', label: 'Proxy OpusMax', tip: 'Gọi Claude qua OpusMax bằng Anthropic-compatible API.' },
-              ].map(p => (
-                <Tooltip key={p.value} text={p.tip} position='bottom' maxWidth={240} className="w-full h-full">
-                  <button type='button' disabled={!isAdmin} onClick={() => setAnthropicProvider(p.value)}
-                    className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${anthropicProvider === p.value ? 'border-orange-500 bg-orange-500/10' : 'border-gray-700 bg-gray-950 hover:border-gray-600'} disabled:opacity-50`}>
+                { value: 'direct', label: 'Direct Anthropic', tip: 'Gọi thẳng api.anthropic.com bằng Anthropic key.', sub: 'Chính hãng' },
+                { value: 'proxy', label: 'Proxy OpusMax', tip: 'Gọi Claude qua OpusMax bằng Anthropic-compatible API.', sub: 'Đại lý phân phối' },
+                { value: 'genz', label: 'Proxy Genz', tip: 'Gọi Claude qua Genz (gwai.cloud). Hỗ trợ mode default/max (max = extended thinking + 1M context).', sub: 'Đại lý phân phối' },
+              ].map(p => {
+                const active = anthropicProvider === p.value
+                const accent = p.value === 'genz' ? 'border-emerald-500 bg-emerald-500/10'
+                  : p.value === 'proxy' ? 'border-cyan-500 bg-cyan-500/10'
+                  : 'border-orange-500 bg-orange-500/10'
+                const subColor = p.value === 'genz' ? 'text-emerald-300'
+                  : p.value === 'proxy' ? 'text-cyan-300'
+                  : 'text-orange-300'
+                return (
+                <Tooltip key={p.value} text={p.tip} position='bottom' maxWidth={260} className="w-full h-full">
+                  <button type='button' disabled={!isAdmin} onClick={() => {
+                      setAnthropicProvider(p.value)
+                      // Auto-fill base URL mặc định khi đổi provider (chỉ khi URL rỗng hoặc là default khác)
+                      const def = PROVIDER_DEFAULT_URLS[p.value]
+                      if (def && (anthropicBaseUrl === '' || PROVIDER_DEFAULT_URL_LIST.includes(anthropicBaseUrl))) {
+                        setAnthropicBaseUrl(def)
+                      }
+                    }}
+                    className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${active ? accent : 'border-gray-700 bg-gray-950 hover:border-gray-600'} disabled:opacity-50`}>
                     <p className='text-xs font-medium text-white'>{p.label}</p>
-                    <span className='text-[10px] text-orange-300'>{p.value === 'proxy' ? 'Đại lý phân phối' : 'Chính hãng'}</span>
+                    <span className={`text-[10px] ${subColor}`}>{p.sub}</span>
                   </button>
                 </Tooltip>
-              ))}
+                )
+              })}
             </div>
 
             {/* Fallback notice */}
@@ -641,17 +736,17 @@ export default function SettingsPage() {
             }`}>
               <Info size={12} className='flex-shrink-0 mt-0.5' />
               {remote.anthropic_key_set
-                ? `Claude đang dùng qua ${anthropicProvider === 'proxy' ? 'OpusMax proxy' : 'Direct Anthropic'}.`
+                ? `Claude đang dùng qua ${anthropicProvider === 'proxy' ? 'OpusMax proxy' : anthropicProvider === 'genz' ? `Genz proxy (mode ${genzMode === 'max' ? 'Max' : 'Default'})` : 'Direct Anthropic'}.`
                 : 'Chưa có key hợp lệ → các luồng Claude tự fallback sang Gemini. Hệ thống vẫn chạy đầy đủ.'
               }
             </div>
 
             <div className='relative mb-3'>
-              <Tooltip text={isAdmin ? (anthropicProvider === 'proxy' ? 'Nhập OpusMax key dạng sk-...' : 'Nhập Anthropic key dạng sk-ant-api03-...') : 'Chỉ Admin có thể xem.'} position='top' maxWidth={280} className='w-full'>
+              <Tooltip text={isAdmin ? (anthropicProvider === 'proxy' ? 'Nhập OpusMax key dạng sk-...' : anthropicProvider === 'genz' ? 'Nhập Genz key dạng sk-ant-api03-...' : 'Nhập Anthropic key dạng sk-ant-api03-...') : 'Chỉ Admin có thể xem.'} position='top' maxWidth={280} className='w-full'>
                 <input
                   type={showAnthropic ? 'text' : 'password'}
                   className={INPUT + ' pr-10 disabled:opacity-50'}
-                  placeholder={isAdmin ? (anthropicProvider === 'proxy' ? 'sk-... (OpusMax)' : 'sk-ant-api03-...') : '(chỉ admin xem được)'}
+                  placeholder={isAdmin ? (anthropicProvider === 'proxy' ? 'sk-... (OpusMax)' : anthropicProvider === 'genz' ? 'sk-ant-api03-... (Genz)' : 'sk-ant-api03-...') : '(chỉ admin xem được)'}
                   value={anthropicKey}
                   onChange={e => setAnthropicKey(e.target.value)}
                   disabled={!isAdmin}
@@ -665,9 +760,9 @@ export default function SettingsPage() {
               )}
             </div>
 
-            {anthropicProvider === 'proxy' && (
+            {(anthropicProvider === 'proxy' || anthropicProvider === 'genz') && (
               <div className='mb-3'>
-                <Tooltip text='Base URL OpusMax. SDK Anthropic sẽ gọi {base_url}/v1/messages và {base_url}/v1/models.' position='top' maxWidth={300}>
+                <Tooltip text={`Base URL ${anthropicProvider === 'genz' ? 'Genz (gwai.cloud)' : 'OpusMax'}. SDK Anthropic sẽ gọi {base_url}/v1/messages và {base_url}/v1/models.`} position='top' maxWidth={300}>
                   <label className={LABEL}>Proxy Base URL</label>
                 </Tooltip>
                 <input
@@ -676,8 +771,28 @@ export default function SettingsPage() {
                   value={anthropicBaseUrl}
                   onChange={e => setAnthropicBaseUrl(e.target.value)}
                   disabled={!isAdmin}
-                  placeholder='https://opusmax.shop'
+                  placeholder={anthropicProvider === 'genz' ? 'https://1gw.gwai.cloud' : 'https://opusmax.shop'}
                 />
+              </div>
+            )}
+
+            {anthropicProvider === 'genz' && (
+              <div className='mb-3'>
+                <Tooltip text='Default = phản hồi nhanh, model thường. Max = extended thinking (model suy nghĩ trước), hỗ trợ 1M context cho Sonnet/Opus — chậm & tốn token hơn. Theo docx Genz.' position='top' maxWidth={340}>
+                  <label className={LABEL}>Genz Mode</label>
+                </Tooltip>
+                <div className='grid grid-cols-2 gap-2'>
+                  {[
+                    { value: 'default', label: 'Default', desc: 'Nhanh, tiết kiệm' },
+                    { value: 'max', label: 'Max', desc: 'Thinking + 1M context' },
+                  ].map(m => (
+                    <button key={m.value} type='button' disabled={!isAdmin} onClick={() => setGenzMode(m.value)}
+                      className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${genzMode === m.value ? 'border-emerald-500 bg-emerald-500/10' : 'border-gray-700 bg-gray-950 hover:border-gray-600'} disabled:opacity-50`}>
+                      <p className='text-xs font-medium text-white'>{m.label}</p>
+                      <span className='text-[10px] text-emerald-300/80'>{m.desc}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -753,14 +868,14 @@ export default function SettingsPage() {
 
             {isAdmin && (
               <div className='flex flex-wrap gap-2'>
-                <Tooltip text='Gọi thử Claude Haiku với cấu hình Direct/Proxy hiện tại.' position='top' maxWidth={280}>
+                <Tooltip text='Gọi thử Claude Haiku với cấu hình Direct/Proxy/Genz hiện tại.' position='top' maxWidth={280}>
                   <button type='button' onClick={testClaude} disabled={testingClaude || !anthropicKey}
                     className='flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm min-h-[44px] text-orange-400 border border-orange-400/30 hover:bg-orange-400/10 transition-colors disabled:opacity-40'>
                     {testingClaude ? <Loader2 size={14} className='animate-spin' /> : <FlaskConical size={14} />}
                     Kiểm tra kết nối
                   </button>
                 </Tooltip>
-                <Tooltip text='Gọi /v1/models qua Direct/Proxy để xem provider hỗ trợ model nào.' position='top' maxWidth={300}>
+                <Tooltip text='Gọi /v1/models qua Direct/Proxy/Genz để xem provider hỗ trợ model nào.' position='top' maxWidth={300}>
                   <button type='button' onClick={listAnthropicModels} disabled={testingClaudeModels || !anthropicKey}
                     className='flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm min-h-[44px] text-cyan-400 border border-cyan-400/30 hover:bg-cyan-400/10 transition-colors disabled:opacity-40'>
                     {testingClaudeModels ? <Loader2 size={14} className='animate-spin' /> : <RefreshCw size={14} />}
@@ -903,7 +1018,7 @@ export default function SettingsPage() {
                     <label className={LABEL + ' cursor-help'}>{tier.label} <span className={accent.selectedText}>{tier.badge}</span></label>
                   </Tooltip>
                   <div className='grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
-                    {REVIEW_MODELS.map(m => {
+                    {filterModelsByProvider(REVIEW_MODELS, anthropicProvider, genzMode).map(m => {
                       const dead = isModelDead(m.value)
                       const errored = isModelErrored(m.value)
                       const mark = dead ? 'dead' : (errored ? 'errored' : 'normal')
@@ -1000,7 +1115,7 @@ export default function SettingsPage() {
                         onChange={e => isAdmin && setDeptRoleModels(p => ({ ...p, [role.key]: e.target.value }))}
                         className={INPUT + ' flex-1 disabled:opacity-50'}
                       >
-                        {REVIEW_MODELS.map(m => {
+                        {filterModelsByProvider(REVIEW_MODELS, anthropicProvider, genzMode).map(m => {
                           const dead = isModelDead(m.value)
                           const errored = isModelErrored(m.value)
                           const prefix = dead ? '⚠ Chết — ' : (errored ? '⚠ Lỗi — ' : '')

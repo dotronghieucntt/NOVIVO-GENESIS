@@ -5,6 +5,11 @@ const http = require('http')
 const fs = require('fs')
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+const shouldOpenDevTools = process.env.NOVIVO_OPEN_DEVTOOLS === '1'
+
+if (isDev) {
+  process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
+}
 
 let mainWindow
 let backendProcess
@@ -361,7 +366,7 @@ async function createWindow() {
     mainWindow.loadURL('http://localhost:5173')
     mainWindow.once('ready-to-show', () => {
       mainWindow.show()
-      mainWindow.webContents.openDevTools()
+      if (shouldOpenDevTools) mainWindow.webContents.openDevTools()
     })
   }
 }

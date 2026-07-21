@@ -7,7 +7,7 @@ import {
   TrendingUp as EvoIcon, GitBranch as ArcIcon, Crown as SocietyIcon,
   Calendar, Image, MessageCircle, DollarSign, Library,
   Flame, Scale, Rss, FlaskConical, ClipboardList, UserCheck, Sliders, TreePine,
-  Building2, Gem, Layers, ShieldCheck, LifeBuoy,
+  Building2, Gem, Layers, ShieldCheck, LifeBuoy, Workflow, Gauge,
 } from 'lucide-react'
 
 // Nhóm "nav" — điều hướng chính (luôn ở đầu sidebar)
@@ -25,9 +25,11 @@ export const UNIVERSE_GROUPS = [
     label: 'Hệ Thống AI',
     accent: '#a78bfa',
     items: [
+      { path: '/workflow',    label: 'Workflow Hệ Thống', icon: Workflow },
       { path: '/orchestrator', label: 'Bộ Não Điều Phối',   icon: Bot },
       { path: '/training',     label: 'Chatbot Huấn Luyện', icon: BrainCircuit },
       { path: '/observe',      label: 'Observability',       icon: Activity },
+      { path: '/indicator',    label: 'Chỉ Báo Hoạt Động',   icon: Gauge },
       { path: '/canvas',       label: 'Canvas Intelligence', icon: PenTool },
       { path: '/department',   label: 'Phòng Ban AI',        icon: Building2 },
       { path: '/open',         label: 'Hệ Thống Mở',         icon: Rss },
@@ -47,6 +49,7 @@ export const UNIVERSE_GROUPS = [
       { path: '/calendar',   label: 'Lịch Vũ Trụ',           icon: Calendar },
       { path: '/society',    label: 'Xã Hội Vạn Vật',        icon: SocietyIcon },
       { path: '/library',    label: 'Thư Viện 2 Kho',        icon: Library },
+      { path: '/memory',     label: 'Bản Đồ Ký Ức',          icon: BrainCircuit },
       { path: '/drama',      label: 'Drama & Âu',            icon: Flame },
       { path: '/sociology',  label: 'Xã Hội Học',            icon: Scale },
       { path: '/timeline',   label: 'Mạng Lưới Sống',        icon: TreePine },

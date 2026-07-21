@@ -6,7 +6,10 @@ falling back to .env values when not set in DB.
 from google import genai
 from google.genai import types
 from typing import AsyncGenerator
+import logging
 from config import settings
+
+logger = logging.getLogger(__name__)
 
 _client: genai.Client | None = None
 
@@ -304,3 +307,321 @@ async def chat_completion(
                 raise
 
     raise last_exc
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# PROVIDER-AWARE AGENTIC TOOL LOOP
+# Multi-round function-calling cho orchestrator phases. Respect ai_provider:
+#   - claude → Anthropic tool-use API (khi đã có Anthropic key)
+#   - gemini → Gemini function-calling (default; cũng là fallback của claude)
+# `tool` là _gtypes.Tool (FunctionDeclarations) — introspect cho cả 2 provider.
+# `tool_executor`: callable(name, args) -> str (caller closure db/universe_id).
+# Trả về text commitment cuối; '' nếu lỗi (không raise — caller inject rỗng).
+# ══════════════════════════════════════════════════════════════════════════════
+def _schema_to_input_schema(schema) -> dict:
+    """Best-effort convert _gtypes.Schema → Anthropic input_schema dict."""
+    def conv(s):
+        if s is None:
+            return {"type": "object"}
+        t = getattr(s, "type", None)
+        t = t.value if hasattr(t, "value") else t
+        t = str(t).lower() if t else "object"
+        out = {"type": t}
+        if getattr(s, "description", None):
+            out["description"] = s.description
+        props = getattr(s, "properties", None)
+        if props:
+            out["properties"] = {k: conv(v) for k, v in props.items()}
+        if getattr(s, "required", None):
+            out["required"] = list(s.required)
+        items = getattr(s, "items", None)
+        if items and t == "array":
+            out["items"] = conv(items)
+        if getattr(s, "enum", None):
+            out["enum"] = list(s.enum)
+        return out
+    base = conv(schema)
+    if base.get("type") != "object":
+        base = {"type": "object"}
+    base.setdefault("properties", {})
+    return base
+
+
+def _gemini_tool_to_anthropic(tool) -> list[dict]:
+    """Convert _gtypes.Tool (FunctionDeclarations) → Anthropic tools list."""
+    out = []
+    for fd in (getattr(tool, "function_declarations", None) or []):
+        out.append({
+            "name": fd.name,
+            "description": getattr(fd, "description", "") or "",
+            "input_schema": _schema_to_input_schema(getattr(fd, "parameters", None)),
+        })
+    return out
+
+
+async def _gemini_tool_loop(*, system_prompt, user_prompt, tool, tool_executor,
+                            temperature, max_output_tokens, max_rounds) -> str:
+    import asyncio
+    client = _get_client()
+    model = _get_effective_model()
+    contents = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
+    cfg_kwargs: dict = {
+        "temperature": temperature,
+        "system_instruction": system_prompt,
+        "tools": [tool],
+        "tool_config": types.ToolConfig(
+            function_calling_config=types.FunctionCallingConfig(mode="AUTO")
+        ),
+    }
+    if max_output_tokens:
+        cfg_kwargs["max_output_tokens"] = max_output_tokens
+    config = types.GenerateContentConfig(**cfg_kwargs)
+    loop = asyncio.get_event_loop()
+    for _round in range(max_rounds):
+        try:
+            response = await loop.run_in_executor(
+                None,
+                lambda: client.models.generate_content(model=model, contents=contents, config=config),
+            )
+        except Exception:
+            return ""
+        candidate = response.candidates[0] if response.candidates else None
+        if not candidate or not getattr(candidate, "content", None):
+            break
+        model_parts = list(candidate.content.parts)
+        if not any(getattr(p, "function_call", None) for p in model_parts):
+            return "".join(p.text for p in model_parts if getattr(p, "text", None)).strip()
+        contents.append(types.Content(role="model", parts=model_parts))
+        fn_response_parts = []
+        for part in model_parts:
+            fc = getattr(part, "function_call", None)
+            if not fc:
+                continue
+            try:
+                result = tool_executor(fc.name, dict(fc.args))
+            except Exception as exc:
+                result = f'{{"error": "{exc}"}}'
+            fn_response_parts.append(types.Part(
+                function_response=types.FunctionResponse(name=fc.name, response={"result": result})
+            ))
+        contents.append(types.Content(role="user", parts=fn_response_parts))
+    return ""
+
+
+async def _claude_tool_loop(*, system_prompt, user_prompt, tool, tool_executor,
+                            temperature, max_output_tokens, max_rounds) -> str:
+    import asyncio
+    from services.claude_service import _build_client, _get_effective_key
+    from services.settings_service import get_int
+    client = _build_client(_get_effective_key())
+    model = _get_active_model() or "claude-sonnet-4-6"
+    max_tokens = max_output_tokens or get_int("claude_max_tokens", 4096)
+    tools = _gemini_tool_to_anthropic(tool)
+    messages: list = [{"role": "user", "content": user_prompt}]
+    for _round in range(max_rounds):
+        response = await asyncio.to_thread(
+            client.messages.create,
+            model=model, max_tokens=max_tokens, system=system_prompt,
+            tools=tools, temperature=temperature, messages=messages,
+        )
+        assistant_content = response.content
+        messages.append({"role": "assistant", "content": assistant_content})
+        tool_uses = [b for b in assistant_content if getattr(b, "type", None) == "tool_use"]
+        if not tool_uses:
+            return "".join(getattr(b, "text", "") for b in assistant_content
+                           if getattr(b, "type", None) == "text").strip()
+        tool_results = []
+        for tu in tool_uses:
+            try:
+                result = tool_executor(tu.name, dict(tu.input))
+            except Exception as exc:
+                result = f'{{"error": "{exc}"}}'
+            tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": str(result)})
+        messages.append({"role": "user", "content": tool_results})
+    return ""
+
+
+async def run_tool_loop(
+    *,
+    system_prompt: str,
+    user_prompt: str,
+    tool,
+    tool_executor,
+    temperature: float = 0.3,
+    max_output_tokens: int | None = None,
+    max_rounds: int = 3,
+) -> str:
+    """Agentic multi-round function-calling loop. Respects ai_provider setting.
+
+    Claude path chỉ chạy khi đã có Anthropic key; mọi lỗi → fallback Gemini path
+    (giữ behaviour cũ, không bao giờ làm hỏng pipeline).
+    """
+    if _get_active_provider() == "claude":
+        try:
+            from services.claude_service import is_configured
+            if is_configured():
+                return await _claude_tool_loop(
+                    system_prompt=system_prompt, user_prompt=user_prompt, tool=tool,
+                    tool_executor=tool_executor, temperature=temperature,
+                    max_output_tokens=max_output_tokens, max_rounds=max_rounds,
+                )
+        except Exception as exc:
+            logger.warning("[run_tool_loop] Claude tool-loop lỗi (%s: %s) → fallback Gemini",
+                           type(exc).__name__, exc)
+    return await _gemini_tool_loop(
+        system_prompt=system_prompt, user_prompt=user_prompt, tool=tool,
+        tool_executor=tool_executor, temperature=temperature,
+        max_output_tokens=max_output_tokens, max_rounds=max_rounds,
+    )
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# PROVIDER-AWARE STREAMING TOOL LOOP (cho agent chatbot)
+# Khác run_tool_loop: (1) nhận history đa lượt thay vì 1 user_prompt,
+# (2) tool_executor có thể async, (3) STREAM text cuối về caller (yield chunk).
+# Dùng cho chat_with_agent. Claude path → messages.stream (token-by-token);
+# Gemini path → client.aio.models.generate_content_stream. Cùng fallback safety.
+# ══════════════════════════════════════════════════════════════════════════════
+async def _maybe_await(value):
+    import inspect
+    if inspect.isawaitable(value):
+        return await value
+    return value
+
+
+async def _gemini_tool_loop_stream(*, system_prompt, history, user_message, tool,
+                                   tool_executor, temperature, max_rounds):
+    client = _get_client()
+    model = _get_effective_model()
+    contents = []
+    for msg in history[-10:]:
+        role = "user" if msg.get("role") == "user" else "model"
+        contents.append(types.Content(role=role, parts=[types.Part(text=msg.get("content", ""))]))
+    contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
+    config_with_tools = types.GenerateContentConfig(
+        temperature=temperature,
+        system_instruction=system_prompt,
+        tools=[tool],
+        tool_config=types.ToolConfig(
+            function_calling_config=types.FunctionCallingConfig(mode="AUTO")
+        ),
+    )
+    for _round in range(max_rounds):
+        try:
+            response = await client.aio.models.generate_content(
+                model=model, contents=contents, config=config_with_tools,
+            )
+        except Exception:
+            break
+        candidate = response.candidates[0] if response.candidates else None
+        if not candidate or not getattr(candidate, "content", None):
+            break
+        model_parts = list(candidate.content.parts)
+        if not any(getattr(p, "function_call", None) for p in model_parts):
+            break  # không còn tool call → stream final answer
+        contents.append(types.Content(role="model", parts=model_parts))
+        fn_response_parts = []
+        for part in model_parts:
+            fc = getattr(part, "function_call", None)
+            if not fc:
+                continue
+            try:
+                result = await _maybe_await(tool_executor(fc.name, dict(fc.args)))
+            except Exception as exc:
+                result = f'{{"error": "{exc}"}}'
+            fn_response_parts.append(types.Part(
+                function_response=types.FunctionResponse(name=fc.name, response={"result": result})
+            ))
+        contents.append(types.Content(role="user", parts=fn_response_parts))
+    # Stream final text answer
+    config_final = types.GenerateContentConfig(
+        temperature=temperature, system_instruction=system_prompt,
+    )
+    try:
+        stream = await client.aio.models.generate_content_stream(
+            model=model, contents=contents, config=config_final,
+        )
+        async for chunk in stream:
+            if getattr(chunk, "text", None):
+                yield chunk.text
+    except Exception as exc:
+        logger.warning("[tool_loop_stream] Gemini stream lỗi (%s: %s)", type(exc).__name__, exc)
+
+
+async def _claude_tool_loop_stream(*, system_prompt, history, user_message, tool,
+                                   tool_executor, temperature, max_rounds):
+    from services.claude_service import _build_async_client, _get_effective_key, _normalize_model_for_provider
+    from services.settings_service import get_int
+    client = _build_async_client(_get_effective_key())
+    model = _normalize_model_for_provider(_get_active_model() or "claude-sonnet-4-6")
+    max_tokens = get_int("claude_max_tokens", 4096)
+    tools = _gemini_tool_to_anthropic(tool)
+    messages: list = []
+    for msg in history[-10:]:
+        messages.append({
+            "role": "user" if msg.get("role") == "user" else "assistant",
+            "content": msg.get("content", ""),
+        })
+    messages.append({"role": "user", "content": user_message})
+    for _round in range(max_rounds):
+        try:
+            async with client.messages.stream(
+                model=model, max_tokens=max_tokens, system=system_prompt,
+                tools=tools, temperature=temperature, messages=messages,
+            ) as s:
+                async for text in s.text_stream:
+                    if text:
+                        yield text
+                final_msg = await s.get_final_message()
+        except Exception as exc:
+            logger.warning("[tool_loop_stream] Claude stream round lỗi (%s: %s)", type(exc).__name__, exc)
+            return
+        messages.append({"role": "assistant", "content": final_msg.content})
+        tool_uses = [b for b in final_msg.content if getattr(b, "type", None) == "tool_use"]
+        if not tool_uses:
+            return  # final answer đã stream xong
+        tool_results = []
+        for tu in tool_uses:
+            try:
+                result = await _maybe_await(tool_executor(tu.name, dict(tu.input)))
+            except Exception as exc:
+                result = f'{{"error": "{exc}"}}'
+            tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": str(result)})
+        messages.append({"role": "user", "content": tool_results})
+
+
+async def run_tool_loop_stream(
+    *,
+    system_prompt: str,
+    history: list[dict],
+    user_message: str,
+    tool,
+    tool_executor,
+    temperature: float = 0.8,
+    max_rounds: int = 5,
+):
+    """Streaming agentic tool-loop cho chatbot. Respects ai_provider.
+
+    Claude path chỉ chạy khi đã có Anthropic key; mọi lỗi → fallback Gemini.
+    `tool_executor` có thể sync hoặc async (bọc qua _maybe_await).
+    """
+    if _get_active_provider() == "claude":
+        try:
+            from services.claude_service import is_configured
+            if is_configured():
+                async for chunk in _claude_tool_loop_stream(
+                    system_prompt=system_prompt, history=history, user_message=user_message,
+                    tool=tool, tool_executor=tool_executor,
+                    temperature=temperature, max_rounds=max_rounds,
+                ):
+                    yield chunk
+                return
+        except Exception as exc:
+            logger.warning("[run_tool_loop_stream] Claude streaming lỗi (%s: %s) → fallback Gemini",
+                           type(exc).__name__, exc)
+    async for chunk in _gemini_tool_loop_stream(
+        system_prompt=system_prompt, history=history, user_message=user_message,
+        tool=tool, tool_executor=tool_executor,
+        temperature=temperature, max_rounds=max_rounds,
+    ):
+        yield chunk

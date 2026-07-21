@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MessageSquare, X, Minimize2, Maximize2, Send, Loader2, Sparkles } from 'lucide-react'
+import { MessageSquare, X, Minimize2, Maximize2, Send, Loader2, Sparkles, Trash2 } from 'lucide-react'
 import { streamChat } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import { useLocation } from 'react-router-dom'
 
 function MarkdownText({ text }) {
   const html = text
@@ -15,6 +16,7 @@ function MarkdownText({ text }) {
 }
 
 export default function FloatingChat() {
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [messages, setMessages] = useState([
@@ -74,12 +76,24 @@ export default function FloatingChat() {
     }
   }
 
+  const handleClearChat = () => {
+    if (streaming) return
+    if (messages.length <= 1) return
+    if (!confirm('Xóa toàn bộ lịch sử chat?')) return
+    setMessages([
+      { role: 'assistant', content: 'Xin chào! Tôi là **AI Content Agent** 🚀\nHỏi tôi bất cứ điều gì về nội dung, kịch bản, hay kế hoạch.' }
+    ])
+    toast.success('Đã xóa lịch sử chat')
+  }
+
   const panelW = expanded
     ? 'w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px]'
     : 'w-[calc(100vw-2rem)] sm:w-[360px] max-w-[360px]'
   const panelH = expanded
     ? 'h-[70vh] sm:h-[600px] max-h-[600px]'
     : 'h-[60vh] sm:h-[480px] max-h-[480px]'
+
+  if (['/technique', '/thumbnail'].includes(pathname)) return null
 
   return (
     <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end gap-3">
@@ -113,8 +127,17 @@ export default function FloatingChat() {
               <button
                 onClick={() => setExpanded(e => !e)}
                 className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-300 hover:bg-white/[0.06] transition-colors"
+                title={expanded ? 'Thu nhỏ' : 'Phóng to'}
               >
                 {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              </button>
+              <button
+                onClick={handleClearChat}
+                disabled={streaming || messages.length <= 1}
+                className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                title="Xóa lịch sử chat"
+              >
+                <Trash2 size={13} />
               </button>
               <button
                 onClick={() => setOpen(false)}
