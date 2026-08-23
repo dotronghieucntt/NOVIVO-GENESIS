@@ -99,7 +99,7 @@ function StatusBadge({ status }) {
   const cfg = STATUS_CFG[status] ?? { label: status, color: 'text-gray-400', bg: 'bg-gray-800/40', icon: Info }
   const Icon = cfg.icon
   return (
-    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full', cfg.color, cfg.bg)}>
+    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0', cfg.color, cfg.bg)}>
       <Icon size={9} /> {cfg.label}
     </span>
   )
@@ -109,7 +109,7 @@ function DomainBadge({ domain }) {
   const cfg = DOMAIN_CFG[domain] ?? { label: domain, color: 'text-gray-400', bg: 'bg-gray-800/40', icon: Tag }
   const Icon = cfg.icon
   return (
-    <span className={cn('inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full', cfg.color, cfg.bg)}>
+    <span className={cn('inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full shrink-0', cfg.color, cfg.bg)}>
       <Icon size={9} /> {cfg.label}
     </span>
   )
@@ -121,10 +121,10 @@ function PriorityStars({ priority, onSet, readonly = false }) {
   const stars = Math.max(1, Math.min(5, Math.round(inv / 2)))
   return (
     <Tooltip text={readonly ? `Độ ưu tiên ${priority}/10 (1=cao nhất, 10=thấp nhất)` : 'Click để đặt độ ưu tiên (1=cao nhất)'} maxWidth={240} position="top">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-0.5">
+      <div className="flex items-center gap-0.5">
         {[1,2,3,4,5].map(i => (
           <Star key={i} size={11}
-            className={cn('transition-colors', i <= stars ? 'text-amber-400' : 'text-gray-700', !readonly && 'cursor-pointer hover:text-amber-300')}
+            className={cn('transition-colors', i <= stars ? 'text-amber-400' : 'text-gray-700', !readonly && 'cursor-pointer hover:text-amber-300 p-1 -m-1')}
             fill={i <= stars ? 'currentColor' : 'none'}
             onClick={readonly ? undefined : () => onSet?.(11 - i * 2)}
           />
@@ -146,7 +146,10 @@ function StatusTransitionButtons({ entry, onUpdated }) {
       await techResearchApi.update(entry.id, { status: newStatus })
       toast.success(`Đã chuyển → ${STATUS_CFG[newStatus]?.label ?? newStatus}`)
       onUpdated?.()
-    } catch { toast.error('Cập nhật trạng thái thất bại') }
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Cập nhật trạng thái thất bại')
+      onUpdated?.()
+    }
     finally { setLoading('') }
   }
 
@@ -283,7 +286,10 @@ function AIPanel({ entry, onRefresh }) {
       if (key === 'evaluate') res = await techResearchApi.evaluate(entry.id)
       if (key === 'testPlan')  res = await techResearchApi.testPlan(entry.id)
       if (key === 'impact')    res = await techResearchApi.impact(entry.id)
-      setResults(p => ({ ...p, [key]: res.data }))
+      // Backend returns the full updated entry — surface just the field this action produced
+      // (entry.evaluation / entry.test_plan / entry.affected_modules) instead of dumping everything.
+      const resultField = { evaluate: 'evaluation', testPlan: 'test_plan', impact: 'affected_modules' }[key]
+      setResults(p => ({ ...p, [key]: res.data?.[resultField] ?? res.data }))
       toast.success('AI hoàn thành!')
       onRefresh()
     } catch { toast.error('AI xử lý thất bại. Thử lại.') }
@@ -296,7 +302,10 @@ function AIPanel({ entry, onRefresh }) {
       await techResearchApi.integrate(entry.id, {})
       toast.success('Đã tích hợp thành công!')
       onRefresh()
-    } catch { toast.error('Tích hợp thất bại.') }
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Tích hợp thất bại.')
+      onRefresh()
+    }
     finally { setLoading(p => ({ ...p, integrate: false })) }
   }
 
@@ -347,11 +356,11 @@ function AIPanel({ entry, onRefresh }) {
                 {AI_ACTIONS.find(a => a.key === key)?.label ?? key}
               </span>
               <button onClick={() => setResults(p => { const n = {...p}; delete n[key]; return n })}
-                className="text-gray-600 hover:text-gray-300 transition-colors">
+                className="p-1.5 -m-1.5 rounded-lg text-gray-600 hover:text-gray-300 hover:bg-gray-800/60 transition-colors">
                 <X size={11} />
               </button>
             </div>
-            <pre className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap font-sans">
+            <pre className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap break-words font-sans">
               {formatAIResult(data)}
             </pre>
           </motion.div>
@@ -369,13 +378,13 @@ function EntryDetail({ entry, onClose, onRefresh }) {
 
       {/* Header */}
       <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <h3 className="text-sm font-bold text-white">{entry.name}</h3>
+            <h3 className="text-sm font-bold text-white break-words">{entry.name}</h3>
             <StatusBadge status={entry.status} />
             <DomainBadge domain={entry.domain} />
             <span className="text-[10px] text-gray-600">
-              {entry.source === 'chatbot' ? '🤖 Chatbot' : entry.source === 'url_scan' ? '🔗 URL Scan' : '✏️ Manual'}
+              {entry.source === 'chatbot' ? '🤖 Chatbot' : entry.source === 'crawl' ? '🔗 URL Scan' : entry.source === 'auto_scan' ? '⚙️ Auto Scan' : '✏️ Manual'}
             </span>
           </div>
           {entry.url && (
@@ -404,7 +413,7 @@ function EntryDetail({ entry, onClose, onRefresh }) {
               <p className="text-[10px] font-bold text-amber-400 mb-1 flex items-center gap-1">
                 <Sparkles size={9} /> Tại sao thú vị?
               </p>
-              <p className="text-[11px] text-gray-300 leading-relaxed">{entry.why_interesting}</p>
+              <p className="text-xs text-gray-300 leading-relaxed break-words">{entry.why_interesting}</p>
             </div>
           )}
           {entry.potential_use && (
@@ -412,7 +421,7 @@ function EntryDetail({ entry, onClose, onRefresh }) {
               <p className="text-[10px] font-bold text-green-400 mb-1 flex items-center gap-1">
                 <Target size={9} /> Áp dụng như thế nào?
               </p>
-              <p className="text-[11px] text-gray-300 leading-relaxed">{entry.potential_use}</p>
+              <p className="text-xs text-gray-300 leading-relaxed break-words">{entry.potential_use}</p>
             </div>
           )}
         </div>
@@ -424,7 +433,7 @@ function EntryDetail({ entry, onClose, onRefresh }) {
         {asArray(entry.tags).length > 0 && (
           <div className="flex flex-wrap gap-1">
             {asArray(entry.tags).map(t => (
-              <span key={t} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-500">{t}</span>
+              <span key={t} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-500 break-words">{t}</span>
             ))}
           </div>
         )}
@@ -444,16 +453,16 @@ function EntryDetail({ entry, onClose, onRefresh }) {
           {typeof entry.evaluation === 'object' ? (
             <div className="space-y-1">
               {Object.entries(entry.evaluation).map(([k, v]) => (
-                <div key={k} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-[11px]">
-                  <span className="text-gray-600 shrink-0 w-32">{k}</span>
-                  <span className="text-gray-300 leading-relaxed">
+                <div key={k} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs">
+                  <span className="text-gray-600 shrink-0 w-32 break-words">{k}</span>
+                  <span className="text-gray-300 leading-relaxed min-w-0 flex-1 break-words">
                     {typeof v === 'boolean' ? (v ? '✅ Có' : '❌ Không') : String(v)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-gray-300 leading-relaxed">{String(entry.evaluation)}</p>
+            <p className="text-xs text-gray-300 leading-relaxed break-words">{String(entry.evaluation)}</p>
           )}
         </div>
       )}
@@ -467,14 +476,14 @@ function EntryDetail({ entry, onClose, onRefresh }) {
           {typeof entry.test_plan === 'object' ? (
             <div className="space-y-1">
               {Object.entries(entry.test_plan).map(([k, v]) => (
-                <div key={k} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-[11px]">
-                  <span className="text-gray-600 shrink-0 w-32">{k.replace(/_/g,' ')}</span>
-                  <span className="text-gray-300">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                <div key={k} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs">
+                  <span className="text-gray-600 shrink-0 w-32 break-words">{k.replace(/_/g,' ')}</span>
+                  <span className="text-gray-300 min-w-0 flex-1 break-words">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-gray-300 leading-relaxed">{String(entry.test_plan)}</p>
+            <p className="text-xs text-gray-300 leading-relaxed break-words">{String(entry.test_plan)}</p>
           )}
         </div>
       )}
@@ -492,7 +501,7 @@ function EntryDetail({ entry, onClose, onRefresh }) {
                   ? `${m.module_name ?? m.module_id}: ${m.impact ?? m.description ?? ''}`
                   : String(m)}
                 maxWidth={240} position="top">
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/20 cursor-default">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/20 cursor-default break-words">
                   {typeof m === 'object' ? (m.module_name ?? `Module ${m.module_id}`) : String(m)}
                 </span>
               </Tooltip>
@@ -510,11 +519,11 @@ function EntryDetail({ entry, onClose, onRefresh }) {
           <div className="space-y-2 sm:space-y-3 md:space-y-4">
             {asArray(entry.test_results).map((r, i) => (
               <div key={i} className="rounded-xl border border-cyan-500/15 bg-cyan-500/5 px-3 py-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-gray-300">
+                <div className="flex items-start justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold text-gray-300 min-w-0 break-words">
                     Round {r.round} — {r.metric}
                   </span>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+                  <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4">
                     {r.improvement_pct != null && (
                       <Tooltip text="% cải thiện so với baseline. ≥20% = PASS." maxWidth={200} position="left">
                         <span className={cn('text-[11px] font-black', r.pass ? 'text-green-400' : 'text-red-400')}>
@@ -531,7 +540,7 @@ function EntryDetail({ entry, onClose, onRefresh }) {
                   </div>
                 </div>
                 {(r.baseline != null || r.result != null) && (
-                  <p className="text-[10px] text-gray-600 mt-0.5">
+                  <p className="text-[10px] text-gray-600 mt-0.5 break-words">
                     {r.baseline ?? '?'} → {r.result ?? '?'}
                     {r.notes && ` · ${r.notes}`}
                   </p>
@@ -639,7 +648,7 @@ function EntriesTab({ stats, onStatsRefresh }) {
         {(filterStatus || filterDomain) && (
           <Tooltip text="Xóa tất cả bộ lọc." position="right">
             <button onClick={() => { setFilterStatus(''); setFilterDomain('') }}
-              className="text-[11px] text-gray-600 hover:text-white transition-colors flex items-center gap-1">
+              className="text-[11px] text-gray-600 hover:text-white transition-colors flex items-center gap-1 py-2 -my-2">
               <X size={11} /> Xóa filter
             </button>
           </Tooltip>
@@ -691,7 +700,7 @@ function EntriesTab({ stats, onStatsRefresh }) {
                     <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-0.5">
                       <DomainBadge domain={entry.domain} />
                       {entry.description && (
-                        <span className="text-[10px] text-gray-600 truncate w-full sm:max-w-[200px]">{entry.description}</span>
+                        <span className="text-[10px] text-gray-600 truncate min-w-0 flex-1 sm:max-w-[200px]">{entry.description}</span>
                       )}
                     </div>
                   </div>
@@ -703,7 +712,7 @@ function EntriesTab({ stats, onStatsRefresh }) {
                       <button
                         onClick={e => { e.stopPropagation(); setConfirmDel(entry.id) }}
                         disabled={delLoading === entry.id}
-                        className="p-1 text-gray-700 hover:text-red-400 transition-colors">
+                        className="p-1.5 -m-1.5 rounded-lg text-gray-700 hover:text-red-400 hover:bg-gray-800/60 transition-colors">
                         {delLoading === entry.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                       </button>
                     </Tooltip>
@@ -822,7 +831,7 @@ function AddQuickTab({ reference, onCreated }) {
 
       {/* Manual Form */}
       {mode === 'manual' && (
-        <form onSubmit={submitManual} className={CARD + ' p-5 space-y-3'}>
+        <form onSubmit={submitManual} className={CARD + ' p-3 sm:p-4 md:p-5 space-y-3'}>
           <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
             <FlaskConical size={14} className="text-violet-400" /> Thêm entry R&D thủ công
           </h3>
@@ -879,7 +888,7 @@ function AddQuickTab({ reference, onCreated }) {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4">
             <label className={LABEL + ' mb-0'}>Độ ưu tiên</label>
             <PriorityStars priority={form.priority} onSet={(p) => setForm(f => ({ ...f, priority: p }))} />
             <span className="text-[10px] text-gray-600">{form.priority}/10 (1=cao nhất)</span>
@@ -896,7 +905,7 @@ function AddQuickTab({ reference, onCreated }) {
 
       {/* Chatbot Mode */}
       {mode === 'chatbot' && (
-        <div className={CARD + ' p-5 space-y-2 sm:space-y-3 md:space-y-4'}>
+        <div className={CARD + ' p-3 sm:p-4 md:p-5 space-y-2 sm:space-y-3 md:space-y-4'}>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4 mb-1">
               <Brain size={14} className="text-violet-400" /> Mô tả bằng ngôn ngữ tự nhiên
@@ -928,23 +937,24 @@ function AddQuickTab({ reference, onCreated }) {
                   <button onClick={() => setChatDraft(null)} className={ICON_BTN + ' text-xs'}><X size={12} /></button>
                 </div>
 
-                {chatDraft.entry && (
+                {chatDraft.parsed && (
                   <div className="space-y-1.5">
                     {[
-                      { k: 'name',            label: 'Tên',          v: chatDraft.entry.name },
-                      { k: 'domain',          label: 'Domain',       v: DOMAIN_CFG[chatDraft.entry.domain]?.label ?? chatDraft.entry.domain },
-                      { k: 'why_interesting', label: 'Tại sao thú vị', v: chatDraft.entry.why_interesting },
-                      { k: 'potential_use',   label: 'Cách áp dụng', v: chatDraft.entry.potential_use },
+                      { k: 'name',            label: 'Tên',          v: chatDraft.parsed.name },
+                      { k: 'domain',          label: 'Domain',       v: DOMAIN_CFG[chatDraft.parsed.domain]?.label ?? chatDraft.parsed.domain },
+                      { k: 'description',     label: 'Mô tả',        v: chatDraft.parsed.description },
+                      { k: 'why_interesting', label: 'Tại sao thú vị', v: chatDraft.parsed.why_interesting },
+                      { k: 'potential_use',   label: 'Cách áp dụng', v: chatDraft.parsed.potential_use },
                     ].filter(r => r.v).map(row => (
-                      <div key={row.k} className="text-[11px] flex gap-2 sm:gap-3 md:gap-4">
+                      <div key={row.k} className="text-xs flex gap-2 sm:gap-3 md:gap-4">
                         <span className="text-gray-600 w-24 shrink-0">{row.label}</span>
-                        <span className="text-gray-300 leading-relaxed">{row.v}</span>
+                        <span className="text-gray-300 leading-relaxed min-w-0 flex-1 break-words">{row.v}</span>
                       </div>
                     ))}
-                    {chatDraft.recommendation && (
-                      <div className="text-[11px] flex gap-2 sm:gap-3 md:gap-4">
+                    {chatDraft.parsed.evaluation?.recommendation && (
+                      <div className="text-xs flex gap-2 sm:gap-3 md:gap-4">
                         <span className="text-gray-600 w-24 shrink-0">Đề xuất AI</span>
-                        <span className="text-amber-400 font-medium leading-relaxed">{chatDraft.recommendation}</span>
+                        <span className="text-amber-400 font-medium leading-relaxed min-w-0 flex-1 break-words">{chatDraft.parsed.evaluation.recommendation}</span>
                       </div>
                     )}
                   </div>
@@ -1008,7 +1018,7 @@ function ScanUrlTab({ reference, onCreated }) {
 
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
-      <div className={CARD + ' p-5 space-y-3'}>
+      <div className={CARD + ' p-3 sm:p-4 md:p-5 space-y-3'}>
         <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
           <Globe size={14} className="text-cyan-400" /> Crawl URL → AI Trích xuất Phát hiện
         </h3>
@@ -1065,19 +1075,19 @@ function ScanUrlTab({ reference, onCreated }) {
               scanResult.entries.map((entry, idx) => (
                 <div key={idx} className={cn(CARD, ' p-4', entry._saved ? 'opacity-50' : '')}>
                   <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1">
-                        <span className="text-xs font-bold text-gray-200">{entry.name}</span>
+                        <span className="text-xs font-bold text-gray-200 break-words">{entry.name}</span>
                         <DomainBadge domain={entry.domain} />
                       </div>
-                      {entry.description && <p className="text-[11px] text-gray-400 leading-relaxed">{entry.description}</p>}
+                      {entry.description && <p className="text-xs text-gray-400 leading-relaxed break-words">{entry.description}</p>}
                       {entry.why_interesting && (
-                        <p className="text-[11px] text-amber-400 mt-1.5 flex items-start gap-1">
+                        <p className="text-xs text-amber-400 mt-1.5 flex items-start gap-1 break-words">
                           <Sparkles size={9} className="mt-0.5 shrink-0" /> {entry.why_interesting}
                         </p>
                       )}
                       {entry.potential_use && (
-                        <p className="text-[11px] text-green-400 mt-1 flex items-start gap-1">
+                        <p className="text-xs text-green-400 mt-1 flex items-start gap-1 break-words">
                           <Target size={9} className="mt-0.5 shrink-0" /> {entry.potential_use}
                         </p>
                       )}
@@ -1149,7 +1159,7 @@ function StatsTab({ stats, reference }) {
       </div>
 
       {/* Status Pipeline Funnel */}
-      <div className={CARD + ' p-5'}>
+      <div className={CARD + ' p-3 sm:p-4 md:p-5'}>
         <p className="text-xs font-bold text-gray-500 mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
           <Activity size={12} className="text-violet-400" /> Pipeline Trạng Thái
           <Tooltip text="Biểu đồ phễu: từ Discovered → Integrated. Công nghệ tốt sẽ đi qua toàn bộ pipeline." maxWidth={300} position="right">
@@ -1186,7 +1196,7 @@ function StatsTab({ stats, reference }) {
       </div>
 
       {/* Domain Breakdown */}
-      <div className={CARD + ' p-5'}>
+      <div className={CARD + ' p-3 sm:p-4 md:p-5'}>
         <p className="text-xs font-bold text-gray-500 mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
           <Layers size={12} className="text-cyan-400" /> Phân bổ theo Domain
         </p>
@@ -1216,7 +1226,7 @@ function StatsTab({ stats, reference }) {
 
       {/* Domain Guide */}
       {reference?.domain_catalog && (
-        <div className={CARD + ' p-5'}>
+        <div className={CARD + ' p-3 sm:p-4 md:p-5'}>
           <p className="text-xs font-bold text-gray-500 mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
             <BookOpen size={12} className="text-amber-400" /> Hướng dẫn các lĩnh vực nghiên cứu
           </p>
@@ -1230,12 +1240,12 @@ function StatsTab({ stats, reference }) {
                     <Icon size={12} className={cfg?.color ?? 'text-gray-400'} />
                     <span className={cn('text-xs font-bold', cfg?.color ?? 'text-gray-300')}>{domain.label}</span>
                   </div>
-                  <p className="text-[10px] text-gray-600 mb-2">{domain.description}</p>
+                  <p className="text-[10px] text-gray-600 mb-2 break-words">{domain.description}</p>
                   {asArray(domain.sub_areas).length > 0 && (
                     <ul className="space-y-0.5">
                       {domain.sub_areas.map((a, i) => (
-                        <li key={i} className="text-[10px] text-gray-500 flex items-start gap-1.5">
-                          <span className="text-gray-700 mt-0.5">•</span>{a}
+                        <li key={i} className="text-[10px] text-gray-500 flex items-start gap-1.5 break-words">
+                          <span className="text-gray-700 mt-0.5 shrink-0">•</span>{a}
                         </li>
                       ))}
                     </ul>
@@ -1268,8 +1278,6 @@ function HistoryTab() {
 
   useEffect(() => { load() }, [load])
 
-  const SOURCE_ICONS = { chatbot: '🤖', url_scan: '🔗', auto_scan: '⚙️', manual: '✏️' }
-
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       <div className="flex items-center justify-between">
@@ -1296,47 +1304,61 @@ function HistoryTab() {
         </div>
       ) : (
         <div className="space-y-2 sm:space-y-3 md:space-y-4">
-          {scans.map(scan => (
-            <div key={scan.id} className={CARD + ' px-4 py-3'}>
-              <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                    <Tooltip text={`Nguồn: ${scan.source ?? 'unknown'}`} position="top">
-                      <span className="text-base">{SOURCE_ICONS[scan.source] ?? '📄'}</span>
-                    </Tooltip>
-                    <span className="text-xs font-medium text-gray-200 truncate">
-                      {scan.source === 'chatbot' ? `Chatbot: "${(scan.input_text ?? '').slice(0, 50)}${(scan.input_text ?? '').length > 50 ? '…' : ''}"` :
-                       scan.source === 'url_scan' ? `URL Scan: ${scan.url ?? ''}` :
-                       scan.source === 'auto_scan' ? `Auto Scan: ${scan.url ?? ''}` :
-                       `Scan #${scan.id}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 mt-1">
-                    <span className="text-[10px] text-gray-600">
-                      {scan.created_at ? new Date(scan.created_at).toLocaleString('vi-VN') : ''}
-                    </span>
-                    <Tooltip text="Số phát hiện được trích xuất trong scan này." maxWidth={200} position="top">
-                      <span className="text-[10px] text-violet-400">
-                        {scan.entries?.length ?? scan.entry_count ?? 0} phát hiện
+          {scans.map(scan => {
+            const isChatbot = scan.scan_type === 'chatbot'
+            const isCrawl   = scan.scan_type === 'crawl'
+            const isAuto    = isCrawl && scan.initiated_by == null
+            const icon      = isChatbot ? '🤖' : isAuto ? '⚙️' : isCrawl ? '🔗' : '📄'
+            const rawInput  = scan.raw_input ?? ''
+            const label     = isChatbot
+              ? `Chatbot: "${rawInput.slice(0, 50)}${rawInput.length > 50 ? '…' : ''}"`
+              : isCrawl
+                ? `${isAuto ? 'Auto Scan' : 'URL Scan'}: ${rawInput}`
+                : `Scan #${scan.id}`
+            // Chatbot scans store a single parsed draft directly in ai_analysis;
+            // crawl scans store a list under ai_analysis.entries.
+            const foundEntries = isChatbot
+              ? (scan.ai_analysis ? [scan.ai_analysis] : [])
+              : asArray(scan.ai_analysis?.entries)
+            return (
+              <div key={scan.id} className={CARD + ' px-4 py-3'}>
+                <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
+                      <Tooltip text={`Loại scan: ${scan.scan_type ?? 'unknown'}`} position="top">
+                        <span className="text-base shrink-0">{icon}</span>
+                      </Tooltip>
+                      <span className="text-xs font-medium text-gray-200 truncate min-w-0 flex-1">
+                        {label}
                       </span>
-                    </Tooltip>
-                  </div>
-                  {asArray(scan.entries).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {scan.entries.slice(0, 3).map((e, i) => (
-                        <span key={i} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-500">
-                          {typeof e === 'string' ? e : (e.name ?? `Entry ${i+1}`)}
-                        </span>
-                      ))}
-                      {(scan.entries?.length ?? 0) > 3 && (
-                        <span className="text-[10px] text-gray-600">+{scan.entries.length - 3} nữa</span>
-                      )}
                     </div>
-                  )}
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-[10px] text-gray-600">
+                        {scan.created_at ? new Date(scan.created_at).toLocaleString('vi-VN') : ''}
+                      </span>
+                      <Tooltip text="Số phát hiện được trích xuất trong scan này." maxWidth={200} position="top">
+                        <span className="text-[10px] text-violet-400">
+                          {foundEntries.length} phát hiện
+                        </span>
+                      </Tooltip>
+                    </div>
+                    {foundEntries.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {foundEntries.slice(0, 3).map((e, i) => (
+                          <span key={i} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded text-gray-500 break-words">
+                            {typeof e === 'string' ? e : (e.name ?? `Entry ${i+1}`)}
+                          </span>
+                        ))}
+                        {foundEntries.length > 3 && (
+                          <span className="text-[10px] text-gray-600">+{foundEntries.length - 3} nữa</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
@@ -1394,7 +1416,7 @@ export default function TechResearchPage() {
 
           {/* Quick stats strip */}
           {stats && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+            <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4">
               {[
                 { key: 'total',      label: 'Tổng',     value: stats.total ?? 0, color: 'text-gray-300', tip: 'Tổng entry đang theo dõi.' },
                 { key: 'integrated', label: 'Integrated', value: stats.integrated_count ?? 0, color: 'text-green-400', tip: 'Đã tích hợp.' },
@@ -1417,14 +1439,14 @@ export default function TechResearchPage() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-1 mt-4 flex-wrap">
+        <div className="flex gap-1 mt-4 overflow-x-auto pb-1">
           {TABS.map(t => {
             const Icon = t.icon
             const active = tab === t.id
             return (
               <Tooltip key={t.id} text={t.tip} position="bottom" maxWidth={260}>
                 <button onClick={() => setTab(t.id)}
-                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0',
                     active
                       ? 'bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow'
                       : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60')}>
@@ -1437,7 +1459,7 @@ export default function TechResearchPage() {
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-5">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5">
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
             {tab === 'entries'  && <EntriesTab stats={stats} onStatsRefresh={onDataChanged} />}

@@ -152,6 +152,11 @@ async def train_from_text(
     Uses Gemini to parse and extract structured 4-tier data.
     """
     parsed = await _parse_founder_text(body.text, universe_id)
+    if not parsed:
+        raise HTTPException(
+            status_code=422,
+            detail="AI không trích xuất được thông tin từ mô tả — hãy mô tả chi tiết hơn.",
+        )
     result = aud_svc.upsert_profile(db, universe_id, {
         **parsed,
         "founder_summary": body.text,

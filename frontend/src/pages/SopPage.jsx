@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { sopApi, adminApi } from '@/lib/api'
 import { asArray, asObject, unwrapList } from '@/lib/normalize'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, BTN_PRIMARY, BTN_GHOST, ICON_BTN, cn } from '@/lib/uiTokens'
@@ -61,7 +62,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
           <h3 className='text-sm font-semibold text-white text-center'>{title}</h3>
-          <p className='text-xs text-gray-500 text-center leading-relaxed'>{message}</p>
+          <p className='text-xs text-gray-500 text-center leading-relaxed break-words'>{message}</p>
         </div>
         <div className='flex gap-2 sm:gap-3 md:gap-4'>
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
@@ -106,7 +107,7 @@ function StarRating({ value, onChange, readonly = false }) {
           onClick={() => !readonly && onChange && onChange(n)}
           onMouseEnter={() => !readonly && setHover(n)}
           onMouseLeave={() => !readonly && setHover(0)}
-          className={cn('transition-colors', readonly ? 'cursor-default' : 'cursor-pointer')}>
+          className={cn('p-1 -m-1 transition-colors', readonly ? 'cursor-default' : 'cursor-pointer')}>
           <Star size={16}
             className={cn(
               (hover || value) >= n ? 'text-amber-400 fill-amber-400' : 'text-gray-600',
@@ -136,7 +137,7 @@ function StepBuilder({ steps, onChange }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs sm:text-xs md:text-sm font-medium text-gray-400 flex items-center gap-1.5">
           <BookOpen size={12} /> Các bước thực hiện
           <Tooltip text="Mỗi bước cần mô tả rõ: Làm gì — Làm thế nào — Tiêu chuẩn đầu ra." maxWidth={260}>
@@ -166,7 +167,7 @@ function StepBuilder({ steps, onChange }) {
               <span className="text-xs font-bold text-violet-400">BƯỚC {i + 1}</span>
               <div className="flex-1" />
               <Tooltip text={`Xóa bước ${i + 1}.`} position="left">
-                <button type="button" onClick={() => removeStep(i)} className="p-1 rounded text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                <button type="button" onClick={() => removeStep(i)} className="p-2.5 -m-1 rounded text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                   <X size={11} />
                 </button>
               </Tooltip>
@@ -184,10 +185,10 @@ function StepBuilder({ steps, onChange }) {
                 <input className={INPUT_SM} placeholder="Tiêu chuẩn đầu ra (bắt buộc)" value={step.standard}
                   onChange={e => updateStep(i, 'standard', e.target.value)} />
               </Tooltip>
-              <div className="flex gap-2 sm:gap-3 md:gap-4">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 md:gap-4">
                 <div className="flex-1">
                   <Tooltip text="Thời gian ước tính để hoàn thành bước này (phút)." position="right" maxWidth={220}>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+                    <div className="flex items-center gap-1.5">
                       <Clock size={10} className="text-gray-500 shrink-0" />
                       <input type="number" min={1} className={INPUT_SM} placeholder="Phút" value={step.duration_minutes}
                         onChange={e => updateStep(i, 'duration_minutes', e.target.value)} />
@@ -271,9 +272,9 @@ function SopForm({ initial, onSave, onCancel, loading }) {
       <StepBuilder steps={form.steps} onChange={steps => set('steps', steps)} />
 
       {form.steps.length > 0 && (
-        <div className="flex items-center gap-3 text-xs text-gray-500 px-1">
-          <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1"><BookOpen size={11} /> {form.steps.length} bước</span>
-          <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1"><Clock size={11} /> ~{totalMinutes} phút</span>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 px-1">
+          <span className="flex items-center gap-1"><BookOpen size={11} /> {form.steps.length} bước</span>
+          <span className="flex items-center gap-1"><Clock size={11} /> ~{totalMinutes} phút</span>
         </div>
       )}
 
@@ -327,9 +328,9 @@ function EditSopModal({ sop, onClose, onDone }) {
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
         className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl shadow-2xl my-8"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <Edit2 size={14} className="text-violet-400" /> Chỉnh sửa SOP
+            <Edit2 size={14} className="text-violet-400 shrink-0" /> Chỉnh sửa SOP
           </h3>
           <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
         </div>
@@ -378,21 +379,21 @@ function AssignModal({ sop, onClose, onDone }) {
   )
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center p-3 sm:p-4 md:p-5 overflow-y-auto"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl my-8"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
           <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <UserCheck size={14} className="text-blue-400" /> Phân Công SOP
+            <UserCheck size={14} className="text-blue-400 shrink-0" /> Phân Công SOP
           </h3>
           <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
         </div>
 
         <div className="mb-3 sm:mb-4 md:mb-5 rounded-xl bg-blue-500/10 border border-blue-500/20 px-3 py-2">
-          <div className="text-xs font-medium text-blue-300">{sop.title}</div>
+          <div className="text-xs font-medium text-blue-300 break-words">{sop.title}</div>
           <div className="text-xs text-gray-500 mt-0.5">{(sop.steps ?? []).length} bước · phiên bản {sop.version ?? '1.0'}</div>
         </div>
 
@@ -434,7 +435,7 @@ function AssignModal({ sop, onClose, onDone }) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs text-gray-200 truncate">{u.full_name ?? u.username}</div>
-                        <div className="text-xs text-gray-600">@{u.username}</div>
+                        <div className="text-xs text-gray-600 truncate">@{u.username}</div>
                       </div>
                     </button>
                   </Tooltip>
@@ -477,24 +478,24 @@ function CompleteModal({ assignment, onClose, onDone }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center p-3 sm:p-4 md:p-5 overflow-y-auto"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl my-8"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
           <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <Award size={14} className="text-green-400" /> Hoàn thành SOP
+            <Award size={14} className="text-green-400 shrink-0" /> Hoàn thành SOP
           </h3>
           <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
         </div>
 
         <div className="mb-3 sm:mb-4 md:mb-5 rounded-xl bg-green-500/10 border border-green-500/20 px-3 py-2">
-          <div className="text-xs font-medium text-green-300">{assignment.sop_title ?? `Assignment #${assignment.id}`}</div>
+          <div className="text-xs font-medium text-green-300 break-words">{assignment.sop_title ?? `Assignment #${assignment.id}`}</div>
           {assignment.skill_domain && (
-            <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
-              <Zap size={9} /> Cập nhật kỹ năng: <span className="text-amber-400">{assignment.skill_domain}</span>
+            <div className="text-xs text-gray-500 mt-0.5 flex items-start gap-1">
+              <Zap size={9} className="shrink-0 mt-0.5" /> <span>Cập nhật kỹ năng: <span className="text-amber-400 break-words">{assignment.skill_domain}</span></span>
             </div>
           )}
         </div>
@@ -534,7 +535,7 @@ function CompleteModal({ assignment, onClose, onDone }) {
 }
 
 // ─── SopCard ──────────────────────────────────────────────────────────────────
-function SopCard({ sop, onDelete, onAssign, onEdit }) {
+function SopCard({ sop, onDelete, onAssign, onEdit, isAdmin }) {
   const [expanded, setExpanded]     = useState(false)
   const [loading, setLoading]       = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
@@ -562,9 +563,9 @@ function SopCard({ sop, onDelete, onAssign, onEdit }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <span className="text-xs font-semibold text-white/90 truncate">{sop.title}</span>
+            <span className="text-xs font-semibold text-white/90 truncate min-w-0">{sop.title}</span>
             {!sop.is_active && (
-            <span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-500 shrink-0">Không hoạt động</span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700 text-gray-500 shrink-0">Không hoạt động</span>
             )}
           </div>
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-0.5 flex-wrap">
@@ -589,7 +590,7 @@ function SopCard({ sop, onDelete, onAssign, onEdit }) {
           <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
             <div className="px-4 pb-4 space-y-3 border-t border-white/[0.05]">
               {sop.description && (
-                <p className="text-xs text-white/45 pt-3 leading-relaxed">{sop.description}</p>
+                <p className="text-xs text-white/45 pt-3 leading-relaxed max-w-prose">{sop.description}</p>
               )}
 
               {/* Steps */}
@@ -602,26 +603,26 @@ function SopCard({ sop, onDelete, onAssign, onEdit }) {
                         <span className="text-xs font-bold text-violet-400/70 bg-violet-500/10 rounded px-1.5 py-0.5 shrink-0 mt-0.5">
                           B{step.step_num ?? i + 1}
                         </span>
-                        <div className="flex-1 space-y-1">
-                          <div className="text-xs font-medium text-white/80">{step.what}</div>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="text-xs font-medium text-white/80 break-words">{step.what}</div>
                           {step.how && step.how.trim() && step.how.trim() !== ' ' && (
-                            <div className="text-xs text-white/45 leading-relaxed">{step.how}</div>
+                            <div className="text-xs text-white/45 leading-relaxed break-words">{step.how}</div>
                           )}
                           {step.standard && step.standard.trim() && step.standard.trim() !== ' ' && (
                             <div className="flex items-start gap-1 text-xs text-green-400/70">
                               <CheckCircle2 size={10} className="mt-0.5 shrink-0" />
-                              <span>Đạt khi: {step.standard}</span>
+                              <span className="break-words">Đạt khi: {step.standard}</span>
                             </div>
                           )}
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4">
                             {step.duration_minutes > 0 && (
                               <span className="text-xs text-white/25 flex items-center gap-0.5">
                                 <Clock size={9} /> {step.duration_minutes}ph
                               </span>
                             )}
                             {step.tips && (
-                              <span className="text-xs text-amber-400/60 flex items-center gap-0.5">
-                                <Zap size={9} /> {step.tips}
+                              <span className="text-xs text-amber-400/60 flex items-center gap-0.5 break-words min-w-0">
+                                <Zap size={9} className="shrink-0" /> {step.tips}
                               </span>
                             )}
                           </div>
@@ -633,32 +634,34 @@ function SopCard({ sop, onDelete, onAssign, onEdit }) {
               )}
 
               {sop.skill_domain && (
-                <div className="flex items-center gap-1.5 text-xs text-amber-400/70">
-                  <Award size={10} /> Rèn luyện kỹ năng: {sop.skill_domain}
+                <div className="flex items-start gap-1.5 text-xs text-amber-400/70">
+                  <Award size={10} className="shrink-0 mt-0.5" /> <span className="break-words">Rèn luyện kỹ năng: {sop.skill_domain}</span>
                 </div>
               )}
 
-              {/* Actions */}
-              <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 pt-1">
-                <Tooltip text="Phân công SOP này cho nhân viên để thực hiện." position="top" maxWidth={220}>
-                  <button onClick={() => onAssign(sop)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 transition-colors">
-                    <Users size={11} /> Phân công
-                  </button>
-                </Tooltip>
-                <Tooltip text="Chỉnh sửa nội dung SOP này." position="top" maxWidth={180}>
-                  <button onClick={() => onEdit(sop)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 transition-colors">
-                    <Edit2 size={11} /> Sửa
-                  </button>
-                </Tooltip>
-                <Tooltip text="Xóa vĩnh viễn SOP này và tất cả phân công liên quan." position="top" maxWidth={220}>
-                  <button onClick={() => setConfirmDel(true)} disabled={loading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 transition-colors disabled:opacity-50">
-                    {loading ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />} Xóa
-                  </button>
-                </Tooltip>
-              </div>
+              {/* Actions — chỉ admin mới được phân công/sửa/xóa (require_admin server-side) */}
+              {isAdmin && (
+                <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 pt-1">
+                  <Tooltip text="Phân công SOP này cho nhân viên để thực hiện." position="top" maxWidth={220}>
+                    <button onClick={() => onAssign(sop)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 transition-colors">
+                      <Users size={11} /> Phân công
+                    </button>
+                  </Tooltip>
+                  <Tooltip text="Chỉnh sửa nội dung SOP này." position="top" maxWidth={180}>
+                    <button onClick={() => onEdit(sop)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 transition-colors">
+                      <Edit2 size={11} /> Sửa
+                    </button>
+                  </Tooltip>
+                  <Tooltip text="Xóa vĩnh viễn SOP này và tất cả phân công liên quan." position="top" maxWidth={220}>
+                    <button onClick={() => setConfirmDel(true)} disabled={loading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 transition-colors disabled:opacity-50">
+                      {loading ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />} Xóa
+                    </button>
+                  </Tooltip>
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -717,8 +720,8 @@ function AssignmentCard({ assignment, isMyView, onRefresh }) {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4 flex-wrap">
-              <div>
-                <div className="text-xs font-semibold text-white/85">{assignment.sop_title ?? `Assignment #${assignment.id}`}</div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white/85 break-words">{assignment.sop_title ?? `Assignment #${assignment.id}`}</div>
                 {assignment.sop_category && <CategoryBadge category={assignment.sop_category} />}
               </div>
               <StatusBadge status={status} />
@@ -726,10 +729,10 @@ function AssignmentCard({ assignment, isMyView, onRefresh }) {
 
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-white/30">
               {!isMyView && assignment.assigned_to && (
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1"><Users size={9} /> ID {assignment.assigned_to}</span>
+                <span className="flex items-center gap-1"><Users size={9} /> ID {assignment.assigned_to}</span>
               )}
               {assignment.assigned_at && (
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1"><Calendar size={9} /> Giao: {formatDate(assignment.assigned_at)}</span>
+                <span className="flex items-center gap-1"><Calendar size={9} /> Giao: {formatDate(assignment.assigned_at)}</span>
               )}
               {assignment.due_at && (
                 <span className={cn('flex items-center gap-1', overdue && status !== 'completed' ? 'text-red-400' : '')}>
@@ -740,17 +743,17 @@ function AssignmentCard({ assignment, isMyView, onRefresh }) {
                 <span className="flex items-center gap-1 text-green-400/60"><CheckCircle2 size={9} /> {formatDate(assignment.completed_at)}</span>
               )}
               {steps.length > 0 && (
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1"><BookOpen size={9} /> {steps.length} bước</span>
+                <span className="flex items-center gap-1"><BookOpen size={9} /> {steps.length} bước</span>
               )}
               {assignment.skill_domain && (
-                <span className="flex items-center gap-1 text-amber-400/60"><Award size={9} /> {assignment.skill_domain}</span>
+                <span className="flex items-center gap-1 text-amber-400/60 break-words min-w-0"><Award size={9} className="shrink-0" /> {assignment.skill_domain}</span>
               )}
             </div>
 
             {assignment.self_rating > 0 && (
               <div className="mt-1.5 flex items-center gap-1.5">
                 <StarRating value={assignment.self_rating} readonly />
-                {assignment.notes && <span className="text-xs text-white/35 truncate">{assignment.notes}</span>}
+                {assignment.notes && <span className="text-xs text-white/35 truncate min-w-0">{assignment.notes}</span>}
               </div>
             )}
           </div>
@@ -809,7 +812,7 @@ function StatsTab({ stats, sops }) {
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       {/* Metrics grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 md:gap-4">
         {metrics.map(m => {
           const Icon = m.icon
           return (
@@ -855,8 +858,8 @@ function StatsTab({ stats, sops }) {
               const cfg = CATEGORY_CFG[cat] ?? CATEGORY_CFG.other
               const pct = Math.round(count / sops.length * 100)
               return (
-                <div key={cat} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                  <span className={cn('text-xs font-medium w-28 shrink-0', cfg.color)}>{cfg.label}</span>
+                <div key={cat} className="flex items-center gap-2 sm:gap-3 md:gap-4">
+                  <span className={cn('text-xs font-medium w-20 sm:w-28 shrink-0 truncate', cfg.color)}>{cfg.label}</span>
                   <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                     <motion.div className={cn('h-full rounded-full', cfg.bg.replace('/10', '/60'))}
                       initial={{ width: 0 }} animate={{ width: `${pct}%` }}
@@ -875,6 +878,9 @@ function StatsTab({ stats, sops }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function SopPage() {
+  const { user } = useAuth()
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
+
   const [sops,           setSops]          = useState([])
   const [myAssignments,  setMyAssign]      = useState([])
   const [allAssignments, setAllAssign]     = useState([])
@@ -894,11 +900,13 @@ export default function SopPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
+      // "Tất cả phân công" và "Thống kê" là require_admin server-side — staff gọi sẽ
+      // luôn 403, nên chỉ gọi khi isAdmin để tránh request thừa + trạng thái loading giả.
       const [ss, ma, aa, st] = await Promise.allSettled([
         sopApi.list({ active_only: false }),
         sopApi.myAssignments(),
-        sopApi.allAssignments(),
-        sopApi.stats(),
+        isAdmin ? sopApi.allAssignments() : Promise.resolve(null),
+        isAdmin ? sopApi.stats() : Promise.resolve(null),
       ])
       if (ss.status === 'fulfilled') {
         const raw = ss.value?.data
@@ -908,13 +916,13 @@ export default function SopPage() {
         const raw = ma.value?.data
         setMyAssign(Array.isArray(raw) ? raw : (raw?.assignments ?? []))
       }
-      if (aa.status === 'fulfilled') {
+      if (isAdmin && aa.status === 'fulfilled') {
         const raw = aa.value?.data
         setAllAssign(Array.isArray(raw) ? raw : (raw?.assignments ?? []))
       }
-      if (st.status === 'fulfilled') setStats(st.value?.data ?? null)
+      if (isAdmin && st.status === 'fulfilled') setStats(st.value?.data ?? null)
     } finally { setLoading(false) }
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => { load() }, [load])
 
@@ -959,12 +967,14 @@ export default function SopPage() {
     return true
   })
 
-  // Tabs config
+  // Tabs config — "Tất Cả" và "Thống Kê" đọc endpoint require_admin server-side, nên ẩn với staff
   const TABS = [
     { id: 'admin',  label: 'Quản Lý SOP',    icon: ClipboardList, count: sops.length,           tooltip: 'Xem, tạo, sửa và phân công SOP.' },
     { id: 'my',     label: 'Của Tôi',         icon: UserCheck,     count: myAssignments.length,  tooltip: 'Xem và thực hiện các SOP được giao cho bạn.' },
-    { id: 'all',    label: 'Tất Cả',          icon: Eye,           count: allAssignments.length, tooltip: 'Xem toàn bộ phân công trong hệ thống (admin).' },
-    { id: 'stats',  label: 'Thống Kê',        icon: BarChart3,     count: null,                  tooltip: 'Dashboard thống kê tổng quan SOP.' },
+    ...(isAdmin ? [
+      { id: 'all',    label: 'Tất Cả',          icon: Eye,           count: allAssignments.length, tooltip: 'Xem toàn bộ phân công trong hệ thống (admin).' },
+      { id: 'stats',  label: 'Thống Kê',        icon: BarChart3,     count: null,                  tooltip: 'Dashboard thống kê tổng quan SOP.' },
+    ] : []),
   ]
 
   return (
@@ -972,23 +982,23 @@ export default function SopPage() {
       {/* ── Header ── */}
       <div className="flex-shrink-0 px-4 sm:px-6 pt-6 pb-4 border-b border-white/[0.06]">
         <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3 md:gap-4 lg:gap-5">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-2 sm:gap-3 md:gap-4">
-              <ClipboardList size={22} className="text-blue-400" /> Quy Trình Chuẩn — SOP
+              <ClipboardList size={22} className="text-blue-400 shrink-0" /> <span className="truncate min-w-0">Quy Trình Chuẩn — SOP</span>
             </h1>
-            <p className="text-xs text-white/40 mt-1">Standard Operating Procedures · Quản lý · Phân công · Theo dõi</p>
+            <p className="text-xs text-white/40 mt-1 mobile-hide">Standard Operating Procedures · Quản lý · Phân công · Theo dõi</p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
             <Tooltip text="Làm mới dữ liệu từ máy chủ." position="bottom">
               <button onClick={load} disabled={loading} className={ICON_BTN}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
-            {tab === 'admin' && (
+            {tab === 'admin' && isAdmin && (
               <Tooltip text="Tạo quy trình SOP mới với các bước chi tiết." position="bottom" maxWidth={220}>
                 <button onClick={() => setShowCreate(p => !p)}
-                  className={cn(BTN_PRIMARY, 'text-xs py-1.5')}>
+                  className={cn(BTN_PRIMARY, 'text-xs py-1.5 whitespace-nowrap')}>
                   <Plus size={13} /> Tạo SOP
                 </button>
               </Tooltip>
@@ -1015,14 +1025,14 @@ export default function SopPage() {
 
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-4 space-y-2 sm:space-y-3 md:space-y-4">
         {/* ── Tabs ── */}
-        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 w-fit flex-wrap">
+        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 overflow-x-auto">
           {TABS.map(t => {
             const Icon  = t.icon
             const active = tab === t.id
             return (
               <Tooltip key={t.id} text={t.tooltip} position="bottom" maxWidth={220}>
                 <button onClick={() => setTab(t.id)}
-                  className={cn('flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all',
+                  className={cn('flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all shrink-0 whitespace-nowrap',
                     active ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/30' : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]')}>
                   <Icon size={12} />
                   {t.label}
@@ -1043,12 +1053,12 @@ export default function SopPage() {
           <div className="space-y-3">
             {/* Create form */}
             <AnimatePresence>
-              {showCreate && (
+              {showCreate && isAdmin && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                  className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-5">
-                  <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
+                  className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
                     <h3 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-                      <Plus size={14} className="text-violet-400" /> Tạo SOP Mới
+                      <Plus size={14} className="text-violet-400 shrink-0" /> Tạo SOP Mới
                     </h3>
                     <button onClick={() => setShowCreate(false)} className={ICON_BTN}><X size={15} /></button>
                   </div>
@@ -1059,15 +1069,15 @@ export default function SopPage() {
 
             {/* Filters */}
             <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 items-center">
-              <Tooltip text="Tìm kiếm SOP theo tên." position="bottom" maxWidth={180}>
-                <div className="relative">
+              <Tooltip text="Tìm kiếm SOP theo tên." position="bottom" maxWidth={180} className="w-full sm:w-auto">
+                <div className="relative w-full sm:w-44">
                   <Filter size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
-                  <input className="pl-7 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 w-44"
+                  <input className="pl-7 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 w-full"
                     placeholder="Tìm SOP..." value={searchQ} onChange={e => setSearchQ(e.target.value)} />
                 </div>
               </Tooltip>
-              <Tooltip text="Lọc theo danh mục công việc." position="bottom" maxWidth={200} className="w-full">
-                <select className="px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
+              <Tooltip text="Lọc theo danh mục công việc." position="bottom" maxWidth={200} className="w-full sm:w-auto">
+                <select className="w-full sm:w-auto px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
                   value={catFilter} onChange={e => setCatFilter(e.target.value)}>
                   <option value="">Tất cả danh mục</option>
                   {Object.entries(CATEGORY_CFG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -1094,7 +1104,7 @@ export default function SopPage() {
               <div className="space-y-2 sm:space-y-3 md:space-y-4">
                 {filteredSops.map(s => (
                   <SopCard key={s.id} sop={s} onDelete={load} onAssign={setAssignTarget}
-                    onEdit={setEditTarget} />
+                    onEdit={setEditTarget} isAdmin={isAdmin} />
                 ))}
               </div>
             )}
@@ -1105,8 +1115,8 @@ export default function SopPage() {
         {tab === 'my' && (
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-              <Tooltip text="Lọc theo trạng thái thực hiện." position="bottom" maxWidth={200} className="w-full">
-                <select className="px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
+              <Tooltip text="Lọc theo trạng thái thực hiện." position="bottom" maxWidth={200} className="w-full sm:w-auto">
+                <select className="w-full sm:w-auto px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
                   value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
                   <option value="">Tất cả trạng thái</option>
                   {Object.entries(STATUS_CFG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -1134,8 +1144,8 @@ export default function SopPage() {
         {tab === 'all' && (
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-              <Tooltip text="Lọc tất cả phân công theo trạng thái." position="bottom" maxWidth={200} className="w-full">
-                <select className="px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
+              <Tooltip text="Lọc tất cả phân công theo trạng thái." position="bottom" maxWidth={200} className="w-full sm:w-auto">
+                <select className="w-full sm:w-auto px-2.5 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50"
                   value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
                   <option value="">Tất cả trạng thái</option>
                   {Object.entries(STATUS_CFG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

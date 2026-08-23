@@ -22,9 +22,8 @@ from sqlalchemy.orm import Session
 from models.universe import FailureEntry, FailureType, Episode
 from config import settings
 from services.gemini_service import generate_text
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -43,8 +42,8 @@ def _get_collection():
         return _failure_collection
     try:
         import chromadb
-        _failure_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _failure_collection = _failureget_collection_with_legacy_fallback(_client,
+        _failure_client = get_chroma_client()
+        _failure_collection = get_collection_with_legacy_fallback(_failure_client,
             name=_FAILURE_COLLECTION,
             legacy_name=_FAILURE_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),

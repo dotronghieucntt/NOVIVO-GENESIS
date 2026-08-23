@@ -108,7 +108,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -146,7 +146,7 @@ function ConfidenceBar({ score = 0 }) {
   const txtColor = score >= 70 ? 'text-green-400': score >= 40 ? 'text-amber-400': score >= 10 ? 'text-blue-400' : 'text-gray-600'
   const label    = score >= 70 ? 'Hồ sơ đầy đủ' : score >= 40 ? 'Cơ bản — dùng được' : score >= 10 ? 'Mới bắt đầu' : 'Chưa có dữ liệu'
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+    <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
       <Tooltip text={`Độ hoàn thiện: ${score}%\n• ≥40%: Agent có thể dùng\n• ≥70%: Tối ưu tốt nhất`} position="right" maxWidth={220}>
         <div className={`w-9 h-9 rounded-full bg-gray-900 border-2 flex items-center justify-center flex-shrink-0 cursor-help`}
           style={{ borderColor: score >= 70 ? '#4ade80' : score >= 40 ? '#fbbf24' : score >= 10 ? '#60a5fa' : '#374151' }}>
@@ -189,9 +189,9 @@ function TagInput({ value = [], onChange, placeholder = 'Nhập rồi Enter đ�
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       <div className="flex flex-wrap gap-1.5 p-2 rounded-xl border border-gray-700 bg-gray-950 min-h-[42px]">
         {tags.map(tag => (
-          <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-800 text-xs text-gray-300 border border-gray-700">
-            {tag}
-            <button onClick={() => onChange(tags.filter(t => t !== tag))} className="text-gray-600 hover:text-gray-200 transition-colors">
+          <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gray-800 text-xs text-gray-300 border border-gray-700 max-w-full">
+            <span className="break-words">{tag}</span>
+            <button onClick={() => onChange(tags.filter(t => t !== tag))} className="p-1 -m-1 text-gray-600 hover:text-gray-200 transition-colors">
               <X size={10} />
             </button>
           </span>
@@ -455,7 +455,7 @@ function ImplicationCard({ icon: Icon, title, color, children }) {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-800/50 transition-colors"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
           <Icon size={14} className={color} />
           <span className="text-xs font-medium text-gray-300">{title}</span>
         </div>
@@ -505,9 +505,9 @@ function AutoInsightsPanel({ insights }) {
           </div>
         )}
         {insights.top_resonating_archetype && (
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-gray-500">Archetype resonating:</span>
-            <span className="text-violet-300 font-medium">{insights.top_resonating_archetype}</span>
+          <div className="flex items-start justify-between gap-2 text-xs">
+            <span className="text-gray-500 shrink-0">Archetype resonating:</span>
+            <span className="text-violet-300 font-medium min-w-0 break-words text-right">{insights.top_resonating_archetype}</span>
           </div>
         )}
         {normalizeTagValue(insights.top_topic_tags).length > 0 && (
@@ -622,18 +622,18 @@ function ReferenceTab({ tables }) {
             <div className="p-4 space-y-3">
               {Object.entries(data).map(([group, entry]) => (
                 <div key={group} className="p-3 rounded-xl bg-gray-800/40 border border-gray-700/50">
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{group}</p>
+                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 break-words">{group}</p>
                   {typeof entry === 'object' && !Array.isArray(entry) ? (
                     <div className="space-y-1">
                       {Object.entries(entry).map(([k, v]) => (
                         <div key={k} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs">
                           <span className="text-gray-600 shrink-0">{k.replace(/_/g, ' ')}:</span>
-                          <span className="text-gray-400">{typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : JSON.stringify(v)}</span>
+                          <span className="text-gray-400 min-w-0 break-words">{typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : JSON.stringify(v)}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <span className="text-xs text-gray-400">{String(entry)}</span>
+                    <span className="text-xs text-gray-400 break-words">{String(entry)}</span>
                   )}
                 </div>
               ))}
@@ -736,12 +736,12 @@ function AIPreviewBlock({ mapData }) {
           <p className="text-xs text-gray-600 mt-0.5">Đây là đoạn text AI đọc mỗi khi viết kịch bản cho Universe này</p>
         </div>
         <Tooltip text="Copy toàn bộ block để dán vào prompt thủ công" position="left" maxWidth={220}>
-          <button onClick={copy} className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors flex-shrink-0">
+          <button onClick={copy} className="p-2.5 -m-1 sm:p-1.5 sm:m-0 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors flex-shrink-0">
             {copied ? <Check size={13} className="text-green-400" /> : <FileText size={13} />}
           </button>
         </Tooltip>
       </div>
-      <pre className="text-xs text-emerald-300/80 bg-black/40 rounded-xl p-3 sm:p-4 md:p-5 overflow-x-auto whitespace-pre-wrap font-mono leading-relaxed border border-gray-800 max-h-[480px] overflow-y-auto">
+      <pre className="text-xs text-emerald-300/80 bg-black/40 rounded-xl p-3 sm:p-4 md:p-5 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed border border-gray-800 max-h-[480px] overflow-y-auto">
         {text}
       </pre>
     </div>
@@ -765,7 +765,7 @@ function PersonaCard({ profile }) {
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-1">
             {tags.map((t, i) => (
-              <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-gray-800 border border-gray-700 text-gray-300">{t}</span>
+              <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-gray-800 border border-gray-700 text-gray-300 max-w-full break-words">{t}</span>
             ))}
           </div>
         )}
@@ -815,14 +815,14 @@ function TrainModal({ universeId, onClose, onSuccess }) {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 max-h-[90vh] overflow-y-auto shadow-2xl"
       >
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3">
           <div className="w-8 h-8 rounded-lg bg-violet-600/20 flex items-center justify-center">
             <Mic size={14} className="text-violet-400" />
           </div>
           <h3 className="text-sm font-semibold text-white">Train từ mô tả tự do</h3>
-          <button onClick={onClose} className="ml-auto text-gray-600 hover:text-gray-300 transition-colors">
+          <button onClick={onClose} className="ml-auto p-2 -m-2 rounded-lg text-gray-600 hover:text-gray-300 transition-colors">
             <X size={16} />
           </button>
         </div>
@@ -890,7 +890,7 @@ export default function AudiencePage() {
       .catch(() => {})
     audienceApi.tables()
       .then(r => setTables(r.data))
-      .catch(() => {})
+      .catch(() => setTables({}))
   }, [])
 
   const load = useCallback(async () => {
@@ -986,25 +986,25 @@ export default function AudiencePage() {
   return (
     <div className="flex flex-col h-full bg-gray-950">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex items-center justify-between shrink-0 flex-wrap gap-2">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
-          <div className="w-7 sm:w-8 h-7 sm:h-8 rounded-xl bg-violet-600/20 border border-violet-500/20 flex items-center justify-center">
+      <div className="px-3 sm:px-6 py-2.5 sm:py-4 border-b border-gray-800 flex items-center justify-between shrink-0 flex-wrap gap-y-2 gap-x-2">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="w-7 sm:w-8 h-7 sm:h-8 rounded-xl bg-violet-600/20 border border-violet-500/20 flex items-center justify-center shrink-0">
             <Users size={13} className="sm:size-[15px] text-violet-400" />
           </div>
-          <div>
-            <h1 className="text-xs sm:text-sm font-bold text-white leading-none">Nhân Khẩu Học</h1>
-            <p className="text-xs text-gray-600 mt-0.5">4 tầng phân tích khán giả · Module 18</p>
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-bold text-white leading-none truncate">Nhân Khẩu Học</h1>
+            <p className="text-xs text-gray-600 mt-0.5 truncate">4 tầng phân tích khán giả · Module 18</p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+        <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 shrink-0">
           {/* Universe selector */}
           <Tooltip text="Chọn vũ trụ để xem và chỉnh sửa hồ sơ nhân khẩu học" position="bottom" maxWidth={240}>
             <select
               value={universeId}
               onChange={e => setUniverseId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-violet-500/60 cursor-pointer transition-colors"
-              style={{ minWidth: 140 }}
+              className="px-2 sm:px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs sm:text-sm focus:outline-none focus:border-violet-500/60 cursor-pointer transition-colors max-w-[110px] sm:max-w-none"
+              style={{ minWidth: 0 }}
             >
               <option value="" style={{ background: '#030712' }}>-- Chọn vũ trụ --</option>
               {universes.map(u => (
@@ -1019,10 +1019,11 @@ export default function AudiencePage() {
               <button
                 onClick={handleAutoSync}
                 disabled={syncing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-cyan-300 border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/15 transition-all"
+                aria-label="Auto-sync"
+                className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-2.5 sm:py-1.5 rounded-xl text-xs font-medium text-cyan-300 border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/15 transition-all shrink-0"
               >
                 {syncing ? <Loader2 size={12} className="animate-spin" /> : <Database size={12} />}
-                Auto-sync
+                <span className="hidden sm:inline">Auto-sync</span>
               </button>
             </Tooltip>
           )}
@@ -1032,9 +1033,10 @@ export default function AudiencePage() {
             <Tooltip text="Mô tả khán giả bằng ngôn ngữ tự nhiên — AI tự động điền vào 4 tầng." position="bottom" maxWidth={260}>
               <button
                 onClick={() => setShowTrain(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-violet-300 border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/15 transition-all"
+                aria-label="Train AI"
+                className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-2.5 sm:py-1.5 rounded-xl text-xs font-medium text-violet-300 border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/15 transition-all shrink-0"
               >
-                <Mic size={12} /> Train AI
+                <Mic size={12} /> <span className="hidden sm:inline">Train AI</span>
               </button>
             </Tooltip>
           )}
@@ -1044,7 +1046,7 @@ export default function AudiencePage() {
             <button
               onClick={load}
               disabled={loading || !universeId}
-              className="p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
+              className="p-2.5 sm:p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all shrink-0"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -1066,7 +1068,7 @@ export default function AudiencePage() {
           <span className="text-xs text-gray-500">Đang tải hồ sơ khán giả...</span>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
 
           {/* ── Left: Editor or Reference ──────────────────────────────────── */}
           <div className="flex-1 flex flex-col min-w-0 md:border-r border-gray-800">
@@ -1075,12 +1077,12 @@ export default function AudiencePage() {
             {mapData?.profile && <PersonaCard profile={mapData.profile} />}
 
             {/* Page Tabs */}
-            <div className="flex items-center gap-1 px-4 py-2 border-b border-gray-800/60 shrink-0">
+            <div className="flex items-center gap-1 px-3 sm:px-4 py-2 border-b border-gray-800/60 shrink-0 overflow-x-auto">
               {PAGE_TABS.map(t => (
                 <Tooltip key={t.id} text={t.tooltip} position="bottom" maxWidth={280}>
                   <button
                     onClick={() => setPageTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
                       pageTab === t.id
                         ? 'bg-violet-600/20 text-violet-300 border border-violet-600/30'
                         : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'
@@ -1094,7 +1096,7 @@ export default function AudiencePage() {
 
               {/* Confidence chip */}
               <Tooltip text={`Độ hoàn thiện hồ sơ: ${confidence}%. Cần ≥40% để Agent dùng được.`} position="bottom" maxWidth={240}>
-                <div className={`ml-auto px-2.5 py-1 rounded-lg text-xs font-medium cursor-help ${
+                <div className={`ml-auto px-2.5 py-1 rounded-lg text-xs font-medium cursor-help whitespace-nowrap shrink-0 ${
                   confidence >= 70 ? 'bg-green-500/15 text-green-400 border border-green-500/20' :
                   confidence >= 40 ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' :
                   'bg-gray-800/60 text-gray-500 border border-gray-700'
@@ -1139,11 +1141,11 @@ export default function AudiencePage() {
                           <span className="text-xs font-medium mt-0.5">{tab.label}</span>
                           <span className="text-xs text-gray-700 hidden sm:block">{tab.sub}</span>
                           {/* Per-tier completion dots */}
-                          <div className="flex gap-0.5 mt-1">
+                          <div className="flex flex-wrap justify-center gap-0.5 mt-1 max-w-full px-0.5">
                             {Array.from({ length: comp.total }).map((_, i) => (
                               <div
                                 key={i}
-                                className={`w-1 h-1 rounded-full transition-colors ${
+                                className={`w-1 h-1 rounded-full transition-colors shrink-0 ${
                                   i < comp.filled
                                     ? (isActive ? tab.dotColor : 'bg-gray-500')
                                     : 'bg-gray-800'
@@ -1190,7 +1192,7 @@ export default function AudiencePage() {
 
                 {/* Save footer */}
                 <div className="px-4 py-3 border-t border-gray-800 flex items-center justify-between shrink-0">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+                  <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
                     <span className={`text-xs transition-colors ${dirty ? 'text-amber-400' : 'text-gray-700'}`}>
                       {dirty ? '● Có thay đổi chưa lưu' : 'Đã lưu'}
                     </span>
@@ -1198,7 +1200,7 @@ export default function AudiencePage() {
                       <Tooltip text="Xóa sạch toàn bộ hồ sơ nhân khẩu học — không thể hoàn tác" position="top" maxWidth={240}>
                         <button
                           onClick={() => setShowReset(true)}
-                          className="p-1 rounded-lg text-gray-700 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                          className="p-2 -m-1 rounded-lg text-gray-700 hover:text-red-400 hover:bg-red-500/10 transition-colors"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -1222,7 +1224,7 @@ export default function AudiencePage() {
           {/* ── Right: Implications ─────────────────────────────────────────── */}
           <div className="w-full md:w-72 shrink-0 flex flex-col md:border-l border-gray-800 border-t md:border-t-0">
             <div className="px-4 py-3 border-b border-gray-800 shrink-0">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <TrendingUp size={12} className="text-gray-600" />
                 <span className="text-xs font-medium text-gray-500">Ảnh hưởng lên các module</span>
                 <Tooltip text="Hệ thống tự tính: nhân khẩu học ảnh hưởng đến cảm xúc, kỹ xảo và platform thế nào. Cập nhật ngay khi bạn thay đổi giới tính / tuổi và save." position="left" maxWidth={280}>

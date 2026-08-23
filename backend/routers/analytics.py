@@ -10,7 +10,7 @@ Endpoints:
   POST /api/analytics/self-correct/{episode_id}  — Manually trigger self-correction
 """
 
-from typing import Optional, Any
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -239,7 +239,7 @@ async def query_memory(
     doc_types: Optional[str] = None,
     n_results: int = 5,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
     """Debug endpoint — run a raw semantic query against the Universe Memory."""
     from services.universe_memory_service import query_memory as _qm

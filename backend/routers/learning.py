@@ -324,10 +324,10 @@ def list_checkin_history(
     db: Session = Depends(get_db),
     _ = Depends(get_current_user),
 ):
-    """Answered + skipped check-ins history."""
+    """Answered + skipped + expired check-ins history."""
     from models.learning import EpisodeCheckIn, CheckInStatus
     q = db.query(EpisodeCheckIn).filter(
-        EpisodeCheckIn.status.in_([CheckInStatus.answered, CheckInStatus.skipped])
+        EpisodeCheckIn.status.in_([CheckInStatus.answered, CheckInStatus.skipped, CheckInStatus.expired])
     )
     if universe_id:
         q = q.filter(EpisodeCheckIn.universe_id == universe_id)

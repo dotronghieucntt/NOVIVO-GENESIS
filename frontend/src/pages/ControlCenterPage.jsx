@@ -34,8 +34,11 @@ import { Tooltip } from '@/components/Tooltip'
 import { BTN_PRIMARY_ORANGE as BTN_PRIMARY, BTN_GHOST, ICON_BTN, cn } from '@/lib/uiTokens'
 
 // ─── Style tokens — INPUT/TEXTAREA giữ local (orange focus) ───────────────────
-const INPUT    = 'w-full px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-orange-500/50 transition-colors'
+const INPUT    = 'w-full min-h-[40px] px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-orange-500/50 transition-colors'
 const TEXTAREA = `${INPUT} resize-none`
+// Local touch-target augmentation for ICON_BTN (base token has no min-h) — keeps
+// icon-only buttons tappable (~40px) on mobile without touching the shared token.
+const ICON_BTN_TOUCH = cn(ICON_BTN, 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center')
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
 
@@ -51,14 +54,14 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-orange-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-orange-400'} />
           </div>
           <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
           {children}
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
@@ -93,7 +96,7 @@ function ImpactBanner({ description, universeId, onDismiss }) {
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
       className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-3 flex items-start gap-2 sm:gap-3 md:gap-4">
       <AlertCircle size={14} className="text-amber-400 shrink-0 mt-0.5" />
-      <div className="flex-1 text-xs text-amber-300/80 leading-relaxed">
+      <div className="flex-1 min-w-0 text-xs text-amber-300/80 leading-relaxed break-words">
         {loading ? 'Đang tính tác động...' : data ? (
           <>
             <span className="font-semibold text-amber-300">Tác động trước khi lưu:</span>{' '}
@@ -102,7 +105,7 @@ function ImpactBanner({ description, universeId, onDismiss }) {
           </>
         ) : 'Không tính được tác động.'}
       </div>
-      <button onClick={onDismiss} className="text-amber-500/60 hover:text-amber-400"><X size={13} /></button>
+      <button onClick={onDismiss} className="shrink-0 min-h-[40px] min-w-[40px] -my-2 -mr-2 flex items-center justify-center text-amber-500/60 hover:text-amber-400"><X size={13} /></button>
     </motion.div>
   )
 }
@@ -242,7 +245,7 @@ function OverviewTab({ onSwitchTab }) {
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4 md:p-5 space-y-2 sm:space-y-3 md:space-y-4">
           <div className="flex items-center justify-between mb-1">
             <p className="text-xs font-bold text-white/60 uppercase tracking-wider">Thay đổi gần đây</p>
-            <button onClick={() => onSwitchTab('history')} className="text-[10px] text-orange-400 hover:text-orange-300 transition-colors">Xem tất cả →</button>
+            <button onClick={() => onSwitchTab('history')} className="min-h-[40px] px-2 -mx-2 inline-flex items-center text-[10px] text-orange-400 hover:text-orange-300 transition-colors">Xem tất cả →</button>
           </div>
           {(data.recent_changes ?? []).length === 0
             ? <p className="text-xs text-white/25 py-4 text-center">Chưa có thay đổi nào.</p>
@@ -282,9 +285,13 @@ function RuleRow({ rule, onRefresh, isAdmin }) {
   async function doToggle() {
     setToggling(true)
     try {
-      await controlCenterApi.toggleRule(rule.id, { is_active: !enabled })
-      toast.success(`"${rule.name}" đã ${!enabled ? 'bật' : 'tắt'}!`)
-      onRefresh()
+      const r = await controlCenterApi.toggleRule(rule.id, { is_active: !enabled })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Toggle thất bại.')
+      } else {
+        toast.success(`"${rule.name}" đã ${!enabled ? 'bật' : 'tắt'}!`)
+        onRefresh()
+      }
     } catch { toast.error('Toggle thất bại.') }
     finally { setToggling(false); setConfirmToggle(false); setImpactDesc('') }
   }
@@ -292,10 +299,14 @@ function RuleRow({ rule, onRefresh, isAdmin }) {
   async function saveEdit() {
     setSaving(true)
     try {
-      await controlCenterApi.updateRule(rule.id, { fields: form })
-      toast.success('Đã lưu thay đổi!')
-      setEditing(false)
-      onRefresh()
+      const r = await controlCenterApi.updateRule(rule.id, { fields: form })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Lưu thất bại.')
+      } else {
+        toast.success('Đã lưu thay đổi!')
+        setEditing(false)
+        onRefresh()
+      }
     } catch { toast.error('Lưu thất bại.') }
     finally { setSaving(false) }
   }
@@ -320,7 +331,7 @@ function RuleRow({ rule, onRefresh, isAdmin }) {
         ) : (
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-              <span className="text-xs font-medium text-white/90">{rule.name}</span>
+              <span className="text-xs font-medium text-white/90 break-words">{rule.name}</span>
               <CatBadge cat={rule.category} />
             </div>
             {rule.description && <p className="text-[11px] text-white/40 mt-0.5 line-clamp-1">{rule.description}</p>}
@@ -332,22 +343,22 @@ function RuleRow({ rule, onRefresh, isAdmin }) {
             {editing ? (
               <>
                 <Tooltip text="Huỷ chỉnh sửa" position="left">
-                  <button onClick={() => setEditing(false)} className={ICON_BTN}><X size={13} /></button>
+                  <button onClick={() => setEditing(false)} className={ICON_BTN_TOUCH}><X size={13} /></button>
                 </Tooltip>
                 <Tooltip text="Lưu thay đổi tên/mô tả/danh mục của quy tắc này" position="left" maxWidth={220}>
-                  <button onClick={saveEdit} disabled={saving} className={ICON_BTN}>
+                  <button onClick={saveEdit} disabled={saving} className={ICON_BTN_TOUCH}>
                     {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} className="text-green-400" />}
                   </button>
                 </Tooltip>
               </>
             ) : (
               <Tooltip text="Chỉnh sửa tên, mô tả, danh mục của quy tắc này" position="left" maxWidth={220}>
-                <button onClick={() => setEditing(true)} className={ICON_BTN}><Edit2 size={13} /></button>
+                <button onClick={() => setEditing(true)} className={ICON_BTN_TOUCH}><Edit2 size={13} /></button>
               </Tooltip>
             )}
             <Tooltip text={enabled ? 'TẮT quy tắc — quy tắc sẽ không được áp dụng vào kịch bản mới (có thể hoàn tác)' : 'BẬT quy tắc — áp dụng trở lại cho mọi kịch bản mới'} position="left" maxWidth={250}>
               <button onClick={() => { setImpactDesc(`Toggle quy tắc: ${rule.name}`); setConfirmToggle(true) }} disabled={toggling}
-                className={cn('flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50 transition-all',
+                className={cn('flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50 transition-all min-h-[40px]',
                   enabled ? 'bg-rose-600/20 hover:bg-rose-600/40 text-rose-300' : 'bg-green-600/20 hover:bg-green-600/40 text-green-300')}>
                 {toggling ? <Loader2 size={11} className="animate-spin" /> : enabled ? <ToggleRight size={11} /> : <ToggleLeft size={11} />}
                 {enabled ? 'Tắt' : 'Bật'}
@@ -449,7 +460,7 @@ function RulesTab({ isAdmin }) {
         {isAdmin && (
           <Tooltip text="Thêm quy tắc anti-hardcore mới vào hệ thống — không cần code" position="bottom" maxWidth={230}>
             <button onClick={() => setShowAdd(p => !p)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600/25 hover:bg-orange-600/45 text-xs text-orange-300 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600/25 hover:bg-orange-600/45 text-xs text-orange-300 transition-colors min-h-[40px]">
               <Plus size={12} />{showAdd ? 'Đóng form' : 'Thêm quy tắc'}
             </button>
           </Tooltip>
@@ -460,7 +471,7 @@ function RulesTab({ isAdmin }) {
         </div>
         {cats.length > 1 && (
           <Tooltip text="Lọc quy tắc theo danh mục" position="bottom" maxWidth={180} className="w-full">
-            <select className="px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-orange-500/50 cursor-pointer"
+            <select className="min-h-[40px] px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-orange-500/50 cursor-pointer"
               value={catFilter} onChange={e => setCatFilter(e.target.value)}>
               <option value="" style={{ background: '#030712' }}>Tất cả danh mục</option>
               {cats.map(c => <option key={c} value={c} style={{ background: '#030712' }}>{c}</option>)}
@@ -469,7 +480,7 @@ function RulesTab({ isAdmin }) {
         )}
         <span className="ml-auto text-[10px] text-white/30">{active}/{filtered.length} bật</span>
         <Tooltip text="Tải lại danh sách quy tắc" position="bottom">
-          <button onClick={load} disabled={loading} className={ICON_BTN}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
+          <button onClick={load} disabled={loading} className={ICON_BTN_TOUCH}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
         </Tooltip>
       </div>
 
@@ -498,6 +509,7 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
   const [editSat, setEditSat]   = useState(false)
   const [satVal, setSatVal]     = useState(formula.saturation_level ?? 0)
   const [confirmKill, setConfirmKill] = useState(false)
+  const [impactDesc, setImpactDesc] = useState('')
 
   const isActive    = formula.is_active
   const statusLabel = formula.status_label ?? (isActive ? 'dang_dung' : 'khai_tu')
@@ -505,19 +517,27 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
   async function setStatus(action) {
     setLoading(action)
     try {
-      await controlCenterApi.setFormulaStatus(formula.id, { action })
-      toast.success(`Công thức "${formula.name}" → ${action === 'activate' ? 'kích hoạt' : action === 'pause' ? 'tạm nghỉ' : 'khai tử'}!`)
-      onRefresh()
+      const r = await controlCenterApi.setFormulaStatus(formula.id, { action })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Thao tác thất bại.')
+      } else {
+        toast.success(`Công thức "${formula.name}" → ${action === 'activate' ? 'kích hoạt' : action === 'pause' ? 'tạm nghỉ' : 'khai tử'}!`)
+        onRefresh()
+      }
     } catch { toast.error('Thao tác thất bại.') }
-    finally { setLoading(null); setConfirmKill(false) }
+    finally { setLoading(null); setConfirmKill(false); setImpactDesc('') }
   }
 
   async function saveSaturation() {
     try {
-      await controlCenterApi.updateFormula(formula.id, { fields: { saturation_level: satVal } })
-      toast.success('Đã cập nhật mức bão hoà!')
-      setEditSat(false)
-      onRefresh()
+      const r = await controlCenterApi.updateFormula(formula.id, { fields: { saturation_level: satVal } })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Lưu thất bại.')
+      } else {
+        toast.success('Đã cập nhật mức bão hoà!')
+        setEditSat(false)
+        onRefresh()
+      }
     } catch { toast.error('Lưu thất bại.') }
   }
 
@@ -530,7 +550,7 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
         <BookOpen size={14} className={isActive ? 'text-orange-400' : 'text-white/20'} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <span className="text-xs font-medium text-white/90">{formula.name}</span>
+            <span className="text-xs font-medium text-white/90 break-words">{formula.name}</span>
             <FStatusBadge statusLabel={statusLabel} isActive={isActive} />
           </div>
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-0.5">
@@ -557,7 +577,7 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
         {expanded && (
           <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
             <div className="px-4 pb-4 space-y-3 border-t border-white/[0.05] pt-3">
-              {formula.description && <p className="text-xs text-white/50 leading-relaxed">{formula.description}</p>}
+              {formula.description && <p className="text-xs text-white/50 leading-relaxed break-words">{formula.description}</p>}
 
               {/* Saturation slider */}
               <div className="space-y-1.5">
@@ -566,12 +586,12 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
                     <span className="text-[10px] text-white/50 flex items-center gap-1 cursor-help"><Info size={10} /> Mức bão hoà</span>
                   </Tooltip>
                   {isAdmin && !editSat && (
-                    <button onClick={() => setEditSat(true)} className="text-[10px] text-orange-400 hover:text-orange-300">Chỉnh</button>
+                    <button onClick={() => setEditSat(true)} className="min-h-[40px] px-2 -mx-2 inline-flex items-center text-[10px] text-orange-400 hover:text-orange-300">Chỉnh</button>
                   )}
                   {isAdmin && editSat && (
-                    <div className="flex flex-row items-center gap-2">
-                      <button onClick={() => setEditSat(false)} className="text-[10px] text-white/40 hover:text-white/70">Huỷ</button>
-                      <button onClick={saveSaturation} className="text-[10px] text-green-400 hover:text-green-300">Lưu</button>
+                    <div className="flex flex-row items-center gap-1">
+                      <button onClick={() => setEditSat(false)} className="min-h-[40px] px-2 inline-flex items-center text-[10px] text-white/40 hover:text-white/70">Huỷ</button>
+                      <button onClick={saveSaturation} className="min-h-[40px] px-2 -mr-2 inline-flex items-center text-[10px] text-green-400 hover:text-green-300">Lưu</button>
                     </div>
                   )}
                 </div>
@@ -590,7 +610,7 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
                   {!isActive ? (
                     <Tooltip text="Kích hoạt lại công thức này — hệ thống sẽ bắt đầu dùng lại cho kịch bản mới" position="top" maxWidth={260}>
                       <button onClick={() => setStatus('activate')} disabled={loading === 'activate'}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-green-600/20 hover:bg-green-600/40 text-green-300 disabled:opacity-50">
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-green-600/20 hover:bg-green-600/40 text-green-300 disabled:opacity-50 min-h-[40px]">
                         {loading === 'activate' ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />} Kích hoạt
                       </button>
                     </Tooltip>
@@ -598,13 +618,13 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
                     <>
                       <Tooltip text="Tạm nghỉ: Công thức không được dùng tạm thời nhưng có thể kích hoạt lại bất kỳ lúc nào" position="top" maxWidth={260}>
                         <button onClick={() => setStatus('pause')} disabled={loading === 'pause'}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 disabled:opacity-50">
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 disabled:opacity-50 min-h-[40px]">
                           {loading === 'pause' ? <Loader2 size={11} className="animate-spin" /> : <Pause size={11} />} Tạm nghỉ
                         </button>
                       </Tooltip>
                       <Tooltip text="Khai tử: Đặt bão hoà 100% và vô hiệu hoá vĩnh viễn — rất khó hoàn tác" position="top" maxWidth={260}>
-                        <button onClick={() => setConfirmKill(true)} disabled={!!loading}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 disabled:opacity-50">
+                        <button onClick={() => { setImpactDesc(`Khai tử công thức: ${formula.name}`); setConfirmKill(true) }} disabled={!!loading}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 disabled:opacity-50 min-h-[40px]">
                           {loading === 'kill' ? <Loader2 size={11} className="animate-spin" /> : <Ban size={11} />} Khai tử
                         </button>
                       </Tooltip>
@@ -622,8 +642,10 @@ function FormulaRow({ formula, onRefresh, isAdmin }) {
           <ConfirmModal
             title="Khai tử công thức?"
             message={`"${formula.name}" sẽ bị khai tử — saturation = 100%, không dùng nữa. Hành động này rất khó hoàn tác.`}
-            onConfirm={() => setStatus('kill')} onCancel={() => setConfirmKill(false)}
-            confirmLabel="Khai tử" danger={true} />
+            onConfirm={() => setStatus('kill')} onCancel={() => { setConfirmKill(false); setImpactDesc('') }}
+            confirmLabel="Khai tử" danger={true}>
+            <ImpactBanner description={impactDesc} onDismiss={() => setImpactDesc('')} />
+          </ConfirmModal>
         )}
       </AnimatePresence>
     </div>
@@ -698,7 +720,7 @@ function FormulasTab({ isAdmin }) {
         {isAdmin && (
           <Tooltip text="Thêm công thức viral mới vào thư viện — công thức sẽ được BẬT ngay" position="bottom" maxWidth={240}>
             <button onClick={() => setShowAdd(p => !p)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600/25 hover:bg-orange-600/45 text-xs text-orange-300 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600/25 hover:bg-orange-600/45 text-xs text-orange-300 transition-colors min-h-[40px]">
               <Plus size={12} />{showAdd ? 'Đóng' : 'Thêm công thức'}
             </button>
           </Tooltip>
@@ -706,12 +728,12 @@ function FormulasTab({ isAdmin }) {
         <div className="flex rounded-xl border border-white/10 overflow-hidden text-xs">
           {[['all', 'Tất cả'], ['active', 'Đang dùng'], ['inactive', 'Không dùng']].map(([v, l]) => (
             <button key={v} onClick={() => setFilter(v)}
-              className={cn('px-3 py-1.5 transition-colors', filter === v ? 'bg-orange-600/30 text-orange-300' : 'text-white/40 hover:text-white/60 hover:bg-white/[0.04]')}>{l}</button>
+              className={cn('min-h-[40px] px-3 py-1.5 inline-flex items-center transition-colors', filter === v ? 'bg-orange-600/30 text-orange-300' : 'text-white/40 hover:text-white/60 hover:bg-white/[0.04]')}>{l}</button>
           ))}
         </div>
         <span className="ml-auto text-[10px] text-white/30">{filtered.length} công thức</span>
         <Tooltip text="Tải lại danh sách" position="bottom">
-          <button onClick={load} disabled={loading} className={ICON_BTN}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
+          <button onClick={load} disabled={loading} className={ICON_BTN_TOUCH}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
         </Tooltip>
       </div>
 
@@ -750,6 +772,7 @@ function ArcCard({ universe, isAdmin }) {
   const [form, setForm]   = useState({ stage: '', progress_pct: 0, conflict_level: 5 })
   const [dirty, setDirty] = useState(false)
   const [confirmSave, setConfirmSave] = useState(false)
+  const [impactDesc, setImpactDesc] = useState('')
 
   const loadArc = useCallback(async () => {
     setLoading(true)
@@ -772,11 +795,16 @@ function ArcCard({ universe, isAdmin }) {
   async function doSave() {
     setSaving(true)
     try {
-      await controlCenterApi.updateArc(universe.id, form)
-      toast.success(`Dòng thời gian "${universe.name}" đã cập nhật!`)
-      setDirty(false)
-      setConfirmSave(false)
-      loadArc()
+      const r = await controlCenterApi.updateArc(universe.id, form)
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Lưu thất bại.')
+      } else {
+        toast.success(`Dòng thời gian "${universe.name}" đã cập nhật!`)
+        setDirty(false)
+        setConfirmSave(false)
+        setImpactDesc('')
+        loadArc()
+      }
     } catch (err) { toast.error(err?.response?.data?.detail || 'Lưu thất bại.') }
     finally { setSaving(false) }
   }
@@ -789,7 +817,7 @@ function ArcCard({ universe, isAdmin }) {
       <button className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/[0.04] text-left transition-colors" onClick={() => setExpanded(p => !p)}>
         <Globe size={14} className="text-violet-400 shrink-0" />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-medium text-white/90">{universe.name}</div>
+          <div className="text-xs font-medium text-white/90 break-words">{universe.name}</div>
           {arc && (
             <div className="text-[10px] text-white/35 mt-0.5">
               {ARC_STAGES.find(s => s.value === arc.current_stage)?.label ?? arc.current_stage} · Conflict {arc.conflict_level}/10 · {arc.episode_count ?? '?'} tập
@@ -810,11 +838,11 @@ function ArcCard({ universe, isAdmin }) {
                     <Tooltip text="Giai đoạn quyết định tone/drama/formula nào được ưu tiên. Thay đổi ngay lập tức ảnh hưởng kịch bản tiếp theo." position="top" maxWidth={280}>
                       <p className="text-[10px] text-white/50 font-medium flex items-center gap-1 cursor-help"><Info size={10} /> Giai đoạn hiện tại</p>
                     </Tooltip>
-                    <div className="grid grid-cols-5 gap-1.5">
+                    <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
                       {ARC_STAGES.map(s => (
                         <Tooltip key={s.value} text={s.desc} position="bottom" maxWidth={160}>
                           <button onClick={() => isAdmin && onChange('stage', s.value)} disabled={!isAdmin}
-                            className={cn('px-2 py-2 rounded-lg text-[10px] font-medium border transition-all text-center',
+                            className={cn('min-h-[40px] px-1 py-2 sm:px-2 rounded-lg text-[10px] font-medium border transition-all text-center flex items-center justify-center leading-snug',
                               form.stage === s.value
                                 ? 'border-orange-500/60 bg-orange-500/20 text-orange-300'
                                 : 'border-white/[0.07] bg-white/[0.03] text-white/40 hover:text-white/70 hover:bg-white/[0.06]',
@@ -859,7 +887,7 @@ function ArcCard({ universe, isAdmin }) {
 
                   {isAdmin && dirty && (
                     <Tooltip text="Lưu thay đổi giai đoạn, tiến độ và conflict level — ảnh hưởng kịch bản tiếp theo ngay lập tức" position="top" maxWidth={280} className="w-full">
-                      <button onClick={() => setConfirmSave(true)} disabled={saving} className={BTN_PRIMARY + ' w-full py-2'}>
+                      <button onClick={() => { setImpactDesc(`Cập nhật Dòng Thời Gian: ${universe.name} → ${stageInfo?.label ?? form.stage}`); setConfirmSave(true) }} disabled={saving} className={BTN_PRIMARY + ' w-full py-2'}>
                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Lưu Dòng Thời Gian
                       </button>
                     </Tooltip>
@@ -876,8 +904,10 @@ function ArcCard({ universe, isAdmin }) {
           <ConfirmModal
             title="Cập nhật Dòng Thời Gian?"
             message={`"${universe.name}" sẽ chuyển sang giai đoạn "${stageInfo?.label}" (${form.progress_pct}%), conflict ${form.conflict_level}/10. Kịch bản tiếp theo bị ảnh hưởng ngay.`}
-            onConfirm={doSave} onCancel={() => setConfirmSave(false)}
-            confirmLabel="Lưu" danger={false} />
+            onConfirm={doSave} onCancel={() => { setConfirmSave(false); setImpactDesc('') }}
+            confirmLabel="Lưu" danger={false}>
+            <ImpactBanner description={impactDesc} universeId={universe.id} onDismiss={() => setImpactDesc('')} />
+          </ConfirmModal>
         )}
       </AnimatePresence>
     </div>
@@ -953,10 +983,14 @@ function EmployeeCard({ user, isAdmin }) {
   async function saveTier() {
     setSaving(true)
     try {
-      await controlCenterApi.updateEmployeeTier(user.id, { new_tier: newTier })
-      toast.success(`Đã cập nhật cấp độ cho ${user.username}!`)
-      setDirtyTier(false)
-      loadData()
+      const r = await controlCenterApi.updateEmployeeTier(user.id, { new_tier: newTier })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Lưu thất bại.')
+      } else {
+        toast.success(`Đã cập nhật cấp độ cho ${user.username}!`)
+        setDirtyTier(false)
+        loadData()
+      }
     } catch { toast.error('Lưu thất bại.') }
     finally { setSaving(false) }
   }
@@ -965,9 +999,14 @@ function EmployeeCard({ user, isAdmin }) {
     const newVal = !currentVal
     setDirtyPerms(p => ({ ...p, [key]: newVal }))
     try {
-      await controlCenterApi.setEmployeePermissions(user.id, { permissions: { [key]: newVal } })
-      toast.success(`Quyền "${PERMISSION_META[key]?.label}" → ${newVal ? 'BẬT' : 'TẮT'}`)
-      loadData()
+      const r = await controlCenterApi.setEmployeePermissions(user.id, { permissions: { [key]: newVal } })
+      if (r?.data?.ok === false) {
+        toast.error(r.data.message || 'Thất bại.')
+        setDirtyPerms(p => { const n = { ...p }; delete n[key]; return n })
+      } else {
+        toast.success(`Quyền "${PERMISSION_META[key]?.label}" → ${newVal ? 'BẬT' : 'TẮT'}`)
+        loadData()
+      }
     } catch {
       toast.error('Thất bại.')
       setDirtyPerms(p => { const n = { ...p }; delete n[key]; return n })
@@ -985,10 +1024,10 @@ function EmployeeCard({ user, isAdmin }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <span className="text-xs font-medium text-white/90">{user.full_name || user.username}</span>
+            <span className="text-xs font-medium text-white/90 break-words">{user.full_name || user.username}</span>
             <TierBadge tier={user.company_tier ?? 4} />
           </div>
-          <div className="text-[10px] text-white/35 mt-0.5">@{user.username} · {user.role}</div>
+          <div className="text-[10px] text-white/35 mt-0.5 break-words">@{user.username} · {user.role}</div>
         </div>
         {expanded ? <ChevronUp size={13} className="text-white/30" /> : <ChevronDown size={13} className="text-white/30" />}
       </button>
@@ -1022,10 +1061,10 @@ function EmployeeCard({ user, isAdmin }) {
                         <p className="text-[10px] text-white/50 font-medium flex items-center gap-1 cursor-help"><Shield size={10} /> Cấp độ (Tier)</p>
                       </Tooltip>
                       <div className="flex flex-row items-center gap-2">
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 flex-1">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 flex-1">
                           {[1, 2, 3, 4].map(t => (
                             <button key={t} onClick={() => { setNewTier(t); setDirtyTier(t !== (data?.company_tier ?? user.company_tier ?? 4)) }}
-                              className={cn('py-1.5 rounded-lg text-[10px] font-medium border transition-all',
+                              className={cn('min-h-[40px] py-1.5 rounded-lg text-[10px] font-medium border transition-all flex items-center justify-center',
                                 newTier === t ? 'border-orange-500/50 bg-orange-500/20 text-orange-300' : 'border-white/[0.07] text-white/40 hover:text-white/70')}>
                               T{t} {TIERS[t]?.label}
                             </button>
@@ -1033,7 +1072,7 @@ function EmployeeCard({ user, isAdmin }) {
                         </div>
                         {dirtyTier && (
                           <Tooltip text="Lưu thay đổi cấp độ" position="left">
-                            <button onClick={saveTier} disabled={saving} className={ICON_BTN}>
+                            <button onClick={saveTier} disabled={saving} className={ICON_BTN_TOUCH}>
                               {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} className="text-green-400" />}
                             </button>
                           </Tooltip>
@@ -1063,7 +1102,7 @@ function EmployeeCard({ user, isAdmin }) {
                               </div>
                               <Tooltip text={`${val ? 'TẮT' : 'BẬT'} quyền "${meta.label}" cho nhân viên này`} position="left" maxWidth={200}>
                                 <button onClick={() => togglePermission(key, val)}
-                                  className={cn('w-8 h-4 rounded-full transition-all relative shrink-0',
+                                  className={cn('w-8 h-4 rounded-full transition-all relative shrink-0 before:content-[\'\'] before:absolute before:-inset-3',
                                     val ? 'bg-orange-500' : 'bg-white/20')}>
                                   <span className={cn('absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all', val ? 'left-[calc(100%-14px)]' : 'left-0.5')} />
                                 </button>
@@ -1149,9 +1188,13 @@ function HistoryRow({ entry, onUndo, isAdmin }) {
   async function doUndo() {
     setUndoing(true)
     try {
-      await controlCenterApi.undo({ entity_type: entry.entity_type, entity_id: entry.entity_id })
-      toast.success('Đã hoàn tác thành công!')
-      onUndo()
+      const res = await controlCenterApi.undo({ entity_type: entry.entity_type, entity_id: entry.entity_id })
+      if (res?.data?.ok === false) {
+        toast.error(res.data.message || 'Hoàn tác thất bại.')
+      } else {
+        toast.success(res?.data?.message || 'Đã hoàn tác thành công!')
+        onUndo()
+      }
     } catch (err) { toast.error(err?.response?.data?.detail || 'Hoàn tác thất bại.') }
     finally { setUndoing(false); setConfirm(false) }
   }
@@ -1164,7 +1207,7 @@ function HistoryRow({ entry, onUndo, isAdmin }) {
         <Clock size={12} className="text-white/25 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <span className="text-xs text-white/80 truncate font-medium">
+            <span className="flex-1 min-w-0 truncate text-xs text-white/80 font-medium">
               {entry.entity_title ?? `${entry.entity_type} #${entry.entity_id}`}
             </span>
             {entry.change_type && (
@@ -1172,7 +1215,7 @@ function HistoryRow({ entry, onUndo, isAdmin }) {
             )}
             {entry.module && <span className="text-[10px] text-white/25 bg-white/[0.06] px-1.5 py-0.5 rounded-full">{entry.module}</span>}
           </div>
-          {entry.reason && <p className="text-[11px] text-white/40 mt-0.5">{entry.reason}</p>}
+          {entry.reason && <p className="text-[11px] text-white/40 mt-0.5 break-words">{entry.reason}</p>}
           <div className="flex items-center gap-3 mt-1 text-[10px] text-white/25">
             {entry.author && <span>bởi {entry.author}</span>}
             {entry.created_at && <span>{new Date(entry.created_at).toLocaleString('vi-VN')}</span>}
@@ -1181,7 +1224,7 @@ function HistoryRow({ entry, onUndo, isAdmin }) {
         <div className="flex items-center gap-1 shrink-0">
           {hasDiff && (
             <Tooltip text="Xem chi tiết giá trị trước/sau thay đổi" position="left" maxWidth={200}>
-              <button onClick={() => setShowDiff(p => !p)} className={ICON_BTN}>
+              <button onClick={() => setShowDiff(p => !p)} className={ICON_BTN_TOUCH}>
                 {showDiff ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             </Tooltip>
@@ -1189,7 +1232,7 @@ function HistoryRow({ entry, onUndo, isAdmin }) {
           {isAdmin && entry.can_undo && (
             <Tooltip text="Hoàn tác thay đổi này — khôi phục trạng thái trước đó" position="left" maxWidth={220}>
               <button onClick={() => setConfirm(true)} disabled={undoing}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] bg-white/[0.07] hover:bg-white/[0.12] text-white/50 hover:text-white disabled:opacity-50">
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] bg-white/[0.07] hover:bg-white/[0.12] text-white/50 hover:text-white disabled:opacity-50 min-h-[40px]">
                 {undoing ? <Loader2 size={10} className="animate-spin" /> : <RotateCcw size={10} />} Undo
               </button>
             </Tooltip>
@@ -1255,7 +1298,7 @@ function HistoryTab({ isAdmin }) {
         <div className="flex flex-row items-center gap-1.5">
           <Filter size={12} className="text-white/30" />
           <Tooltip text="Lọc lịch sử theo module hệ thống" position="bottom" maxWidth={200} className="w-full">
-            <select className="px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-orange-500/50 cursor-pointer"
+            <select className="min-h-[40px] px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-orange-500/50 cursor-pointer"
               value={module} onChange={e => { setModule(e.target.value); setPage(0) }}>
               {MODULES.map(m => <option key={m} value={m} style={{ background: '#030712' }}>{m || 'Tất cả module'}</option>)}
             </select>
@@ -1263,7 +1306,7 @@ function HistoryTab({ isAdmin }) {
         </div>
         <span className="ml-auto text-[10px] text-white/30">{total} thay đổi</span>
         <Tooltip text="Tải lại lịch sử" position="bottom">
-          <button onClick={load} disabled={loading} className={ICON_BTN}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
+          <button onClick={load} disabled={loading} className={ICON_BTN_TOUCH}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /></button>
         </Tooltip>
       </div>
 
@@ -1275,7 +1318,7 @@ function HistoryTab({ isAdmin }) {
       }
 
       {total > PER_PAGE && (
-        <div className="flex items-center justify-center gap-2 sm:gap-3 md:gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 md:gap-4">
           <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0 || loading} className={BTN_GHOST + ' text-xs'}>← Trang trước</button>
           <span className="text-xs text-white/40">Trang {page + 1} / {Math.ceil(total / PER_PAGE)}</span>
           <button onClick={() => setPage(p => p + 1)} disabled={(page + 1) * PER_PAGE >= total || loading} className={BTN_GHOST + ' text-xs'}>Trang sau →</button>
@@ -1290,7 +1333,7 @@ function HistoryTab({ isAdmin }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 export default function ControlCenterPage() {
   const { user } = useAuth()
-  const isAdmin  = ['admin', 'superadmin', 'manager', 'founder'].includes(user?.role) || (user?.company_tier ?? 4) <= 2
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role) || (user?.company_tier ?? 4) <= 2
 
   const [tab, setTab] = useState('overview')
 
@@ -1324,14 +1367,14 @@ export default function ControlCenterPage() {
 
       {/* Tabs */}
       <div className="flex-shrink-0 px-4 sm:px-6 pt-4">
-        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 flex-wrap">
+        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 overflow-x-auto">
           {TABS.map(t => {
             const Icon = t.icon
             const active = tab === t.id
             return (
               <Tooltip key={t.id} text={t.tooltip} position="bottom" maxWidth={240}>
                 <button onClick={() => setTab(t.id)}
-                  className={cn('flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap',
+                  className={cn('flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 min-h-[40px]',
                     active ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg' : 'text-white/50 hover:text-white/80 hover:bg-white/[0.05]')}>
                   <Icon size={12} />{t.label}
                 </button>

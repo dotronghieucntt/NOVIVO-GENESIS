@@ -72,7 +72,7 @@ class MemoryBody(BaseModel):
 # ─── Endpoints ────────────────────────────────────────────────────────────────
 
 @router.get("/reference")
-def get_reference():
+def get_reference(_user = Depends(get_current_user)):
     """Static reference tables for the frontend."""
     return {
         "stages":      svc.SOCIAL_STAGES,
@@ -82,12 +82,12 @@ def get_reference():
 
 
 @router.get("/{universe_id}")
-def get_full_map(universe_id: int, db: Session = Depends(get_db)):
+def get_full_map(universe_id: int, db: Session = Depends(get_db), _user = Depends(get_current_user)):
     return svc.get_full_map(db, universe_id)
 
 
 @router.get("/{universe_id}/profile")
-def get_profile(universe_id: int, db: Session = Depends(get_db)):
+def get_profile(universe_id: int, db: Session = Depends(get_db), _user = Depends(get_current_user)):
     em = svc.get_map(db, universe_id)
     if em is None:
         return {"has_map": False, "universe_id": universe_id}
@@ -95,13 +95,31 @@ def get_profile(universe_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{universe_id}")
-def upsert(universe_id: int, body: EvolutionUpsertBody, db: Session = Depends(get_db)):
+def upsert(
+    universe_id: int,
+    body: EvolutionUpsertBody,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
     data = {k: v for k, v in body.model_dump().items() if v is not None}
-    return svc.upsert_map(db, universe_id, data)
+    result = svc.upsert_map(db, universe_id, data)
+    # LUẬT 1 — ghi trail
+    try:
+        from services import trail_service
+        from models.trail import ActionType
+        trail_service.record(
+            db=db, actor_id=current_user.id, action_type=ActionType.module_edit,
+            detail={"module": "evolution_map", "universe_id": universe_id, "fields": list(data.keys())},
+            summary=f"🧬 {current_user.full_name or current_user.username} — Cập nhật Evolution Map Universe #{universe_id}",
+            universe_id=universe_id,
+        )
+    except Exception:
+        pass
+    return result
 
 
 @router.get("/{universe_id}/guide")
-def get_guide(universe_id: int, db: Session = Depends(get_db)):
+def get_guide(universe_id: int, db: Session = Depends(get_db), _user = Depends(get_current_user)):
     return svc.get_evolution_guide(db, universe_id)
 
 
@@ -198,7 +216,12 @@ def add_memory(
 
 
 @router.post("/{universe_id}/generate")
-async def generate(universe_id: int, body: GenerateBody, db: Session = Depends(get_db)):
+async def generate(
+    universe_id: int,
+    body: GenerateBody,
+    db: Session = Depends(get_db),
+    _user = Depends(get_current_user),
+):
     """AI-parse free-form text into structured evolution map fields."""
     aspect_instructions = {
         "all":        "Phân tích TOÀN BỘ: giai đoạn xã hội + social tensions, nhân vật arcs, luật lệ, thế hệ + DNA evolution, và ký ức tiến hóa (evolution memory).",

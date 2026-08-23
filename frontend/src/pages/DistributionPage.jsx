@@ -22,7 +22,7 @@ import { distributionApi, universeApi, productionApi, platformApi } from '@/lib/
 import toast from 'react-hot-toast'
 import { asArray, asStringArray } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, TEXTAREA, SELECT, LABEL, BTN_PRIMARY, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
+import { INPUT, INPUT_LG, TEXTAREA, SELECT, SELECT_LG, LABEL, BTN_PRIMARY, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
 
 // Tooltip
 
@@ -49,7 +49,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}>
+            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm min-h-[44px] transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}>
             {confirmLabel}
           </button>
         </div>
@@ -181,15 +181,15 @@ function EditScheduleModal({ schedule, onClose, onSaved }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl max-h-[90vh] flex flex-col"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-gray-800">
+        <div className="flex items-center justify-between p-5 border-b border-gray-800 flex-shrink-0">
           <h3 className="font-bold text-white flex items-center gap-2">
             <Edit2 size={15} className="text-violet-400" /> Chỉnh sửa lịch đăng
           </h3>
           <button onClick={onClose} className={ICON_BTN}><X size={15} /></button>
         </div>
-        <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        <div className="p-5 space-y-3 flex-1 min-h-0 overflow-y-auto">
           <div>
             <label className={LABEL}>Nền tảng</label>
             <PlatformBadge platform={schedule.platform} />
@@ -201,7 +201,7 @@ function EditScheduleModal({ schedule, onClose, onSaved }) {
                 <Info size={10} className="text-gray-600 cursor-help" />
               </Tooltip>
             </label>
-            <input type="datetime-local" className={INPUT + ' text-xs'}
+            <input type="datetime-local" className={INPUT_LG + ' text-xs'}
               value={form.scheduled_at} onChange={e => setForm(f => ({ ...f, scheduled_at: e.target.value }))} />
           </div>
           <div>
@@ -255,7 +255,7 @@ function EditScheduleModal({ schedule, onClose, onSaved }) {
               value={form.thumbnail_variant} onChange={e => setForm(f => ({ ...f, thumbnail_variant: e.target.value }))} />
           </div>
         </div>
-        <div className="flex gap-3 p-5 border-t border-gray-800">
+        <div className="flex gap-3 p-5 border-t border-gray-800 flex-shrink-0">
           <Tooltip text="Lưu tất cả thay đổi vào lịch đăng." position="top">
             <button onClick={save} disabled={saving} className={`flex-1 ${BTN_PRIMARY}`}>
               {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
@@ -330,7 +330,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5 flex-shrink-0">
+          <div className="flex flex-col gap-2 flex-shrink-0">
             <Tooltip text={expanded ? 'Thu gọn chi tiết' : 'Xem caption và hashtag đầy đủ'} position="left" maxWidth={200}>
               <button onClick={() => setExpanded(v => !v)} className={ICON_BTN}>
                 {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -344,7 +344,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
             {s.status === 'scheduled' && (
               <Tooltip text="Đánh dấu bài này đã đăng thành công" position="left" maxWidth={220}>
                 <button onClick={() => setShowUrlInput(v => !v)}
-                  className="p-1.5 rounded-lg text-green-500/70 hover:text-green-400 hover:bg-green-500/10 transition-colors">
+                  className="p-2 rounded-lg text-green-500/70 hover:text-green-400 hover:bg-green-500/10 transition-colors">
                   <CheckCircle2 size={13} />
                 </button>
               </Tooltip>
@@ -352,7 +352,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
             {s.status === 'scheduled' && (
               <Tooltip text="Đánh dấu lần đăng này thất bại" position="left" maxWidth={180}>
                 <button onClick={() => setConfirmFailed(true)}
-                  className="p-1.5 rounded-lg text-red-500/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                  className="p-2 rounded-lg text-red-500/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                   <XCircle size={13} />
                 </button>
               </Tooltip>
@@ -360,7 +360,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
             {(s.status === 'failed' || s.status === 'cancelled') && (
               <Tooltip text="Đặt lại về Chờ đăng để thử lại" position="left" maxWidth={200}>
                 <button onClick={() => onRetry(s.id)}
-                  className="p-1.5 rounded-lg text-amber-500/70 hover:text-amber-400 hover:bg-amber-500/10 transition-colors">
+                  className="p-2 rounded-lg text-amber-500/70 hover:text-amber-400 hover:bg-amber-500/10 transition-colors">
                   <RotateCcw size={12} />
                 </button>
               </Tooltip>
@@ -368,7 +368,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
             {s.status === 'scheduled' && (
               <Tooltip text="Huỷ lịch đăng này (admin)" position="left" maxWidth={180}>
                 <button onClick={() => setConfirmCancel(true)}
-                  className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                  className="p-2 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                   <Trash2 size={11} />
                 </button>
               </Tooltip>
@@ -401,12 +401,12 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-gray-500">Caption đầy đủ</span>
                     <Tooltip text="Sao chép caption" position="left">
-                      <button onClick={handleCopyCaption} className="p-1 rounded text-gray-600 hover:text-white transition-colors">
+                      <button onClick={handleCopyCaption} className={ICON_BTN}>
                         {copiedCaption ? <Check size={10} className="text-green-400" /> : <Copy size={10} />}
                       </button>
                     </Tooltip>
                   </div>
-                  <p className="text-gray-300 leading-relaxed bg-gray-950 rounded-xl p-2.5 border border-gray-800 whitespace-pre-wrap">{s.caption}</p>
+                  <p className="text-gray-300 leading-relaxed bg-gray-950 rounded-xl p-2.5 border border-gray-800 whitespace-pre-wrap break-words">{s.caption}</p>
                 </div>
               )}
               {asArray(s.hashtags).length > 0 && (
@@ -414,12 +414,12 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-gray-500">Hashtag ({s.hashtags.length})</span>
                     <Tooltip text="Sao chép toàn bộ hashtag" position="left">
-                      <button onClick={handleCopyHashtags} className="p-1 rounded text-gray-600 hover:text-white transition-colors">
+                      <button onClick={handleCopyHashtags} className={ICON_BTN}>
                         {copiedHashtags ? <Check size={10} className="text-green-400" /> : <Copy size={10} />}
                       </button>
                     </Tooltip>
                   </div>
-                  <p className="text-violet-400/80 bg-gray-950 rounded-xl p-2.5 border border-gray-800 leading-relaxed">
+                  <p className="text-violet-400/80 bg-gray-950 rounded-xl p-2.5 border border-gray-800 leading-relaxed break-words">
                     {asArray(s.hashtags).map(h => `#${h}`).join(' ')}
                   </p>
                 </div>
@@ -433,7 +433,7 @@ function ScheduleCard({ s, onMarkPosted, onMarkFailed, onCancel, onRetry, onEdit
               {s.notes && (
                 <div>
                   <span className="text-xs font-semibold text-gray-500 block mb-1">Ghi chú nội bộ</span>
-                  <p className="text-gray-400 leading-relaxed">{s.notes}</p>
+                  <p className="text-gray-400 leading-relaxed break-words">{s.notes}</p>
                 </div>
               )}
               {s.created_at && (
@@ -601,8 +601,8 @@ function AIPlanPanel({ episodeId, universeId, onScheduleCreated }) {
                             <p className="text-xs font-semibold text-gray-500 mb-1">Tiêu đề ({titles.length})</p>
                             {titles.map((t, ti) => (
                               <div key={ti} className="flex items-start gap-2 mb-1">
-                                <span className="text-violet-400 font-bold mt-0.5">{ti + 1}.</span>
-                                <p className="text-gray-200 flex-1 leading-snug">{t}</p>
+                                <span className="text-violet-400 font-bold mt-0.5 flex-shrink-0">{ti + 1}.</span>
+                                <p className="text-gray-200 flex-1 min-w-0 leading-snug break-words">{t}</p>
                                 <Tooltip text="Sao chép tiêu đề" position="left">
                                   <button onClick={() => copyText(t)} className={ICON_BTN}><Copy size={10} /></button>
                                 </Tooltip>
@@ -618,7 +618,7 @@ function AIPlanPanel({ episodeId, universeId, onScheduleCreated }) {
                                 <button onClick={() => copyText(p.caption)} className={ICON_BTN}><Copy size={10} /></button>
                               </Tooltip>
                             </div>
-                            <p className="text-gray-400 leading-relaxed bg-gray-900 rounded-lg p-2 border border-gray-800">{p.caption}</p>
+                            <p className="text-gray-400 leading-relaxed bg-gray-900 rounded-lg p-2 border border-gray-800 break-words">{p.caption}</p>
                           </div>
                         )}
                         {asArray(p.hashtags).length > 0 && (
@@ -629,7 +629,7 @@ function AIPlanPanel({ episodeId, universeId, onScheduleCreated }) {
                                 <button onClick={() => copyText(p.hashtags.join(' '))} className={ICON_BTN}><Copy size={10} /></button>
                               </Tooltip>
                             </div>
-                            <p className="text-violet-400/80 leading-relaxed">{p.hashtags.join(' ')}</p>
+                            <p className="text-violet-400/80 leading-relaxed break-words">{p.hashtags.join(' ')}</p>
                           </div>
                         )}
                         {asArray(p.post_checklist).length > 0 && (
@@ -640,7 +640,8 @@ function AIPlanPanel({ episodeId, universeId, onScheduleCreated }) {
                             <ul className="space-y-0.5">
                               {asArray(p.post_checklist).map((item, idx) => (
                                 <li key={idx} className="text-xs text-gray-500 flex items-start gap-1.5">
-                                  <span className="text-green-400/50 mt-0.5 flex-shrink-0">✓</span>{item}
+                                  <span className="text-green-400/50 mt-0.5 flex-shrink-0">✓</span>
+                                  <span className="min-w-0 break-words">{item}</span>
                                 </li>
                               ))}
                             </ul>
@@ -648,7 +649,8 @@ function AIPlanPanel({ episodeId, universeId, onScheduleCreated }) {
                         )}
                         <div className="flex gap-2 pt-1 border-t border-gray-800">
                           <Tooltip text="Sao chép toàn bộ kế hoạch platform này" position="top" maxWidth={240}>
-                            <button onClick={() => copyAllPlan(p)} className={BTN_GHOST + ' text-xs py-1 flex-1'}>
+                            <button onClick={() => copyAllPlan(p)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800 transition-all disabled:opacity-40">
                               <Copy size={11} /> Copy tất cả
                             </button>
                           </Tooltip>
@@ -698,15 +700,15 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-        <Tooltip text="Chọn nền tảng để tạo gói nhiệm vụ cho nhân viên." position="top" maxWidth={220} className="w-full">
+        <Tooltip text="Chọn nền tảng để tạo gói nhiệm vụ cho nhân viên." position="top" maxWidth={220} className="w-full sm:flex-1">
           <select value={platform} onChange={e => setPlatform(e.target.value)}
-            className="text-xs px-2 py-1.5 rounded-xl bg-gray-950 border border-gray-700 text-gray-300 cursor-pointer focus:outline-none flex-1">
+            className="w-full text-xs px-2 py-1.5 rounded-xl bg-gray-950 border border-gray-700 text-gray-300 cursor-pointer focus:outline-none sm:flex-1">
             {PLATFORM_OPTIONS.map(p => <option key={p} value={p}>{PLATFORM_CONFIG[p]?.label || p}</option>)}
           </select>
         </Tooltip>
-        <Tooltip text="Tạo gói nhiệm vụ đầy đủ cho nhân viên: tiêu đề, caption, hashtag, giờ đăng, checklist." position="left" maxWidth={280}>
+        <Tooltip text="Tạo gói nhiệm vụ đầy đủ cho nhân viên: tiêu đề, caption, hashtag, giờ đăng, checklist." position="left" maxWidth={280} className="w-full sm:w-auto">
           <button onClick={load} disabled={loading || !episodeId}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/20 transition-colors disabled:opacity-40">
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/20 transition-colors disabled:opacity-40">
             {loading ? <Loader2 size={11} className="animate-spin" /> : <Package size={11} />}
             Tạo gói
           </button>
@@ -717,12 +719,12 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
         <div className="space-y-3 text-xs bg-gray-950 rounded-xl border border-gray-800 p-3">
           <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 px-3 py-2">
             <p className="font-bold text-amber-300 text-xs">GÓI NHIỆM VỤ #{String(episodeNumber || pkg.episode_number || '?').padStart(3, '0')}</p>
-            <p className="text-gray-400 mt-0.5">{PLATFORM_CONFIG[platform]?.label} — {pkg.episode_title || 'Chưa đặt tên'}</p>
+            <p className="text-gray-400 mt-0.5 break-words">{PLATFORM_CONFIG[platform]?.label} — {pkg.episode_title || 'Chưa đặt tên'}</p>
           </div>
           {pkg.posting?.timing && (
             <div>
               <p className="text-xs font-semibold text-gray-500 mb-0.5 flex items-center gap-1"><Clock size={10} /> Thời gian đăng</p>
-              <p className="text-gray-200">{pkg.posting.timing}</p>
+              <p className="text-gray-200 break-words">{pkg.posting.timing}</p>
             </div>
           )}
           {asArray(pkg.title_options).length > 0 && (
@@ -730,8 +732,8 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
               <p className="text-xs font-semibold text-gray-500 mb-1">Tiêu đề ({pkg.title_options.length})</p>
               {asArray(pkg.title_options).map((t, i) => (
                 <div key={i} className="flex items-start gap-2 mb-1">
-                  <span className="text-violet-400 font-bold">{i + 1}.</span>
-                  <p className="flex-1 text-gray-200">{t}</p>
+                  <span className="text-violet-400 font-bold flex-shrink-0">{i + 1}.</span>
+                  <p className="flex-1 min-w-0 text-gray-200 break-words">{t}</p>
                   <Tooltip text="Sao chép tiêu đề" position="left">
                     <button onClick={() => copyText(t)} className={ICON_BTN}><Copy size={10} /></button>
                   </Tooltip>
@@ -747,13 +749,13 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
                   <button onClick={() => copyText(pkg.posting.caption)} className={ICON_BTN}><Copy size={10} /></button>
                 </Tooltip>
               </div>
-              <p className="text-gray-400 rounded-xl bg-gray-900 border border-gray-800 p-2 leading-relaxed">{pkg.posting.caption}</p>
+              <p className="text-gray-400 rounded-xl bg-gray-900 border border-gray-800 p-2 leading-relaxed break-words">{pkg.posting.caption}</p>
             </div>
           )}
           {pkg.posting?.hashtag_guidance && (
             <div>
               <p className="text-xs font-semibold text-gray-500 mb-0.5">Hướng dẫn Hashtag</p>
-              <p className="text-gray-400">{pkg.posting.hashtag_guidance}</p>
+              <p className="text-gray-400 break-words">{pkg.posting.hashtag_guidance}</p>
             </div>
           )}
           {asArray(pkg.post_upload_checklist).length > 0 && (
@@ -762,7 +764,8 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
               <ul className="space-y-0.5">
                 {asArray(pkg.post_upload_checklist).map((item, i) => (
                   <li key={i} className="text-xs text-gray-500 flex items-start gap-1.5">
-                    <span className="text-green-400/60 mt-0.5 flex-shrink-0">✓</span>{item}
+                    <span className="text-green-400/60 mt-0.5 flex-shrink-0">✓</span>
+                    <span className="min-w-0 break-words">{item}</span>
                   </li>
                 ))}
               </ul>
@@ -774,7 +777,8 @@ function TaskPackagePanel({ episodeId, episodeNumber }) {
               <ul className="space-y-0.5">
                 {asArray(pkg.legal_checklist).map((item, i) => (
                   <li key={i} className="text-xs text-gray-500 flex items-start gap-1.5">
-                    <span className="text-amber-400/60 mt-0.5 flex-shrink-0">⚠</span>{item}
+                    <span className="text-amber-400/60 mt-0.5 flex-shrink-0">⚠</span>
+                    <span className="min-w-0 break-words">{item}</span>
                   </li>
                 ))}
               </ul>
@@ -849,7 +853,7 @@ function CreateScheduleForm({ episodeId, onCreated }) {
             </Tooltip>
           </label>
           <select value={form.platform} onChange={e => set('platform', e.target.value)}
-            className={SELECT + ' text-xs py-1.5'}>
+            className={SELECT_LG + ' text-xs py-1.5'}>
             {PLATFORM_OPTIONS.map(p => <option key={p} value={p}>{PLATFORM_CONFIG[p]?.label || p}</option>)}
           </select>
         </div>
@@ -861,7 +865,7 @@ function CreateScheduleForm({ episodeId, onCreated }) {
             </Tooltip>
           </label>
           <input type="datetime-local" value={form.scheduled_at} onChange={e => set('scheduled_at', e.target.value)}
-            className={INPUT + ' text-xs py-1.5'} />
+            className={INPUT_LG + ' text-xs py-1.5'} />
         </div>
       </div>
 
@@ -871,7 +875,7 @@ function CreateScheduleForm({ episodeId, onCreated }) {
           {asArray(optimalTimes.best_times).map(t => (
             <Tooltip key={t} text={`Điền ngày mai ${t} vào ô thời gian đăng`} position="top" maxWidth={200}>
               <button type="button" onClick={() => fillTime(t)}
-                className="text-xs px-2 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors">
+                className="text-xs px-2 py-1.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors">
                 {t}
               </button>
             </Tooltip>
@@ -1069,7 +1073,7 @@ export default function DistributionPage() {
 
       {/* Selector row */}
       <div className="px-4 sm:px-6 py-3 border-b border-gray-800 flex-shrink-0">
-        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
+        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
           <Tooltip text="Chọn Universe (vũ trụ nội dung) để xem các tập của nó." position="bottom" maxWidth={220} className="w-full md:w-auto">
             <select value={universeId} onChange={e => setUniverseId(e.target.value)}
               className={`${SELECT} w-full md:w-auto md:min-w-[150px] md:max-w-[180px] text-sm py-1.5`}>
@@ -1133,12 +1137,12 @@ export default function DistributionPage() {
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-2 sm:gap-3 md:gap-4 lg:gap-5">
               {schedules.length > 0 && <StatsBar schedules={schedules} />}
 
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <BarChart3 size={14} className="text-violet-400" />
-                  {selectedEp ? `Tập #${selectedEp.episode_number} — ${selectedEp.title || 'Chưa đặt tên'}` : `Tập #${episodeId}`}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2 min-w-0">
+                  <BarChart3 size={14} className="text-violet-400 flex-shrink-0" />
+                  <span className="truncate min-w-0">{selectedEp ? `Tập #${selectedEp.episode_number} — ${selectedEp.title || 'Chưa đặt tên'}` : `Tập #${episodeId}`}</span>
                 </h2>
-                <span className="text-xs text-gray-500">{displayedSchedules.length} / {schedules.length} lịch</span>
+                <span className="text-xs text-gray-500 flex-shrink-0 whitespace-nowrap">{displayedSchedules.length} / {schedules.length} lịch</span>
               </div>
 
               {loading && (
@@ -1164,7 +1168,7 @@ export default function DistributionPage() {
               )}
 
               {!loading && displayedSchedules.length > 0 && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 xl:grid xl:grid-cols-2 2xl:grid-cols-3 xl:items-start xl:gap-3">
                   {displayedSchedules.map(s => (
                     <ScheduleCard
                       key={s.id} s={s}
@@ -1188,11 +1192,11 @@ export default function DistributionPage() {
                   return (
                     <Tooltip key={tab.id} text={tab.tip} position="bottom" maxWidth={240}>
                       <button onClick={() => setRightTab(tab.id)}
-                        className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-all
+                        className={`min-w-0 flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-all
                           ${rightTab === tab.id
                             ? 'border-violet-500 text-violet-400'
                             : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
-                        <Icon size={12} /> {tab.label}
+                        <Icon size={12} className="flex-shrink-0" /> <span className="truncate">{tab.label}</span>
                       </button>
                     </Tooltip>
                   )

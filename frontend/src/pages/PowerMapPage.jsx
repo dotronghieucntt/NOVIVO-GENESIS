@@ -46,7 +46,7 @@ const ARC_STAGES = [
   { value: 'sa_nga',     label: 'Sa Ngã',     emoji: '🔥' },
   { value: 'dong_hoang', label: 'Đồng Hoang', emoji: '🏜' },
   { value: 'phuc_sinh',  label: 'Phục Sinh',  emoji: '⚡' },
-  { value: 'vuong_quoc', label: 'Vương Quốc', emoji: '👑' },
+  { value: 'cuc_thinh',  label: 'Vương Quốc', emoji: '👑' },
   { value: 'khai_huyen', label: 'Khải Huyền', emoji: '🌌' },
 ]
 
@@ -81,7 +81,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl'
+        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl'
         onClick={e => e.stopPropagation()}
       >
         <div className='flex flex-col items-center gap-3 mb-2 sm:mb-3 md:mb-4'>
@@ -94,7 +94,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         <div className='flex gap-2 sm:gap-3 md:gap-4'>
           <button
             onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}
+            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}
           >{confirmLabel}</button>
         </div>
       </motion.div>
@@ -167,10 +167,10 @@ function TagInput({ value = [], onChange, placeholder }) {
   return (
     <div className='flex flex-wrap gap-1.5 p-2 rounded-xl border border-gray-700 bg-gray-950 min-h-[44px] focus-within:border-violet-500/50 transition-colors'>
       {value.map(tag => (
-        <span key={tag} className='flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-violet-500/15 text-xs text-violet-300 border border-violet-500/20'>
+        <span key={tag} className='flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-violet-500/15 text-xs text-violet-300 border border-violet-500/20 max-w-full break-words'>
           {tag}
           <Tooltip text='Xoá luật này.' position='top' maxWidth={120}>
-            <button onClick={() => onChange(value.filter(t => t !== tag))} className='text-violet-400/50 hover:text-red-400 transition-colors ml-0.5'>
+            <button onClick={() => onChange(value.filter(t => t !== tag))} className='text-violet-400/50 hover:text-red-400 transition-colors p-1.5 -m-1 rounded-lg'>
               <X size={10} />
             </button>
           </Tooltip>
@@ -310,8 +310,14 @@ function ClassSystemEditor({ data, onChange }) {
         )}
         {classes.map((cls, idx) => (
           <div key={idx} className='rounded-xl border border-gray-800 bg-gray-900/60 p-3 space-y-3'>
-            <div className='flex items-center gap-2'>
-              <span className='text-[10px] font-bold text-gray-500 bg-gray-800 px-2 py-0.5 rounded-lg flex-shrink-0'>GC {idx+1}</span>
+            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
+              <div className='flex sm:hidden items-center justify-between'>
+                <span className='text-[10px] font-bold text-gray-500 bg-gray-800 px-2 py-0.5 rounded-lg'>GC {idx+1}</span>
+                <Tooltip text='Xoá giai cấp này. Có hiệu lực sau khi Lưu.' position='left' maxWidth={200}>
+                  <button onClick={() => setConfirmDeleteIdx(idx)} className={ICON_BTN + ' text-red-400/50 hover:text-red-400'}><Trash2 size={13} /></button>
+                </Tooltip>
+              </div>
+              <span className='hidden sm:inline text-[10px] font-bold text-gray-500 bg-gray-800 px-2 py-0.5 rounded-lg flex-shrink-0'>GC {idx+1}</span>
               <div className='grid grid-cols-1 sm:grid-cols-[1fr_90px_60px] gap-2 sm:gap-3 md:gap-4 lg:gap-5 flex-1 min-w-0'>
                 <div>
                   <FieldLabel label='Tên giai cấp' />
@@ -327,7 +333,7 @@ function ClassSystemEditor({ data, onChange }) {
                 </div>
               </div>
               <Tooltip text='Xoá giai cấp này. Có hiệu lực sau khi Lưu.' position='left' maxWidth={200}>
-                <button onClick={() => setConfirmDeleteIdx(idx)} className={ICON_BTN + ' text-red-400/50 hover:text-red-400 mt-5 flex-shrink-0'}><Trash2 size={13} /></button>
+                <button onClick={() => setConfirmDeleteIdx(idx)} className={ICON_BTN + ' hidden sm:inline-flex text-red-400/50 hover:text-red-400 sm:mt-5 flex-shrink-0'}><Trash2 size={13} /></button>
               </Tooltip>
             </div>
             <div>
@@ -513,9 +519,9 @@ function CompanyPowerTab({ data, onChange, defaultTiers, defaultLaws }) {
               </Tooltip>
             </div>
             <p className='text-[11px] text-gray-400 leading-relaxed'>{law.description}</p>
-            <div className='flex items-center gap-1.5 mt-1.5'>
-              <ArrowRight size={9} className='text-gray-600 flex-shrink-0' />
-              <p className='text-[10px] text-gray-600 italic'>{law.mechanism}</p>
+            <div className='flex items-start gap-1.5 mt-1.5'>
+              <ArrowRight size={9} className='text-gray-600 flex-shrink-0 mt-0.5' />
+              <p className='text-[10px] text-gray-600 italic leading-relaxed min-w-0'>{law.mechanism}</p>
             </div>
           </div>
         ))}
@@ -774,7 +780,7 @@ function GenerateModal({ universeId, onClose, onSuccess }) {
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <motion.div className='w-full max-w-lg rounded-2xl border border-gray-700 bg-gray-900 p-6 space-y-4 shadow-2xl' initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.94, opacity: 0 }}>
+      <motion.div className='w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-5 sm:p-6 space-y-4 shadow-2xl' initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.94, opacity: 0 }}>
         <div className='flex items-center gap-2 sm:gap-3 md:gap-4'>
           <div className='w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0'>
             <Sparkles size={16} className='text-amber-400' />
@@ -930,35 +936,37 @@ export default function PowerMapPage() {
   return (
     <div className='flex-1 flex flex-col overflow-hidden bg-gray-950'>
       {/* ─── Header ─── */}
-      <div className='flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex-shrink-0 flex-wrap gap-2'>
-        <div className='flex items-center gap-2 sm:gap-3'>
-          <div className='w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-amber-500/15 flex items-center justify-center'>
+      <div className='flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex-shrink-0 flex-wrap gap-3'>
+        <div className='flex items-center gap-2 sm:gap-3 min-w-0'>
+          <div className='w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0'>
             <Crown size={16} className='sm:size-[18px] text-amber-400' />
           </div>
-          <div>
-            <h1 className='text-base sm:text-lg font-bold text-white flex items-center gap-2'>
-              Chính Trị / Quyền Lực / Giai Cấp
-              <span className='text-xs text-gray-600 font-normal bg-gray-800/80 px-2 py-0.5 rounded-lg'>Module 19</span>
+          <div className='min-w-0'>
+            <h1 className='text-base sm:text-lg font-bold text-white flex items-center flex-wrap gap-2'>
+              <span className='truncate min-w-0'>Chính Trị / Quyền Lực / Giai Cấp</span>
+              <span className='text-xs text-gray-600 font-normal bg-gray-800/80 px-2 py-0.5 rounded-lg flex-shrink-0'>Module 19</span>
             </h1>
-            <p className='text-[11px] sm:text-xs text-gray-500'>Quyền lực không bao giờ đứng yên — luôn có kẻ muốn lên, luôn có kẻ sợ xuống.</p>
+            <p className='hidden sm:block text-xs text-gray-500'>Quyền lực không bao giờ đứng yên — luôn có kẻ muốn lên, luôn có kẻ sợ xuống.</p>
           </div>
         </div>
-        <div className='flex items-center gap-2'>
-          <Tooltip text='Chọn vũ trụ nội dung để xem và chỉnh sửa Power Map.' position='bottom' maxWidth={200} className="w-full">
-            <select className={`${SELECT} w-full sm:max-w-[200px]`} value={universeId} onChange={e => setUniverseId(e.target.value)}>
+        <div className='flex items-center gap-2 w-full sm:w-auto'>
+          <Tooltip text='Chọn vũ trụ nội dung để xem và chỉnh sửa Power Map.' position='bottom' maxWidth={200} className="flex-1 min-w-0 sm:flex-none">
+            <select className={`${SELECT} w-full sm:max-w-[200px] truncate`} value={universeId} onChange={e => setUniverseId(e.target.value)}>
               <option value=''>-- Chọn vũ trụ --</option>
               {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </Tooltip>
-          <Tooltip text='Generate Power Map với AI — mô tả Vũ trụ tự nhiên, AI phân tích và điền cấu trúc.' position='bottom' maxWidth={240}>
+          <Tooltip text='Generate Power Map với AI — mô tả Vũ trụ tự nhiên, AI phân tích và điền cấu trúc.' position='bottom' maxWidth={240} className="flex-shrink-0">
             <button onClick={() => setShowGenerate(true)} disabled={!universeId}
-              className='inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-sm font-medium text-amber-300 transition-all disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap'
+              className='flex-shrink-0 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-sm font-medium text-amber-300 min-h-[44px] transition-all disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap'
             >
-              <Sparkles size={14} /> Generate AI
+              <Sparkles size={14} className='flex-shrink-0' />
+              <span className='hidden sm:inline'>Generate AI</span>
+              <span className='sm:hidden'>AI</span>
             </button>
           </Tooltip>
-          <Tooltip text='Làm mới dữ liệu từ server.' position='bottom' maxWidth={160}>
-            <button onClick={load} disabled={!universeId || loading} className={ICON_BTN}>
+          <Tooltip text='Làm mới dữ liệu từ server.' position='bottom' maxWidth={160} className="flex-shrink-0">
+            <button onClick={load} disabled={!universeId || loading} className={ICON_BTN + ' flex-shrink-0'}>
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
@@ -1085,26 +1093,27 @@ export default function PowerMapPage() {
                   </div>
 
                   {/* Footer */}
-                  <div className='px-5 py-3.5 border-t border-gray-800 flex items-center justify-between flex-shrink-0'>
-                    <div className='flex items-center gap-2'>
+                  <div className='px-4 sm:px-5 py-3 sm:py-3.5 border-t border-gray-800 flex items-center justify-between gap-2 flex-shrink-0'>
+                    <div className='flex items-center gap-2 min-w-0'>
                       {dirty ? (
-                        <span className='text-xs text-amber-400 flex items-center gap-1.5'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse' />
-                          Có thay đổi chưa lưu
+                        <span className='text-xs text-amber-400 flex items-center gap-1.5 min-w-0'>
+                          <span className='w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0' />
+                          <span className='truncate'>Có thay đổi chưa lưu</span>
                         </span>
                       ) : (
-                        <span className='text-xs text-gray-600 flex items-center gap-1.5'>
-                          <CheckCircle size={11} className='text-emerald-500/50' /> Đã đồng bộ
+                        <span className='text-xs text-gray-600 flex items-center gap-1.5 min-w-0'>
+                          <CheckCircle size={11} className='text-emerald-500/50 flex-shrink-0' /> <span className='truncate'>Đã đồng bộ</span>
                         </span>
                       )}
-                      <Tooltip text='Phím tắt: Ctrl+S để lưu nhanh.' position='top' maxWidth={180}>
-                        <span className='text-[10px] text-gray-700 bg-gray-800 px-1.5 py-0.5 rounded font-mono'>Ctrl+S</span>
+                      <Tooltip text='Phím tắt: Ctrl+S để lưu nhanh.' position='top' maxWidth={180} className="flex-shrink-0">
+                        <span className='hidden sm:inline-block text-[10px] text-gray-700 bg-gray-800 px-1.5 py-0.5 rounded font-mono'>Ctrl+S</span>
                       </Tooltip>
                     </div>
-                    <Tooltip text={!dirty ? 'Không có thay đổi để lưu.' : 'Lưu toàn bộ Power Map. Confidence tính lại tự động.'} position='top' maxWidth={240}>
-                      <button onClick={handleSave} disabled={saving || !dirty} className={BTN_PRIMARY}>
+                    <Tooltip text={!dirty ? 'Không có thay đổi để lưu.' : 'Lưu toàn bộ Power Map. Confidence tính lại tự động.'} position='top' maxWidth={240} className="flex-shrink-0">
+                      <button onClick={handleSave} disabled={saving || !dirty} className={BTN_PRIMARY + ' flex-shrink-0 whitespace-nowrap px-3 sm:px-4'}>
                         {saving ? <Loader2 size={13} className='animate-spin' /> : <Save size={13} />}
-                        {saving ? 'Đang lưu...' : 'Lưu Power Map'}
+                        <span className='hidden sm:inline'>{saving ? 'Đang lưu...' : 'Lưu Power Map'}</span>
+                        <span className='sm:hidden'>{saving ? 'Lưu...' : 'Lưu'}</span>
                       </button>
                     </Tooltip>
                   </div>

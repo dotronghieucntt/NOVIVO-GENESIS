@@ -172,8 +172,9 @@ def add_chronicle(
     universe_id: int,
     body: ChronicleBody,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
+    _require_manager(user)
     event = LoreChronicleEvent(
         universe_id=universe_id,
         source="manual",
@@ -249,21 +250,24 @@ def list_locations(
     universe_id: int,
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ):
     q = db.query(LoreLocation).filter(LoreLocation.universe_id == universe_id)
     if status:
         q = q.filter(LoreLocation.status == status)
-    items = q.order_by(LoreLocation.id).limit(limit).all()
-    return {"total": len(items), "items": [_loc_out(i) for i in items]}
+    total = q.count()
+    items = q.order_by(LoreLocation.id).offset(offset).limit(limit).all()
+    return {"total": total, "items": [_loc_out(i) for i in items]}
 
 
 @router.post("/{universe_id}/locations", status_code=201)
 def add_location(
     universe_id: int, body: LocationBody,
-    db: Session = Depends(get_db), _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
+    _require_manager(user)
     loc = LoreLocation(universe_id=universe_id, **body.model_dump())
     db.add(loc)
     db.flush()
@@ -315,20 +319,23 @@ def list_artifacts(
     universe_id: int,
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db), _user: User = Depends(get_current_user),
 ):
     q = db.query(LoreArtifact).filter(LoreArtifact.universe_id == universe_id)
     if status:
         q = q.filter(LoreArtifact.status == status)
-    items = q.order_by(LoreArtifact.id).limit(limit).all()
-    return {"total": len(items), "items": [_art_out(i) for i in items]}
+    total = q.count()
+    items = q.order_by(LoreArtifact.id).offset(offset).limit(limit).all()
+    return {"total": total, "items": [_art_out(i) for i in items]}
 
 
 @router.post("/{universe_id}/artifacts", status_code=201)
 def add_artifact(
     universe_id: int, body: ArtifactBody,
-    db: Session = Depends(get_db), _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
+    _require_manager(user)
     art = LoreArtifact(universe_id=universe_id, **body.model_dump())
     db.add(art)
     db.flush()
@@ -400,20 +407,23 @@ def list_mysteries(
     universe_id: int,
     status: Optional[str] = Query(None, description="active | solved"),
     limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db), _user: User = Depends(get_current_user),
 ):
     q = db.query(LoreMystery).filter(LoreMystery.universe_id == universe_id)
     if status:
         q = q.filter(LoreMystery.status == status)
-    items = q.order_by(LoreMystery.tension_level.desc()).limit(limit).all()
-    return {"total": len(items), "items": [_mys_out(i) for i in items]}
+    total = q.count()
+    items = q.order_by(LoreMystery.tension_level.desc()).offset(offset).limit(limit).all()
+    return {"total": total, "items": [_mys_out(i) for i in items]}
 
 
 @router.post("/{universe_id}/mysteries", status_code=201)
 def add_mystery(
     universe_id: int, body: MysteryBody,
-    db: Session = Depends(get_db), _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
+    _require_manager(user)
     mys = LoreMystery(universe_id=universe_id, **body.model_dump())
     db.add(mys)
     db.flush()
@@ -448,9 +458,10 @@ def update_mystery(
 @router.post("/{universe_id}/mysteries/{mid}/clue")
 def add_clue(
     universe_id: int, mid: int, body: AddClueBody,
-    db: Session = Depends(get_db), _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     """Thêm manh mối mới vào một bí ẩn."""
+    _require_manager(user)
     mys = _get_or_404(db, LoreMystery, universe_id, mid)
     clues = list(mys.clues or [])
     clues.append({"ep": body.ep, "clue": body.clue})
@@ -515,10 +526,10 @@ def list_community_memory(
         "items": [
             {
                 "id": s.id,
-                "signal_type": s.signal_type.value if hasattr(s.signal_type, 'value') else s.signal_type,
-                "content": s.content,
+                "signal_type": s.platform.value if hasattr(s.platform, 'value') else s.platform,
+                "content": s.comment_text,
                 "priority_score": s.priority_score,
-                "source": getattr(s, 'source', None),
+                "source": s.author_handle,
             }
             for s in signals
         ],

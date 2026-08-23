@@ -1250,6 +1250,19 @@ Sáng tác Tập {next_ep_num} của vũ trụ "{universe.name}".
     data["timeline"] = timeline
     data["total_duration_ms"] = total_ms
 
+    # Re-check right before persisting — the Gemini/Claude call above can take
+    # 20-60s, during which a concurrent request (double-click, a second browser
+    # tab, or Department's own run_orchestrator call) could have already created
+    # this episode_number. This shrinks the double-create race window from the
+    # full generation time down to milliseconds. Not a substitute for a DB-level
+    # unique constraint, but existing installs use Base.metadata.create_all()
+    # (no migrations), so a schema change wouldn't retroactively apply anyway.
+    if db.query(Episode).filter(
+        Episode.universe_id == universe_id,
+        Episode.episode_number == next_ep_num,
+    ).first():
+        raise ValueError(f"Tập {next_ep_num} đã được tạo bởi một yêu cầu khác trong lúc xử lý — vui lòng tải lại danh sách tập.")
+
     # Persist Episode
     _giao_thoa_meta = {
         "activated_archetypes":    data.get("activated_archetypes", []),

@@ -10,7 +10,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   GitBranch, ChevronRight, CheckCircle2, AlertTriangle, Lock,
-  Plus, BookOpen, Swords, RefreshCw, ChevronDown, ChevronUp,
+  Plus, BookOpen, RefreshCw, ChevronDown, ChevronUp,
   Eye, Flag, Shield, Clipboard, ClipboardCheck, Edit3, Save,
   Sparkles, X, Info,
 } from 'lucide-react'
@@ -92,7 +92,7 @@ function OverallArcBar({ stages = [], currentStage, stageProgress }) {
                       style={{ background: cfg.dot }} />
                   )}
                 </div>
-                <p className={`absolute top-full mt-1.5 text-[9px] font-medium text-center whitespace-nowrap
+                <p className={`absolute top-full mt-1.5 text-[9px] font-medium text-center break-words
                   ${isCurrent ? cfg.text : isFuture ? 'text-gray-700' : 'text-gray-500'}`}
                   style={{ maxWidth: 52, whiteSpace: 'normal', lineHeight: 1.2 }}>
                   {stage.label}
@@ -166,7 +166,7 @@ function StageDetail({ stage, isCurrent, progress, stageStartedEp, episodeCount,
   return (
     <div className={`rounded-2xl border p-5 ${cfg.bg} ${cfg.border}`}>
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 mb-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
           <span className="text-3xl leading-none">{cfg.emoji}</span>
           <div>
@@ -317,7 +317,7 @@ function StageDetail({ stage, isCurrent, progress, stageStartedEp, episodeCount,
               </p>
               <div className="flex gap-2">
                 <button onClick={() => { onAdvance(); setShowAdvConfirm(false) }} disabled={loading}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm bg-orange-600 hover:bg-orange-500 text-white transition-all disabled:opacity-40">
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm min-h-[40px] sm:min-h-[44px] bg-orange-600 hover:bg-orange-500 text-white transition-all disabled:opacity-40">
                   {loading ? 'Đang chuyển...' : 'Xác nhận chuyển'}
                 </button>
                 <button onClick={() => setShowAdvConfirm(false)} className={BTN_GHOST}>Hủy</button>
@@ -358,7 +358,7 @@ function SeasonCard({ season, isActive, onEdit }) {
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${isActive ? 'bg-violet-500/20 text-violet-300' : 'bg-gray-800/50 text-gray-500'}`}>
             S{season.season_number}
           </span>
-          <span className="text-sm font-medium text-gray-200 truncate">{season.title}</span>
+          <span className="text-sm font-medium text-gray-200 truncate flex-1 min-w-0">{season.title}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {isActive    && <span className="text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 rounded-full">Đang chạy</span>}
             {season.is_complete && <span className="text-[9px] text-gray-500 bg-gray-800/50 px-1.5 rounded-full">Done</span>}
@@ -368,7 +368,7 @@ function SeasonCard({ season, isActive, onEdit }) {
           {!season.is_complete && onEdit && (
             <Tooltip text="Chỉnh sửa tiêu đề, premise, boss conflict, số tập mục tiêu của Season." position="left" maxWidth={240}>
               <div role="button" onClick={e => { e.stopPropagation(); onEdit(season) }}
-                className="p-1 text-gray-600 hover:text-gray-300 transition-colors rounded cursor-pointer">
+                className="p-2.5 -m-1 text-gray-600 hover:text-gray-300 transition-colors rounded-lg cursor-pointer">
                 <Edit3 size={12} />
               </div>
             </Tooltip>
@@ -399,19 +399,19 @@ function SeasonCard({ season, isActive, onEdit }) {
               {season.premise && (
                 <div className="bg-gray-800/50 rounded-xl p-2.5">
                   <p className="text-[10px] font-semibold text-gray-500 mb-1">Premise</p>
-                  <p className="text-xs text-gray-200">{season.premise}</p>
+                  <p className="text-xs text-gray-200 break-words">{season.premise}</p>
                 </div>
               )}
               {season.boss_conflict && (
                 <div className="bg-gray-800/50 rounded-xl p-2.5">
                   <p className="text-[10px] font-semibold text-gray-500 mb-1">Boss Conflict</p>
-                  <p className="text-xs text-gray-200">{season.boss_conflict}</p>
+                  <p className="text-xs text-gray-200 break-words">{season.boss_conflict}</p>
                 </div>
               )}
               {season.resolution && (
                 <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-2.5 md:col-span-2">
                   <p className="text-[10px] font-semibold text-emerald-400 mb-1">Kết thúc</p>
-                  <p className="text-xs text-gray-200">{season.resolution}</p>
+                  <p className="text-xs text-gray-200 break-words">{season.resolution}</p>
                 </div>
               )}
               <div className="md:col-span-2 flex flex-wrap items-center gap-3 text-[10px] text-gray-500 pt-1 border-t border-gray-800/50">
@@ -422,7 +422,7 @@ function SeasonCard({ season, isActive, onEdit }) {
                 <span>Arc: {Math.round((season.arc_progress || 0) * 100)}%</span>
                 {season.tone_start && (
                   <Tooltip text="Tone cảm xúc diễn biến từ đầu đến cuối mùa." position="top" maxWidth={200}>
-                    <span className="cursor-help">Tone: {season.tone_start} → {season.tone_end || '?'}</span>
+                    <span className="cursor-help break-words">Tone: {season.tone_start} → {season.tone_end || '?'}</span>
                   </Tooltip>
                 )}
               </div>
@@ -457,7 +457,7 @@ function CreateSeasonModal({ onClose, onCreate, loading }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
         <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2">
           <Plus size={16} className="text-violet-400" /> Tạo Season mới
@@ -518,10 +518,10 @@ function CompleteSeasonModal({ season, onClose, onComplete, loading }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
-        <h3 className="text-base font-bold text-white mb-2 flex items-center gap-2">
-          <Flag size={16} className="text-emerald-400" /> Kết thúc {season?.title}
+        <h3 className="text-base font-bold text-white mb-2 flex items-center gap-2 break-words">
+          <Flag size={16} className="text-emerald-400 flex-shrink-0" /> Kết thúc {season?.title}
         </h3>
         <p className="text-xs text-gray-500 mb-4">Nhập kết thúc của mùa này để lưu vào lịch sử.</p>
         <textarea className={TEXTAREA} rows={3}
@@ -529,7 +529,7 @@ function CompleteSeasonModal({ season, onClose, onComplete, loading }) {
           value={resolution} onChange={e => setResolution(e.target.value)} />
         <div className="flex gap-2 mt-4">
           <button onClick={() => resolution.trim() && onComplete(resolution)} disabled={loading || !resolution.trim()}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 text-white transition-all disabled:opacity-40">
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm min-h-[40px] sm:min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white transition-all disabled:opacity-40">
             {loading ? 'Đang lưu...' : 'Kết thúc Season'}
           </button>
           <button onClick={onClose} className={BTN_GHOST}>Hủy</button>
@@ -561,13 +561,13 @@ function EditSeasonModal({ season, onClose, onSave, loading }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Edit3 size={16} className="text-violet-400" /> Chỉnh sửa Season {season.season_number}
           </h3>
-          <button onClick={onClose} className="text-gray-600 hover:text-gray-300 transition-colors"><X size={16} /></button>
+          <button onClick={onClose} className="p-2 -m-2 text-gray-600 hover:text-gray-300 transition-colors rounded-lg"><X size={16} /></button>
         </div>
         <div className="space-y-3">
           <div>
@@ -637,30 +637,30 @@ function RebirthModal({ universeName, onClose, onRebirth, loading }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(8px)' }} onClick={onClose}>
       <motion.div initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border border-purple-500/40"
+        className="w-full max-w-lg rounded-2xl overflow-x-hidden overflow-y-auto max-h-[90vh] shadow-2xl border border-purple-500/40"
         style={{ background: 'linear-gradient(135deg, #0a0a18, #0d0d1c)' }}
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="relative p-6 pb-4"
+        <div className="relative p-4 sm:p-6 pb-3 sm:pb-4"
           style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.18), rgba(139,92,246,0.04))' }}>
           <div className="flex items-start justify-between">
             <div>
               <div className="text-4xl mb-2 leading-none">✨</div>
-              <h3 className="text-xl font-bold text-purple-200">Khải Huyền — Tái Sinh Vũ Trụ</h3>
+              <h3 className="text-lg sm:text-xl font-bold text-purple-200">Khải Huyền — Tái Sinh Vũ Trụ</h3>
               <p className="text-xs text-gray-400 mt-1">Trời cũ đất cũ qua đi. Hành trình mới bắt đầu ở tầm cao hơn.</p>
             </div>
-            <button onClick={onClose} className="text-gray-600 hover:text-gray-300 transition-colors mt-1">
+            <button onClick={onClose} className="p-2 -m-2 text-gray-600 hover:text-gray-300 transition-colors rounded-lg">
               <X size={18} />
             </button>
           </div>
         </div>
 
-        <div className="p-6 pt-4 space-y-3">
+        <div className="p-4 sm:p-6 pt-4 space-y-3">
           {/* Warning */}
           <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
             <p className="text-xs text-amber-300 font-semibold mb-1">⚠️ Hành động không thể hoàn tác</p>
-            <p className="text-xs text-gray-400 leading-relaxed">
+            <p className="text-xs text-gray-400 leading-relaxed break-words">
               Universe <strong className="text-white">"{universeName}"</strong> sẽ được{' '}
               <strong className="text-amber-300">lưu trữ (archived)</strong> — không bị xóa, toàn bộ lịch sử và lore giữ nguyên.
               Universe mới sẽ kế thừa DNA đầy đủ và bắt đầu từ giai đoạn Khai Sinh.
@@ -786,7 +786,7 @@ export default function ArcPage() {
       await arcApi.updateNotes(parseInt(universeId), { stage_notes: notes })
       toast.success('Đã lưu ghi chú')
       load()
-    } catch { toast.error('Lỗi lưu ghi chú') }
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi lưu ghi chú') }
     finally { setActionLoading(false) }
   }
 
@@ -866,35 +866,35 @@ export default function ArcPage() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-gray-950">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex-shrink-0 gap-2 sm:gap-3 flex-nowrap">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-3 sm:px-6 py-2.5 sm:py-4 border-b border-gray-800 flex-shrink-0 gap-2 sm:gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center flex-shrink-0">
             <GitBranch size={18} className="text-violet-400" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-white leading-tight">Dòng Thời Gian</h1>
-            <p className="text-xs text-gray-500 mt-0.5">MacroArc (6 giai đoạn Biblical) + SeasonArc — tầng thứ 1 của Orchestrator</p>
+            <h1 className="text-base sm:text-lg font-bold text-white leading-tight truncate">Dòng Thời Gian</h1>
+            <p className="hidden sm:block text-xs text-gray-500 mt-0.5">MacroArc (6 giai đoạn Biblical) + SeasonArc — tầng thứ 1 của Orchestrator</p>
           </div>
         </div>
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
           {/* Rebirth button — glowing, only visible at khai_huyen */}
           {isAtKhaiHuyen && (
             <Tooltip text="Universe đã hoàn thành Khải Huyền. Archive và khai sinh Universe mới kế thừa toàn bộ DNA." position="bottom" maxWidth={300}>
               <button onClick={() => setShowRebirth(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-semibold text-purple-300 border border-purple-500/50 hover:bg-purple-500/15 transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-semibold text-purple-300 border border-purple-500/50 hover:bg-purple-500/15 transition-all flex-shrink-0"
                 style={{ animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite' }}>
                 <Sparkles size={12} /> ✨ Khởi Đầu Lại
               </button>
             </Tooltip>
           )}
-          <Tooltip text="Chọn vũ trụ để xem dòng thời gian của nó." position="bottom" maxWidth={200}>
+          <Tooltip text="Chọn vũ trụ để xem dòng thời gian của nó." position="bottom" maxWidth={200} className="flex-1 sm:flex-none min-w-0">
             <select className={`${SELECT} w-full sm:max-w-[200px]`} value={universeId} onChange={e => setUniverseId(e.target.value)}>
               <option value="" style={{ background: '#030712' }}>Chọn vũ trụ...</option>
               {universes.map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
             </select>
           </Tooltip>
           <Tooltip text="Tải lại dữ liệu Dòng Thời Gian." position="bottom">
-            <button onClick={load} disabled={loading} className={`${BTN_GHOST} p-2`}>
+            <button onClick={load} disabled={loading} className={`${BTN_GHOST} p-2 flex-shrink-0`}>
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
@@ -908,15 +908,16 @@ export default function ArcPage() {
             <p className="text-sm">Chọn một vũ trụ để xem Dòng Thời Gian</p>
           </div>
         </div>
-      ) : loading && !arcState ? (
+      ) : loading ? (
         <div className="flex-1 flex items-center justify-center">
           <div className="animate-spin w-8 h-8 border-2 border-violet-500/30 border-t-violet-500 rounded-full" />
         </div>
       ) : arcState ? (
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+        <div className="space-y-4 2xl:max-w-[1600px] 2xl:mx-auto">
           {/* Universe summary */}
-          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
-            <span className="text-gray-200 font-semibold">{arcState.universe_name}</span>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-500">
+            <span className="text-gray-200 font-semibold break-words">{arcState.universe_name}</span>
             <span>·</span>
             <Tooltip text="Tổng số tập đã phát hành của Universe này." position="bottom">
               <span className="cursor-help">{arcState.episode_count} tập</span>
@@ -947,11 +948,11 @@ export default function ArcPage() {
           )}
 
           {/* Tabs */}
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-0.5">
             {INNER_TABS.map(({ key, label, icon: Icon, tooltip }) => (
               <Tooltip key={key} text={tooltip} position="bottom" maxWidth={280}>
                 <button onClick={() => setTab(key)}
-                  className={`text-xs px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5 transition-colors ${
+                  className={`text-xs px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5 transition-colors min-h-[40px] flex-shrink-0 whitespace-nowrap ${
                     tab === key ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white' : BTN_GHOST
                   }`}>
                   <Icon size={12} /> {label}
@@ -999,7 +1000,7 @@ export default function ArcPage() {
                     {allSeasons.length} Season{allSeasons.length !== 1 ? 's' : ''}
                   </h2>
                   {activeSeason && !activeSeason.is_complete && (
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5 break-words">
                       Đang chạy: S{activeSeason.season_number} — {activeSeason.title}
                     </p>
                   )}
@@ -1043,14 +1044,14 @@ export default function ArcPage() {
           {/* ── Tab: Orchestrator Block Preview ── */}
           {tab === 'preview' && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <Shield size={12} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-gray-500 min-w-0">
+                  <Shield size={12} className="flex-shrink-0" />
                   <span>Đoạn text THỰC TẾ được inject vào Orchestrator trước khi sinh kịch bản (preview 600 ký tự)</span>
                 </div>
                 <Tooltip text="Copy toàn bộ Arc Block vào clipboard để dán vào prompt thủ công nếu cần." position="left" maxWidth={240}>
                   <button onClick={handleCopyPreview}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs border transition-all flex-shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs border transition-all flex-shrink-0 min-h-[40px] sm:min-h-[44px] ${
                       copied ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10' : BTN_GHOST
                     }`}>
                     {copied ? <ClipboardCheck size={12} /> : <Clipboard size={12} />}
@@ -1065,6 +1066,7 @@ export default function ArcPage() {
               <p className="text-[10px] text-gray-600 text-right">{arcState.stage_block_preview?.length || 0} ký tự (preview)</p>
             </div>
           )}
+        </div>
         </div>
       ) : null}
 

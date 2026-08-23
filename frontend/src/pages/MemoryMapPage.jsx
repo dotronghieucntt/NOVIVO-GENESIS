@@ -150,31 +150,31 @@ export default function MemoryMapPage() {
       <div className="px-4 sm:px-6 py-4 overflow-y-auto flex-1">
         {/* Header */}
         <div className="mb-4 sm:mb-5 flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-violet-500/15 flex items-center justify-center">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0">
               <Network size={22} className="text-violet-400" />
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold">Bản Đồ Ký Ức</h1>
-              <p className="text-xs text-gray-500">Sự kiện đã diễn ra & liên kết giữa các tập</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold truncate">Bản Đồ Ký Ức</h1>
+              <p className="text-xs text-gray-500 mobile-hide">Sự kiện đã diễn ra & liên kết giữa các tập</p>
             </div>
           </div>
           <div className="flex-1" />
           <select
-            className={cn(SELECT, 'max-w-[220px]')}
+            className={cn(SELECT, 'max-w-full sm:max-w-[220px] shrink-0')}
             value={universeId || ''}
             onChange={e => { setUniverseId(Number(e.target.value)); setSelectedId(null) }}
           >
             {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
-          <button className={BTN_GHOST} onClick={loadMap} disabled={loading || !universeId}>
+          <button className={cn(BTN_GHOST, 'shrink-0 whitespace-nowrap')} onClick={loadMap} disabled={loading || !universeId}>
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Tải lại
           </button>
-          <button className={BTN_AMBER} onClick={handleRelink} disabled={relinking || !universeId || map.nodes.length < 2}>
+          <button className={cn(BTN_AMBER, 'shrink-0 whitespace-nowrap')} onClick={handleRelink} disabled={relinking || !universeId || map.nodes.length < 2}>
             {relinking ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
             AI phát hiện liên kết
           </button>
-          <button className={BTN_PRIMARY} onClick={() => setEditing('new')} disabled={!universeId}>
+          <button className={cn(BTN_PRIMARY, 'shrink-0 whitespace-nowrap')} onClick={() => setEditing('new')} disabled={!universeId}>
             <Plus size={16} /> Thêm sự kiện
           </button>
         </div>
@@ -187,12 +187,12 @@ export default function MemoryMapPage() {
           {linkMode && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               className="mb-3 overflow-hidden">
-              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5 flex items-center gap-3 text-sm">
-                <Link2 size={16} className="text-amber-400" />
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-3 text-sm">
+                <Link2 size={16} className="text-amber-400 shrink-0" />
                 <span className="text-amber-200">
                   Chọn node đích để tạo liên kết <b>{RELATION_LABEL[linkMode.relation]}</b> từ <b>#{linkMode.from_id}</b>
                 </span>
-                <button className="ml-auto text-xs text-amber-300 hover:text-white" onClick={() => setLinkMode(null)}>Huỷ</button>
+                <button className="ml-auto shrink-0 whitespace-nowrap min-h-10 min-w-10 px-2 flex items-center justify-center text-xs text-amber-300 hover:text-white" onClick={() => setLinkMode(null)}>Huỷ</button>
               </div>
             </motion.div>
           )}
@@ -202,9 +202,9 @@ export default function MemoryMapPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
           {/* Graph */}
           <div className={CARD}>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Network size={16} className="text-violet-400" /> Đồ thị ký ức
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-sm font-semibold flex items-center gap-2 shrink-0">
+                <Network size={16} className="text-violet-400 shrink-0" /> Đồ thị ký ức
               </h2>
               <span className="text-xs text-gray-500">{map.nodes.length} sự kiện · {map.edges.length} liên kết</span>
             </div>
@@ -326,12 +326,14 @@ function GraphView({ svgRef, layout, edges, nodes, selectedId, onNodeClick }) {
   const endDrag = () => { dragging.current = null }
 
   return (
-    <div
-      className="relative h-[480px] overflow-hidden rounded-xl bg-gray-950 border border-gray-800 cursor-grab active:cursor-grabbing"
-      onMouseDown={startDrag} onMouseMove={onMove} onMouseUp={endDrag} onMouseLeave={endDrag}
-    >
-      <svg ref={svgRef} width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}
-        className="select-none absolute inset-0" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: '0 0' }}>
+    <div className="relative h-[480px] w-full overflow-hidden rounded-xl bg-gray-950 border border-gray-800">
+      <div
+        className="h-full w-full overflow-auto overscroll-contain cursor-grab active:cursor-grabbing"
+        onMouseDown={startDrag} onMouseMove={onMove} onMouseUp={endDrag} onMouseLeave={endDrag}
+      >
+        <div className="relative" style={{ width, height }}>
+        <svg ref={svgRef} width={width} height={height} viewBox={`0 0 ${width} ${height}`}
+          className="select-none block" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: '0 0' }}>
         {/* Arrow marker */}
         <defs>
           <marker id="mm-arrow" markerWidth="8" markerHeight="8" refX="20" refY="3" orient="auto" markerUnits="strokeWidth">
@@ -404,14 +406,16 @@ function GraphView({ svgRef, layout, edges, nodes, selectedId, onNodeClick }) {
           )
         })}
       </div>
+      </div>
+      </div>
 
       {/* Zoom controls */}
       <div className="absolute bottom-2 right-2 flex flex-col gap-1">
-        <button className="w-7 h-7 rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700"
+        <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700"
           onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(2, z + 0.15)) }}>+</button>
-        <button className="w-7 h-7 rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700"
+        <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700"
           onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.4, z - 0.15)) }}>−</button>
-        <button className="w-7 h-7 rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700 text-xs"
+        <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-700 text-xs"
           onClick={(e) => { e.stopPropagation(); setPan({ x: 0, y: 0 }); setZoom(1) }}>↺</button>
       </div>
     </div>
@@ -452,7 +456,7 @@ function NodeDetail({ node, nodes, onEdit, onDelete, onStartLink, onSelectLinked
       <div className="flex items-start gap-2 mb-3">
         <span className="w-3 h-3 rounded-full mt-1.5 flex-shrink-0" style={{ background: nodeColor(node.importance) }} />
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold leading-snug">{node.title}</h3>
+          <h3 className="text-sm font-semibold leading-snug break-words">{node.title}</h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
             #{node.id} · {EVENT_TYPE_LABEL[node.event_type] || node.event_type}
             {node.episode_number != null && ` · Tập ${node.episode_number}`}
@@ -463,7 +467,7 @@ function NodeDetail({ node, nodes, onEdit, onDelete, onStartLink, onSelectLinked
       </div>
 
       {node.description && (
-        <p className="text-xs text-gray-300 leading-relaxed mb-3 whitespace-pre-wrap">{node.description}</p>
+        <p className="text-xs text-gray-300 leading-relaxed mb-3 whitespace-pre-wrap break-words">{node.description}</p>
       )}
 
       {/* Entities */}
@@ -487,8 +491,8 @@ function NodeDetail({ node, nodes, onEdit, onDelete, onStartLink, onSelectLinked
                 <button key={i} onClick={() => onSelectLinked(target.id)}
                   className="w-full text-left text-xs px-2 py-1.5 rounded-lg bg-gray-800/50 hover:bg-gray-800 border border-gray-800 flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full" style={{ background: RELATION_COLOR[l.relation] || '#6b7280' }} />
-                  <span className="text-gray-400 text-[10px]">{RELATION_LABEL[l.relation] || l.relation}</span>
-                  <span className="text-gray-200 truncate">{target.title}</span>
+                  <span className="text-gray-400 text-[10px] shrink-0">{RELATION_LABEL[l.relation] || l.relation}</span>
+                  <span className="text-gray-200 truncate flex-1 min-w-0">{target.title}</span>
                 </button>
               )
             })}
@@ -500,10 +504,10 @@ function NodeDetail({ node, nodes, onEdit, onDelete, onStartLink, onSelectLinked
       <div className="bg-gray-800/40 rounded-xl p-2.5 mb-3 border border-gray-800">
         <p className="text-[11px] text-gray-500 mb-1.5 flex items-center gap-1"><Zap size={11} /> Thêm liên kết tới node khác</p>
         <div className="flex gap-1.5">
-          <select className={cn(SELECT, 'text-xs py-1.5 flex-1')} value={rel} onChange={e => setRel(e.target.value)}>
+          <select className={cn(SELECT, 'text-xs py-2 min-h-10 flex-1')} value={rel} onChange={e => setRel(e.target.value)}>
             {Object.entries(RELATION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <button className={cn(BTN_PRIMARY, 'text-xs px-3 py-1.5 min-h-0')}
+          <button className={cn(BTN_PRIMARY, 'text-xs px-3 py-2 min-h-10')}
             onClick={() => onStartLink(rel)}>
             <Link2 size={13} /> Chọn
           </button>
@@ -512,7 +516,7 @@ function NodeDetail({ node, nodes, onEdit, onDelete, onStartLink, onSelectLinked
 
       <div className="flex gap-2">
         <button className={cn(BTN_GHOST, 'flex-1 text-xs')} onClick={onEdit}><Edit2 size={13} /> Sửa</button>
-        <button className="flex-1 text-xs px-3 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-600/30"
+        <button className="flex-1 text-xs px-3 py-2 min-h-10 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-600/30"
           onClick={onDelete}><Trash2 size={13} /> Xoá</button>
       </div>
     </div>
@@ -528,7 +532,7 @@ function EntityRow({ icon: Icon, label, items }) {
         <span className="text-[10px] text-gray-500">{label}: </span>
         <div className="flex flex-wrap gap-1 mt-0.5">
           {items.map((it, i) => (
-            <span key={i} className="text-[11px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">{it}</span>
+            <span key={i} className="text-[11px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 max-w-full break-words">{it}</span>
           ))}
         </div>
       </div>
@@ -610,7 +614,7 @@ function EventModal({ node, onClose, onSave }) {
               onChange={e => set('description', e.target.value)}
               placeholder="Chuyện gì đã thực sự diễn ra..." />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label className={LABEL}>Loại</label>
               <select className={SELECT} value={form.event_type} onChange={e => set('event_type', e.target.value)}>

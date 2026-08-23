@@ -77,7 +77,7 @@ class GenerateRequest(BaseModel):
 # ─── Endpoints ────────────────────────────────────────────────────────────────
 
 @router.get("/reference")
-def get_reference_tables():
+def get_reference_tables(_user = Depends(get_current_user)):
     """Static reference tables: conflict dynamics, default company tiers/laws."""
     return {
         "conflict_dynamics":     pm_svc.CONFLICT_DYNAMICS,

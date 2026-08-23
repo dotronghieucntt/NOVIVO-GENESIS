@@ -237,14 +237,19 @@ def get_variants(db: Session, episode_id: int) -> list[dict]:
 
 def select_variant(db: Session, episode_id: int, variant: str) -> dict:
     """Chọn variant (A hoặc B) để dùng cho bài đăng."""
+    variant = (variant or "").upper()
     variants = db.query(ThumbnailVariant)\
         .filter(ThumbnailVariant.episode_id == episode_id).all()
     if not variants:
         raise ValueError(f"No thumbnail variants for episode {episode_id}")
+    if not any(v.variant == variant for v in variants):
+        # Guard against a bad variant string (e.g. typo'd path param) silently
+        # deselecting every variant below without actually selecting anything.
+        raise ValueError(f"Variant '{variant}' not found for episode {episode_id}")
     for v in variants:
-        v.selected = (v.variant == variant.upper())
+        v.selected = (v.variant == variant)
     db.commit()
-    selected = next((v for v in variants if v.selected), variants[0])
+    selected = next(v for v in variants if v.selected)
     db.refresh(selected)
     return _variant_out(selected)
 

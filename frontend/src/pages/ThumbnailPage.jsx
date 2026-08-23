@@ -20,7 +20,7 @@ import { thumbnailApi, universeApi, productionApi } from '@/lib/api'
 import { asArray, normalizeTextDeep, unwrapList } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { SELECT, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
+import { SELECT, BTN_GHOST, ICON_BTN, cn } from '@/lib/uiTokens'
 
 // ─── Tokens — import từ @/lib/uiTokens ────────────────────────────────────────
 
@@ -55,7 +55,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button
             onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}
+            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 min-h-[44px] rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}
           >{confirmLabel}</button>
         </div>
       </motion.div>
@@ -100,10 +100,14 @@ const DEFAULT_PREVIEW = {
 }
 
 const PANEL_ACTION =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 
 const PRIMARY_ACTION =
   `${PANEL_ACTION} border-violet-500/30 bg-violet-600/20 text-violet-200 hover:bg-violet-600/30 hover:text-white`
+
+// Local touch-target augmentation for ICON_BTN (base token has no min-h) — keeps
+// icon-only buttons tappable (~40px) on mobile without touching the shared token.
+const ICON_BTN_TOUCH = cn(ICON_BTN, 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center')
 
 const normalizeThumbnailData = (value) => normalizeTextDeep(value)
 
@@ -163,12 +167,12 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
               </Tooltip>
             )}
             <Tooltip text="Sao chép tiêu đề này." position="left" maxWidth={180}>
-              <button onClick={() => copy(variant.title || '')} className={ICON_BTN} aria-label={`Sao chép tiêu đề variant ${label}`}>
+              <button onClick={() => copy(variant.title || '')} className={ICON_BTN_TOUCH} aria-label={`Sao chép tiêu đề variant ${label}`}>
                 {copied ? <CheckCircle size={13} className="text-emerald-400" /> : <Copy size={13} />}
               </button>
             </Tooltip>
             <Tooltip text={expanded ? 'Thu gọn chi tiết.' : 'Mở rộng chi tiết.'} position="left" maxWidth={180}>
-              <button onClick={() => setExpanded(e => !e)} className={ICON_BTN} aria-label={expanded ? 'Thu gọn chi tiết' : 'Mở rộng chi tiết'}>
+              <button onClick={() => setExpanded(e => !e)} className={ICON_BTN_TOUCH} aria-label={expanded ? 'Thu gọn chi tiết' : 'Mở rộng chi tiết'}>
                 {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
             </Tooltip>
@@ -186,7 +190,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
                 )}
               </div>
               <div>
-                <p className="max-w-[82%] text-lg font-black uppercase leading-[0.95] text-white drop-shadow-lg break-words">
+                <p className="max-w-[82%] text-lg font-black uppercase leading-tight text-white drop-shadow-lg break-words">
                   {overlayText}
                 </p>
                 <div className="mt-2 flex gap-1.5">
@@ -267,7 +271,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
                   onChange={e => setCtr(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && saveCTR()}
                   placeholder="CTR %"
-                  className="h-9 w-full rounded-lg border border-gray-700 bg-gray-950 px-2 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:outline-none focus:border-violet-500/50"
+                  className="h-10 w-full rounded-lg border border-gray-700 bg-gray-950 px-2 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:outline-none focus:border-violet-500/50"
                 />
               </div>
             </Tooltip>
@@ -275,7 +279,7 @@ function VariantCard({ variant, label, isSelected, onSelect, onCTR }) {
               <button
                 onClick={saveCTR}
                 disabled={savingCtr || !ctr}
-                className="inline-flex h-9 min-w-12 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/25 disabled:opacity-40"
+                className="inline-flex h-10 min-w-12 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/25 disabled:opacity-40"
               >
                 {savingCtr ? <Loader2 size={10} className="animate-spin" /> : 'Lưu'}
               </button>
@@ -372,9 +376,9 @@ function EpisodeVariantsPanel({ episodeId }) {
             <span className="flex-shrink-0 rounded-full bg-gray-800 px-2 py-0.5 text-xs text-gray-500">{variants.length} variants</span>
           )}
         </div>
-        <div className="grid grid-cols-[36px_minmax(0,1fr)] gap-2 sm:flex sm:items-center sm:justify-end">
-          <Tooltip text="Làm mới dữ liệu variants." position="bottom" className="w-9">
-            <button onClick={load} disabled={loading} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-40" aria-label="Làm mới variants">
+        <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 sm:flex sm:items-center sm:justify-end">
+          <Tooltip text="Làm mới dữ liệu variants." position="bottom" className="w-10">
+            <button onClick={load} disabled={loading} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-40" aria-label="Làm mới variants">
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
@@ -534,20 +538,20 @@ function AllVariantsView({ universeId }) {
     <div>
       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,180px)_minmax(0,180px)_auto_1fr] sm:items-center">
         <Tooltip text="Lọc theo trigger tâm lý." position="bottom" maxWidth={200} className="w-full">
-          <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)} className={`${SELECT} h-9 w-full text-xs`}>
+          <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)} className={`${SELECT} h-10 w-full text-xs`}>
             <option value="">Tất cả trigger</option>
             {Object.entries(TRIGGER_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </Tooltip>
         <Tooltip text="Lọc theo trạng thái đã chọn." position="bottom" maxWidth={200} className="w-full">
-          <select value={filterSelected} onChange={e => setFilterSelected(e.target.value)} className={`${SELECT} h-9 w-full text-xs`}>
+          <select value={filterSelected} onChange={e => setFilterSelected(e.target.value)} className={`${SELECT} h-10 w-full text-xs`}>
             <option value="">Tất cả trạng thái</option>
             <option value="yes">Đã chọn</option>
             <option value="no">Chưa chọn</option>
           </select>
         </Tooltip>
         <Tooltip text="Làm mới danh sách." position="bottom">
-          <button onClick={load} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white" aria-label="Làm mới danh sách">
+          <button onClick={load} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-800 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white" aria-label="Làm mới danh sách">
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
         </Tooltip>
@@ -623,13 +627,16 @@ export default function ThumbnailPage() {
   }, [])
 
   useEffect(() => {
-    if (!universeId) return
+    if (!universeId) { setEpisodes([]); setEpisodeId(''); return }
     productionApi.listEpisodes({ universe_id: parseInt(universeId), limit: 50 })
       .then(r => {
         const list = normalizeThumbnailData(Array.isArray(r.data) ? r.data : (asArray(r.data?.items).length ? r.data.items : (asArray(r.data?.episodes))))
         setEpisodes(list)
-        if (list.length > 0) setEpisodeId(String(list[0].id))
-      }).catch(() => {})
+        // Always resolve from the fresh list — otherwise switching to a universe
+        // with zero (or different) episodes leaves episodeId pointing at a
+        // stale episode from the previously-selected universe.
+        setEpisodeId(list.length > 0 ? String(list[0].id) : '')
+      }).catch(() => { setEpisodes([]); setEpisodeId('') })
   }, [universeId])
 
   const TABS = [
@@ -645,7 +652,7 @@ export default function ThumbnailPage() {
           <Image size={18} className="text-violet-400" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-base font-bold text-white sm:text-lg">Thumbnail & Tiêu Đề</h1>
+          <h1 className="text-base font-bold text-white sm:text-lg truncate">Thumbnail & Tiêu Đề</h1>
           <p className="line-clamp-2 text-xs leading-relaxed text-gray-500">AI sinh A/B variants tâm lý học — Theo dõi CTR thực tế</p>
         </div>
       </div>
@@ -685,7 +692,7 @@ export default function ThumbnailPage() {
             <Tooltip key={t.k} text={t.k === 'episode' ? 'Xem và sinh A/B variant cho từng tập cụ thể.' : 'Xem tất cả thumbnail variants trong universe này.'} position="bottom" maxWidth={220} className="w-full">
               <button
                 onClick={() => setTab(t.k)}
-                className={`h-8 w-full whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-all ${tab === t.k ? 'bg-violet-600 text-white shadow' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}`}
+                className={`min-h-[40px] w-full whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-all ${tab === t.k ? 'bg-violet-600 text-white shadow' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}`}
               >
                 {t.l}
               </button>

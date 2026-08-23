@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 import chromadb
 from chromadb.api.models.Collection import Collection
 from config import settings
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,7 @@ def _get_collection() -> Optional[Collection]:
     if _collection is not None:
         return _collection
     try:
-        _client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
+        _client = get_chroma_client()
         _collection = get_collection_with_legacy_fallback(_client,
             name=_MEMORY_COLLECTION_NAME,
             legacy_name=_MEMORY_LEGACY_COLLECTION_NAME,

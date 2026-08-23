@@ -209,6 +209,17 @@ def update_entry(db, entry_id: int, data: dict) -> dict:
     entry = db.query(TechEntry).filter(TechEntry.id == entry_id).first()
     if not entry:
         raise ValueError(f"TechEntry {entry_id} not found")
+
+    new_status = data.get("status")
+    if new_status is not None and new_status != entry.status:
+        allowed_next = STATUS_FLOW.get(entry.status, [])
+        if new_status not in allowed_next:
+            allowed_str = ", ".join(allowed_next) if allowed_next else "(không có — đây là trạng thái cuối)"
+            raise ValueError(
+                f"Không thể chuyển trạng thái từ '{entry.status}' sang '{new_status}'. "
+                f"Chỉ cho phép chuyển sang: {allowed_str}"
+            )
+
     allowed = {
         "name", "domain", "status", "description", "url",
         "why_interesting", "potential_use", "evaluation", "test_plan",
@@ -267,6 +278,11 @@ def mark_integrated(db, entry_id: int, affected_modules: list | None = None) -> 
     entry = db.query(TechEntry).filter(TechEntry.id == entry_id).first()
     if not entry:
         raise ValueError(f"TechEntry {entry_id} not found")
+    if entry.status != "sandbox_testing":
+        raise ValueError(
+            f"Chỉ có thể tích hợp chính thức khi công nghệ đang ở trạng thái 'sandbox_testing' "
+            f"(hiện tại: '{entry.status}'). Hãy tạo test plan trước."
+        )
     entry.status = "integrated"
     entry.integrated_at = datetime.datetime.utcnow()
     if affected_modules is not None:
@@ -403,7 +419,10 @@ async def generate_test_plan(db, entry_id: int) -> dict:
 
     test_plan = await _ai_generate_test_plan(entry)
     entry.test_plan = test_plan
-    if entry.status in ("discovered", "evaluating", "watching"):
+    # Only auto-advance if "sandbox_testing" is actually a legal next state per
+    # STATUS_FLOW — "discovered" must go through "evaluating"/"watching" first,
+    # same rule update_entry() enforces for manual status changes.
+    if entry.status in ("evaluating", "watching"):
         entry.status = "sandbox_testing"
     entry.updated_at = datetime.datetime.utcnow()
     db.commit()

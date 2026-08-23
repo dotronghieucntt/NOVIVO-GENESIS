@@ -326,6 +326,27 @@ def delete_universe(
     u = db.query(Universe).filter(Universe.id == universe_id).first()
     if not u:
         raise HTTPException(404, "Universe not found")
+
+    # Universe.characters/episodes/macro_arc/seasons/society cascade via ORM
+    # relationships (see models/universe.py), but AudienceProfile, PowerMap,
+    # EvolutionMap and UniverseCalendar live in their own model modules with
+    # no cascade wired back to Universe — and SQLite FK enforcement is off in
+    # this project (no PRAGMA foreign_keys=ON), so without this they'd be
+    # silently left behind as orphaned rows pointing at a deleted universe_id.
+    from models.audience_profile import AudienceProfile
+    from models.power_map import PowerMap
+    from models.evolution_map import EvolutionMap
+    from models.calendar import UniverseCalendar, CalendarMilestone, WeeklyPlan, SpecialEvent
+    db.query(AudienceProfile).filter(AudienceProfile.universe_id == universe_id).delete()
+    db.query(PowerMap).filter(PowerMap.universe_id == universe_id).delete()
+    db.query(EvolutionMap).filter(EvolutionMap.universe_id == universe_id).delete()
+    cal = db.query(UniverseCalendar).filter(UniverseCalendar.universe_id == universe_id).first()
+    if cal:
+        db.query(CalendarMilestone).filter(CalendarMilestone.calendar_id == cal.id).delete()
+        db.query(WeeklyPlan).filter(WeeklyPlan.calendar_id == cal.id).delete()
+        db.query(SpecialEvent).filter(SpecialEvent.calendar_id == cal.id).delete()
+        db.delete(cal)
+
     db.delete(u)
     db.commit()
 
@@ -740,11 +761,14 @@ def upsert_society(
     universe_id: int,
     body: SocietyUpsert,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_menu("/society")),
+    current_user: User = Depends(require_menu("/universe")),
 ):
     """
     Create or update the social operating system for a universe.
     Only provided fields are updated (PATCH semantics despite PUT verb).
+    This endpoint backs UniversePage's own Society tab (SocietyWizard) and the
+    Step-2 society form in CreateUniverseModal — both gated by the "/universe"
+    menu, so this must match (not the separate "/society" page's own menu).
     Requires authentication.
     """
     try:
@@ -1150,7 +1174,12 @@ Trả về ĐÚNG 1 JSON object (KHÔNG markdown, KHÔNG giải thích thêm) v�
   }}
 }}"""
 
-    raw = await generate_text(prompt, temperature=0.85)
+    try:
+        raw = await generate_text(prompt, temperature=0.85)
+    except RuntimeError as e:
+        raise HTTPException(502, f"Lỗi AI provider: {e}")
+    except Exception as e:
+        raise HTTPException(502, f"Lỗi gọi AI: {e}")
     raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("```", 2)[1] if raw.count("```") >= 2 else raw

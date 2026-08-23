@@ -492,7 +492,7 @@ def advance_stage(db: Session, universe_id: int) -> dict:
     history.append({
         "stage":        current,
         "completed_at": datetime.datetime.utcnow().isoformat(),
-        "progress_at_transition": em.stage_progress or 100,
+        "progress_at_transition": em.stage_progress if em.stage_progress is not None else 100,
     })
 
     new_stage = STAGE_ORDER[current_idx + 1]
@@ -514,10 +514,9 @@ def advance_stage(db: Session, universe_id: int) -> dict:
     # Auto-trigger Cấp 5 if we just reached khai_huyen
     if new_stage == "khai_huyen":
         em.active_signals = (em.active_signals or []) + [{
+            **SIGNAL_THRESHOLDS[5],
             "level": 5,
-            "action": "next_generation",
             "desc": "Universe đã đi qua đủ 6 giai đoạn — sẵn sàng chuyển thế hệ mới",
-            "urgency": "strategic",
         }]
         db.commit()
 

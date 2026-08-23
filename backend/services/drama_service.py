@@ -591,6 +591,10 @@ async def evaluate_drama(db, universe_id: int, episode_num: int, script_text: st
     both_sides_valid = None
     emotion_aligned = None
     ai_notes = ""
+    has_logic_reason = ""
+    pain_universal_reason = ""
+    both_sides_valid_reason = ""
+    emotion_aligned_reason = ""
 
     try:
         from services.gemini_service import generate_text
@@ -635,6 +639,10 @@ Trả lời theo JSON chính xác:
             # Override red_line_clear from our rule-based check (more reliable)
             red_line_clear = red_line_clear and _parsed.get("red_line_clear", True)
             ai_notes = _parsed.get("improvement_notes", "")
+            has_logic_reason = _parsed.get("has_logic_reason", "")
+            pain_universal_reason = _parsed.get("pain_universal_reason", "")
+            both_sides_valid_reason = _parsed.get("both_sides_valid_reason", "")
+            emotion_aligned_reason = _parsed.get("emotion_aligned_reason", "")
 
     except Exception as e:
         logger.warning(f"[drama_service] AI evaluation failed: {e} — using rule-based defaults")
@@ -646,10 +654,14 @@ Trả lời theo JSON chính xác:
     result = {
         "episode_num": episode_num,
         "has_logic": has_logic,
+        "has_logic_reason": has_logic_reason,
         "pain_universal": pain_universal,
+        "pain_universal_reason": pain_universal_reason,
         "both_sides_valid": both_sides_valid,
+        "both_sides_valid_reason": both_sides_valid_reason,
         "red_line_clear": red_line_clear,
         "emotion_aligned": emotion_aligned,
+        "emotion_aligned_reason": emotion_aligned_reason,
         "pass": all([has_logic, pain_universal, both_sides_valid, red_line_clear, emotion_aligned]),
         "red_line_violations": violations,
         "notes": ai_notes,

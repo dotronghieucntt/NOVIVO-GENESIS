@@ -478,6 +478,17 @@ def _gather_system_context(db: Session, universe_id: int | None) -> str:
 # AI GENERATION — Nguồn 1-5
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _safe_confidence(value, default: int = 5) -> int:
+    """Coerce an AI-returned ai_confidence field to an int in [0,10].
+    The LLM occasionally returns a non-numeric value (e.g. null, "high") —
+    without this, int(value) raises and the whole generation call 500s
+    instead of falling back to a sane default."""
+    try:
+        return min(10, max(0, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
 async def ai_generate_proposals(
     db: Session,
     universe_id: int | None = None,
@@ -580,7 +591,7 @@ Xuất ĐÚNG JSON (không markdown, không giải thích):
             inspiration_chain=pd.get("inspiration_chain"),
             potential_angle=pd.get("potential_angle"),
             founder_verdict="PENDING",
-            ai_confidence=min(10, max(0, int(pd.get("ai_confidence", 5)))),
+            ai_confidence=_safe_confidence(pd.get("ai_confidence", 5)),
         )
         db.add(proposal)
         db.flush()
@@ -656,7 +667,7 @@ Xuất JSON:
         inspiration_chain=data.get("inspiration_chain"),
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -733,7 +744,7 @@ Xuất JSON:
         inspiration_chain=json.dumps(data.get("inversions", []), ensure_ascii=False)[:500],
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -813,7 +824,7 @@ Xuất JSON:
         inspiration_chain=data.get("future_scenario"),
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -898,7 +909,7 @@ Xuất JSON:
             inspiration_chain=f"Vùng trống: {opp.get('why_empty', '')}",
             potential_angle=opp.get("content_angle"),
             founder_verdict="PENDING",
-            ai_confidence=min(10, max(0, int(opp.get("ai_confidence", 5)))),
+            ai_confidence=_safe_confidence(opp.get("ai_confidence", 5)),
         )
         db.add(proposal)
         db.flush()

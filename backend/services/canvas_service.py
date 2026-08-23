@@ -16,20 +16,30 @@ Kết quả:
 """
 
 import logging
-from datetime import datetime, timezone, timedelta, date
+import threading
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from models.universe import (
-    Universe, Episode, EpisodeStatus, PerformanceMetric,
+    Universe, Episode, PerformanceMetric,
     UniverseCanvas, CanvasPiece, StaffConfirmation,
-    PieceSource, PieceColor, CommentSentiment,
+    PieceSource, PieceColor,
     CANVAS_DIMENSIONS, CANVAS_DIM_KEYS, _default_canvas,
 )
-from services.gemini_service import generate_text
 
 logger = logging.getLogger(__name__)
+
+# Serializes record_daily_pulse() across threads within this process. The
+# "already pulsed today?" check and the per-universe piece insert are not one
+# atomic DB transaction (add_piece commits per-piece), so two overlapping
+# callers (the startup scheduler in main.py + an admin's manual "Daily Pulse"
+# click, or two manual clicks) could otherwise both pass the check for the
+# same universe before either commits, double-counting day_count. The lock
+# only protects same-process races; it's not a substitute for a DB-level
+# uniqueness guarantee, but covers the realistic single-process deployment.
+_daily_pulse_lock = threading.Lock()
 
 
 # ─── Canvas state management ──────────────────────────────────────────────────
@@ -365,45 +375,67 @@ def ingest_performance_metric(db: Session, episode_id: int, metric: PerformanceM
 
 def record_daily_pulse(db: Session) -> int:
     """
-    Called once per day (e.g. via scheduler or warmup).
-    For every active universe, record that another day has passed.
+    Called once per day (e.g. via scheduler/warmup), or manually via the admin
+    "Daily Pulse" button in Canvas. Idempotent per calendar day (UTC): a universe
+    that already has a time_passage piece recorded today is skipped, so repeated
+    same-thread calls (or the button pressed again after the first finished)
+    never double-count the same day. The "already pulsed?" check and the
+    per-universe write are also serialized across threads via a process-wide
+    lock, so the automatic startup scheduler racing an admin's manual click (or
+    two manual clicks) can't both pass the check before either commits.
+    For every active universe not yet pulsed today, record that another day has passed.
     If no episode was published today → dim piece on nhip_do.
-    Returns count of universes processed.
+    Returns count of universes actually processed (newly pulsed) today.
     """
-    from models.universe import UniverseStatus
-    universes = db.query(Universe).filter(Universe.status == UniverseStatus.active).all()
-    today = datetime.now(timezone.utc).date()
+    with _daily_pulse_lock:
+        from models.universe import UniverseStatus
+        universes = db.query(Universe).filter(Universe.status == UniverseStatus.active).all()
+        today = datetime.now(timezone.utc).date()
+        today_start = datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
 
-    for u in universes:
-        canvas = _get_or_create_canvas(db, u.id)
-        canvas.day_count = (canvas.day_count or 0) + 1
+        processed = 0
+        for u in universes:
+            # Skip universes already pulsed today — guards against the manual trigger
+            # double-counting a day the automatic startup pulse (or an earlier manual
+            # click) already recorded.
+            already_pulsed_today = db.query(CanvasPiece).filter(
+                CanvasPiece.universe_id == u.id,
+                CanvasPiece.source == PieceSource.time_passage,
+                CanvasPiece.created_at >= today_start,
+            ).first()
+            if already_pulsed_today:
+                continue
 
-        # Check if any episode published today
-        published_today = db.query(Episode).filter(
-            Episode.universe_id == u.id,
-            Episode.published_at >= datetime(today.year, today.month, today.day, tzinfo=timezone.utc),
-        ).count()
+            canvas = _get_or_create_canvas(db, u.id)
+            canvas.day_count = (canvas.day_count or 0) + 1
 
-        if published_today > 0:
-            add_piece(
-                db, u.id,
-                source=PieceSource.time_passage,
-                dimension_key="nhip_do",
-                value_delta=0.01,
-                color=PieceColor.bright,
-                reason=f"Ngày {canvas.day_count} — {published_today} tập được đăng đúng hẹn",
-            )
-        else:
-            add_piece(
-                db, u.id,
-                source=PieceSource.time_passage,
-                dimension_key="nhip_do",
-                value_delta=-0.01,
-                color=PieceColor.dim,
-                reason=f"Ngày {canvas.day_count} — không có tập nào được đăng",
-            )
-    db.commit()
-    return len(universes)
+            # Check if any episode published today
+            published_today = db.query(Episode).filter(
+                Episode.universe_id == u.id,
+                Episode.published_at >= today_start,
+            ).count()
+
+            if published_today > 0:
+                add_piece(
+                    db, u.id,
+                    source=PieceSource.time_passage,
+                    dimension_key="nhip_do",
+                    value_delta=0.01,
+                    color=PieceColor.bright,
+                    reason=f"Ngày {canvas.day_count} — {published_today} tập được đăng đúng hẹn",
+                )
+            else:
+                add_piece(
+                    db, u.id,
+                    source=PieceSource.time_passage,
+                    dimension_key="nhip_do",
+                    value_delta=-0.01,
+                    color=PieceColor.dim,
+                    reason=f"Ngày {canvas.day_count} — không có tập nào được đăng",
+                )
+            processed += 1
+        db.commit()
+        return processed
 
 
 # ─── Gap analysis ─────────────────────────────────────────────────────────────

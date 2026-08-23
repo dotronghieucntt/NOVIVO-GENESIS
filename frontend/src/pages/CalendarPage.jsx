@@ -12,19 +12,19 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Calendar, Globe, Zap, BookOpen, Star, ChevronDown, ChevronRight,
-  Plus, Trash2, Edit3, CheckCircle2, AlertTriangle, Clock,
-  ArrowRight, Sparkles, Loader2, RefreshCw, Send, Flag, Target,
-  TrendingUp, Award, Flame, X, Save, Eye, Info, Code2, Layers,
+  Calendar, Globe, Zap, Star, ChevronDown, ChevronRight,
+  Plus, Trash2, Edit3, CheckCircle2, AlertTriangle,
+  Sparkles, Loader2, RefreshCw, Send, Flag, Target,
+  TrendingUp, Flame, X, Save, Eye, Info, Code2,
   Clipboard, ClipboardCheck,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { calendarApi, universeApi } from '@/lib/api'
 import { Tooltip } from '@/components/Tooltip'
-import { BTN_PRIMARY, BTN_GHOST, LABEL } from '@/lib/uiTokens'
+import { BTN_AMBER, BTN_GHOST, LABEL } from '@/lib/uiTokens'
 
 // ─── Style tokens — INPUT/TEXTAREA/SELECT giữ local (amber focus) ─────────────
-const INPUT    = 'w-full px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-amber-500/50 transition-colors'
+const INPUT    = 'w-full px-3 py-2 min-h-[40px] bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-amber-500/50 transition-colors'
 const TEXTAREA = `${INPUT} resize-none`
 const SELECT   = `${INPUT} cursor-pointer`
 
@@ -71,7 +71,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -85,7 +85,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button
             onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}
+            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}
           >{confirmLabel}</button>
         </div>
       </motion.div>
@@ -179,10 +179,10 @@ function DashboardTab({ data, uid }) {
     <div className="space-y-3">
       {/* Journey progress */}
       <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            <TrendingUp size={14} className="text-amber-400" />
-            <span className="text-sm font-semibold text-gray-200">Tiến Độ Hành Trình</span>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <TrendingUp size={14} className="text-amber-400 shrink-0" />
+            <span className="text-sm font-semibold text-gray-200 truncate">Tiến Độ Hành Trình</span>
           </div>
           <Tooltip text="Tập hiện tại / tổng số tập đến đích. Được tính từ số Episode đã có trong vũ trụ." maxWidth={260}>
             <span className="text-xs text-gray-500 cursor-help">Tập {current_ep} / {tap_den_dich || '?'}</span>
@@ -230,7 +230,7 @@ function DashboardTab({ data, uid }) {
           <div className={`p-4 rounded-2xl border ${nextMs ? 'border-amber-500/30 bg-amber-500/5' : 'border-gray-800 bg-gray-900'} cursor-default w-full h-full`}>
             <div className="flex items-center gap-2 mb-2">
               <Flag size={13} className="text-amber-400" />
-              <span className="text-xs sm:text-xs md:text-sm font-medium text-gray-400">Mốc Tiếp Theo</span>
+              <span className="text-xs md:text-sm font-medium text-gray-400">Mốc Tiếp Theo</span>
             </div>
             {nextMs ? (
               <>
@@ -252,7 +252,7 @@ function DashboardTab({ data, uid }) {
           <div className={`p-4 rounded-2xl border ${currentWeek ? 'border-blue-500/30 bg-blue-500/5' : 'border-gray-800 bg-gray-900'} cursor-default w-full h-full`}>
             <div className="flex items-center gap-2 mb-2">
               <Calendar size={13} className="text-blue-400" />
-              <span className="text-xs sm:text-xs md:text-sm font-medium text-gray-400">Tuần Hiện Tại</span>
+              <span className="text-xs md:text-sm font-medium text-gray-400">Tuần Hiện Tại</span>
             </div>
             {currentWeek ? (
               <>
@@ -282,25 +282,25 @@ function DashboardTab({ data, uid }) {
             {currentWeek.chu_de && (
               <div className="flex gap-2.5 text-xs">
                 <span className="text-gray-500 shrink-0 w-24">Chủ đề:</span>
-                <span className="text-gray-200 font-medium">{currentWeek.chu_de}</span>
+                <span className="text-gray-200 font-medium min-w-0 break-words">{currentWeek.chu_de}</span>
               </div>
             )}
             {currentWeek.muc_tieu_cam_xuc && (
               <div className="flex gap-2.5 text-xs">
                 <span className="text-gray-500 shrink-0 w-24">🎭 Cảm xúc:</span>
-                <span className="text-gray-300">{currentWeek.muc_tieu_cam_xuc}</span>
+                <span className="text-gray-300 min-w-0 break-words">{currentWeek.muc_tieu_cam_xuc}</span>
               </div>
             )}
             {currentWeek.hat_gieo && (
               <div className="flex gap-2.5 text-xs">
                 <span className="text-gray-500 shrink-0 w-24">🌱 Hạt gieo:</span>
-                <span className="text-amber-300/80">{currentWeek.hat_gieo}</span>
+                <span className="text-amber-300/80 min-w-0 break-words">{currentWeek.hat_gieo}</span>
               </div>
             )}
             {currentWeek.chan_ly_tuan && (
               <div className="flex gap-2.5 text-xs">
                 <span className="text-gray-500 shrink-0 w-24">Chân lý:</span>
-                <span className="text-amber-400 italic">"{currentWeek.chan_ly_tuan}"</span>
+                <span className="text-amber-400 italic min-w-0 break-words">"{currentWeek.chan_ly_tuan}"</span>
               </div>
             )}
             {nextMs && (nextMs.tap_moc - current_ep) > 0 && (nextMs.tap_moc - current_ep) <= 5 && (
@@ -356,20 +356,20 @@ function DashboardTab({ data, uid }) {
 
       {/* Agent context + block viewer */}
       <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            <Sparkles size={13} className="text-violet-400" />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles size={13} className="text-violet-400 shrink-0" />
             <span className="text-sm font-semibold text-gray-200">Context Cho Agent</span>
             <Tooltip text="Xem dữ liệu Lịch Vũ Trụ dưới dạng mà Agent AI đọc và sử dụng khi sinh kịch bản." maxWidth={280}>
               <Info size={11} className="text-gray-700 cursor-help" />
             </Tooltip>
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <Tooltip text="Xem toàn bộ context JSON — cấu trúc dữ liệu đầy đủ mà Agent nhận được" position="bottom" maxWidth={240}>
               <button
                 onClick={() => mode === 'context' ? setMode(null) : loadView('context')}
                 disabled={loadingView}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition-all ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 min-h-[40px] rounded-xl text-xs border transition-all ${
                   mode === 'context'
                     ? 'border-violet-500/50 bg-violet-500/15 text-violet-300'
                     : 'border-gray-700 text-gray-500 hover:text-gray-200 hover:bg-gray-800'
@@ -383,7 +383,7 @@ function DashboardTab({ data, uid }) {
               <button
                 onClick={() => mode === 'block' ? setMode(null) : loadView('block')}
                 disabled={loadingView}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition-all ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 min-h-[40px] rounded-xl text-xs border transition-all ${
                   mode === 'block'
                     ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300'
                     : 'border-gray-700 text-gray-500 hover:text-gray-200 hover:bg-gray-800'
@@ -397,7 +397,7 @@ function DashboardTab({ data, uid }) {
               <Tooltip text={copied ? 'Đã copy vào clipboard!' : 'Copy nội dung ra clipboard'} position="bottom">
                 <button
                   onClick={handleCopy}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 min-h-[40px] rounded-xl text-xs border transition-all ${
                     copied ? 'border-green-500/40 bg-green-500/10 text-green-400' : 'border-gray-700 text-gray-500 hover:text-gray-200 hover:bg-gray-800'
                   }`}
                 >
@@ -495,7 +495,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
       const r = await calendarApi.generate(uid)
       setTemplate(r.data.template)
       toast.success('AI đã tạo xong — xem bên dưới và Áp Dụng nếu ổn')
-    } catch { toast.error('AI generate thất bại') }
+    } catch (e) { toast.error(e?.response?.data?.detail || 'AI generate thất bại') }
     finally { setGenerating(false) }
   }
 
@@ -506,7 +506,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
       await calendarApi.applyTemplate(uid, template)
       toast.success('Đã áp dụng template từ AI!')
       setTemplate(null); onRefresh()
-    } catch { toast.error('Áp dụng thất bại') }
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Áp dụng thất bại') }
     finally { setApplying(false) }
   }
 
@@ -525,7 +525,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
           <button
             onClick={generate}
             disabled={generating}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 transition-all disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 transition-all disabled:opacity-40"
           >
             {generating ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
             Tạo Bằng AI
@@ -540,7 +540,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             className="p-4 rounded-2xl bg-amber-500/8 border border-amber-500/25 space-y-3"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <span className="text-sm font-semibold text-amber-400">AI đề xuất — Xem trước</span>
               <div className="flex gap-2">
                 <Tooltip text="Hủy bỏ template — không áp dụng gì cả">
@@ -550,7 +550,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
                   <button
                     onClick={applyTemplate}
                     disabled={applying}
-                    className={`${BTN_PRIMARY} text-xs py-1.5`}
+                    className={`${BTN_AMBER} text-xs py-1.5`}
                   >
                     {applying ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
                     Áp Dụng
@@ -633,7 +633,7 @@ function BirthDestTab({ data, uid, onRefresh }) {
 
       <div className="flex justify-end">
         <Tooltip text="Lưu cài đặt Khai Sinh & Đích Đến — Agent sẽ dùng thông tin này để biết vũ trụ bắt đầu từ đâu và kết thúc như thế nào." position="top" maxWidth={300}>
-          <button onClick={save} disabled={saving} className={BTN_PRIMARY}>
+          <button onClick={save} disabled={saving} className={BTN_AMBER}>
             {saving ? <><Loader2 size={13} className="animate-spin" /> Đang lưu...</> : <><Save size={13} /> Lưu Khai Sinh & Đích Đến</>}
           </button>
         </Tooltip>
@@ -683,7 +683,7 @@ function MilestoneCard({ m, uid, onRefresh, currentEp, tapDenDich, onDeleteReque
       <div className="flex items-center gap-3 px-4 py-3 cursor-pointer" onClick={() => setOpen(!open)}>
         <div className={`w-2 h-2 rounded-full shrink-0 ${m.status === 'reached' ? 'bg-green-400' : m.status === 'approaching' ? 'bg-amber-400' : m.status === 'overdue' ? 'bg-red-400' : 'bg-blue-400'}`} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-white">{m.ten_moc}</p>
+          <p className="text-sm font-medium text-white truncate">{m.ten_moc}</p>
           <p className="text-xs text-gray-500">
             Tập {m.tap_moc}
             {m.status !== 'reached' && dist > 0 && <span className="ml-2 text-amber-400">còn {dist} tập</span>}
@@ -715,29 +715,29 @@ function MilestoneCard({ m, uid, onRefresh, currentEp, tapDenDich, onDeleteReque
                   {m.status !== 'reached' && (
                     <div className="pt-2 space-y-3">
                       <p className="text-xs text-gray-600">Đánh dấu đã đạt mốc này:</p>
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                        <Tooltip text="Nhập số tập mà mốc này đã được đạt" position="top" className="w-full">
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <Tooltip text="Nhập số tập mà mốc này đã được đạt" position="top" className="w-full sm:w-28">
                           <input
                             type="number"
                             value={reachEp}
                             onChange={e => setReachEp(e.target.value)}
                             placeholder="Tập số..."
-                            className="w-28 px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-700 outline-none focus:border-green-500/50"
+                            className="w-full sm:w-28 px-3 py-2 sm:py-1.5 min-h-[40px] bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-700 outline-none focus:border-green-500/50"
                           />
                         </Tooltip>
-                        <Tooltip text="Ghi chú thêm về việc đạt mốc này" position="top" className="w-full">
+                        <Tooltip text="Ghi chú thêm về việc đạt mốc này" position="top" className="w-full sm:flex-1">
                           <input
                             value={reachNote}
                             onChange={e => setReachNote(e.target.value)}
                             placeholder="Ghi chú..."
-                            className="flex-1 px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-700 outline-none focus:border-green-500/50"
+                            className="w-full px-3 py-2 sm:py-1.5 min-h-[40px] bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-700 outline-none focus:border-green-500/50"
                           />
                         </Tooltip>
-                        <Tooltip text="Xác nhận mốc này đã được đạt ở tập vừa nhập">
+                        <Tooltip text="Xác nhận mốc này đã được đạt ở tập vừa nhập" className="w-full sm:w-auto">
                           <button
                             onClick={reach}
                             disabled={reaching || !reachEp}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-green-600/20 hover:bg-green-600/30 text-green-400 border border-green-500/30 transition-all disabled:opacity-40"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] rounded-xl text-xs font-medium bg-green-600/20 hover:bg-green-600/30 text-green-400 border border-green-500/30 transition-all disabled:opacity-40 w-full sm:w-auto"
                           >
                             {reaching ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle2 size={11} />}
                             Đã Đạt
@@ -790,7 +790,7 @@ function MilestoneCard({ m, uid, onRefresh, currentEp, tapDenDich, onDeleteReque
                   </Field>
                   <div className="flex gap-2">
                     <Tooltip text="Lưu thay đổi cho mốc này">
-                      <button onClick={save} disabled={saving} className={BTN_PRIMARY}>
+                      <button onClick={save} disabled={saving} className={BTN_AMBER}>
                         {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} Lưu
                       </button>
                     </Tooltip>
@@ -877,7 +877,7 @@ function MilestonesTab({ data, uid, onRefresh }) {
                 if (node.type === 'now') {
                   const pct = tapDenDich > 0 ? Math.round((node.ep / tapDenDich) * 100) : 0
                   return (
-                    <div key={`now-${i}`} className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
+                    <div key={`now-${i}`} className="flex items-center gap-1">
                       <div className="h-px bg-amber-500/40" style={{ width: Math.max(12, pct / 4) }} />
                       <Tooltip text={`Bạn đang ở đây — Tập ${node.ep} (${pct}% hành trình)`} position="top" maxWidth={200}>
                         <div className="flex flex-col items-center gap-0.5 shrink-0 cursor-help">
@@ -892,7 +892,7 @@ function MilestonesTab({ data, uid, onRefresh }) {
                 const cfg = STATUS_CONFIG[m.status] || STATUS_CONFIG.upcoming
                 const pct = tapDenDich > 0 ? Math.round((m.tap_moc / tapDenDich) * 100) : 0
                 return (
-                  <div key={m.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
+                  <div key={m.id} className="flex items-center gap-1">
                     <div className={`h-px ${m.status === 'reached' ? 'bg-green-500/50' : 'bg-gray-700'}`} style={{ width: Math.max(16, pct / 2) }} />
                     <Tooltip text={`${m.ten_moc} — Tập ${m.tap_moc} (${cfg.label})`} position="top" maxWidth={200}>
                       <div className="flex flex-col items-center gap-0.5 shrink-0 cursor-help">
@@ -913,21 +913,21 @@ function MilestonesTab({ data, uid, onRefresh }) {
         )
       })()}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <span className="text-xs text-gray-500">{milestones.length} mốc</span>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-1 sm:flex gap-2">
           <Tooltip text="Đẩy các mốc sắp đến (trong 10 tập tới) vào Pool — Orchestrator sẽ tự động thêm context vào prompt" position="bottom" maxWidth={280}>
             <button
               onClick={pushPool}
               disabled={pushingPool}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 border border-violet-500/30 transition-all disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-medium bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 border border-violet-500/30 transition-all disabled:opacity-40 w-full sm:w-auto"
             >
               {pushingPool ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
               Đẩy Mốc Sắp Đến → Pool
             </button>
           </Tooltip>
           <Tooltip text="Thêm cột mốc mới vào timeline">
-            <button onClick={() => setAdding(!adding)} className={BTN_PRIMARY}>
+            <button onClick={() => setAdding(!adding)} className={`${BTN_AMBER} w-full sm:w-auto`}>
               <Plus size={13} /> Thêm Mốc
             </button>
           </Tooltip>
@@ -969,7 +969,7 @@ function MilestonesTab({ data, uid, onRefresh }) {
             </Field>
             <div className="flex gap-2">
               <Tooltip text="Thêm mốc này vào timeline">
-                <button onClick={addMilestone} disabled={saving} className={BTN_PRIMARY}>
+                <button onClick={addMilestone} disabled={saving} className={BTN_AMBER}>
                   {saving ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Thêm
                 </button>
               </Tooltip>
@@ -1116,7 +1116,7 @@ function WeeklyCard({ w, uid, currentEp, onRefresh, onDeleteRequest }) {
                   </Field>
                   <div className="flex gap-2">
                     <Tooltip text="Lưu thay đổi kế hoạch tuần này">
-                      <button onClick={save} disabled={saving} className={BTN_PRIMARY}>
+                      <button onClick={save} disabled={saving} className={BTN_AMBER}>
                         {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} Lưu
                       </button>
                     </Tooltip>
@@ -1178,7 +1178,7 @@ function WeeklyTab({ data, uid, onRefresh }) {
       <div className="flex items-center justify-between">
         <span className="text-xs text-gray-500">{weekly_plans.length} tuần</span>
         <Tooltip text="Thêm kế hoạch cho một tuần sản xuất mới — định nghĩa chủ đề, mục tiêu cảm xúc và hạt gieo">
-          <button onClick={() => setAdding(!adding)} className={BTN_PRIMARY}>
+          <button onClick={() => setAdding(!adding)} className={BTN_AMBER}>
             <Plus size={13} /> Thêm Tuần
           </button>
         </Tooltip>
@@ -1226,7 +1226,7 @@ function WeeklyTab({ data, uid, onRefresh }) {
             </div>
             <div className="flex gap-2">
               <Tooltip text="Thêm kế hoạch tuần này vào lịch sản xuất">
-                <button onClick={add} disabled={saving} className={BTN_PRIMARY}>
+                <button onClick={add} disabled={saving} className={BTN_AMBER}>
                   {saving ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Thêm Tuần
                 </button>
               </Tooltip>
@@ -1307,7 +1307,7 @@ function EventCard({ ev, uid, onRefresh, onDeleteRequest }) {
                     <p className="text-xs text-gray-600">⏱ Cần chuẩn bị trước {ev.chuan_bi_truoc_bao_nhieu_tap} tập</p>
                   )}
                   {ev.ket_qua_thuc_te && <p className="text-xs text-green-400/80">✅ Kết quả: {ev.ket_qua_thuc_te}</p>}
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <input
                       type="checkbox" id={`ev-${ev.id}`} checked={ev.is_complete || false}
                       onChange={async e => {
@@ -1372,7 +1372,7 @@ function EventCard({ ev, uid, onRefresh, onDeleteRequest }) {
                   )}
                   <div className="flex gap-2">
                     <Tooltip text="Lưu thay đổi sự kiện này">
-                      <button onClick={save} disabled={saving} className={BTN_PRIMARY}>
+                      <button onClick={save} disabled={saving} className={BTN_AMBER}>
                         {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} Lưu
                       </button>
                     </Tooltip>
@@ -1427,7 +1427,7 @@ function EventsTab({ data, uid, onRefresh }) {
       <div className="flex items-center justify-between">
         <span className="text-xs text-gray-500">{special_events.length} sự kiện</span>
         <Tooltip text="Thêm sự kiện đặc biệt có kế hoạch — khai mạc, tiết lộ bí mật, viral spike, biến cố lớn...">
-          <button onClick={() => setAdding(!adding)} className={BTN_PRIMARY}>
+          <button onClick={() => setAdding(!adding)} className={BTN_AMBER}>
             <Plus size={13} /> Thêm Sự Kiện
           </button>
         </Tooltip>
@@ -1473,7 +1473,7 @@ function EventsTab({ data, uid, onRefresh }) {
             </div>
             <div className="flex gap-2">
               <Tooltip text="Thêm sự kiện này vào lịch vũ trụ">
-                <button onClick={add} disabled={saving} className={BTN_PRIMARY}>
+                <button onClick={add} disabled={saving} className={BTN_AMBER}>
                   {saving ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Thêm
                 </button>
               </Tooltip>
@@ -1543,23 +1543,22 @@ export default function CalendarPage() {
   return (
     <div className="flex flex-col h-full bg-gray-950">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between flex-wrap gap-2 shrink-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-amber-600/20 flex items-center justify-center">
+      <div className="px-3 sm:px-4 py-3 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-amber-600/20 flex items-center justify-center shrink-0">
             <Calendar size={14} className="text-amber-400" />
           </div>
-          <div>
-            <h1 className="text-sm font-semibold text-white leading-none">Lịch Vũ Trụ</h1>
-            <p className="text-xs text-gray-600 mt-0.5">Xương sống hành trình sáng tạo</p>
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold text-white leading-none truncate">Lịch Vũ Trụ</h1>
+            <p className="text-xs text-gray-600 mt-0.5 truncate">Xương sống hành trình sáng tạo</p>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          <Tooltip text="Chọn vũ trụ để xem và quản lý lịch — mỗi vũ trụ có lịch hành trình riêng biệt" position="bottom" maxWidth={260}>
+        <div className="flex items-center gap-2">
+          <Tooltip text="Chọn vũ trụ để xem và quản lý lịch — mỗi vũ trụ có lịch hành trình riêng biệt" position="bottom" maxWidth={260} className="flex-1 sm:flex-none min-w-0">
             <select
               value={uid}
               onChange={e => setUid(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-amber-500/50 cursor-pointer transition-colors"
-              style={{ minWidth: 140 }}
+              className="w-full sm:w-auto sm:min-w-[160px] px-3 py-2 min-h-[40px] rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-amber-500/50 cursor-pointer transition-colors truncate"
             >
               <option value="" style={{ background: '#030712' }}>-- Chọn vũ trụ --</option>
               {universes.map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
@@ -1569,7 +1568,7 @@ export default function CalendarPage() {
             <button
               onClick={load}
               disabled={loading || !uid}
-              className="p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
+              className="p-2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all shrink-0"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -1584,25 +1583,25 @@ export default function CalendarPage() {
             <p className="text-sm">Chọn một vũ trụ để xem lịch hành trình</p>
           </div>
         </div>
-      ) : loading && !data ? (
+      ) : loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 size={22} className="animate-spin text-amber-400" />
         </div>
       ) : (
         <>
           {/* Tabs */}
-          <div className="flex items-center gap-1 px-4 py-2 border-b border-gray-800/60 shrink-0 overflow-x-auto">
+          <div className="flex items-center gap-1 px-3 sm:px-4 py-2 border-b border-gray-800/60 shrink-0 overflow-x-auto scrollbar-hide">
             {TABS.map(tab => (
               <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={280}>
                 <button
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                     activeTab === tab.id
                       ? 'bg-amber-600/20 text-amber-300 border border-amber-500/30'
                       : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60 border border-transparent'
                   }`}
                 >
-                  <tab.icon size={12} />
+                  <tab.icon size={12} className="shrink-0" />
                   {tab.label}
                 </button>
               </Tooltip>
@@ -1611,7 +1610,7 @@ export default function CalendarPage() {
 
           {/* Tab content */}
           {data && (
-            <div className="flex-1 overflow-y-auto px-4 py-4">
+            <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}

@@ -2,12 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, timezone
 import re
 from difflib import SequenceMatcher
 from database import get_db
 from models.user import User
-from models.content import ContentHistory, ContentStatus
+from models.content import ContentHistory
 from models.script import Script
 from core.deps import get_current_user
 from services.agent_service import generate_daily_topics, write_script

@@ -9,7 +9,7 @@
  *  - Module Grid:  LED card mỗi module (count/calls_24h/avg/success_rate)
  *  - Recent Runs:  10 run gần nhất + bar chart section char-contribution
  */
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { indicatorApi, orchestratorApi, universeApi } from '@/lib/api'
 import { asArray } from '@/lib/normalize'
+import { useAuth } from '@/contexts/AuthContext'
 import { BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
 import Tooltip from '@/components/Tooltip'
 import toast from 'react-hot-toast'
@@ -127,8 +128,8 @@ function RadialGauge({ value, label }) {
   const colorHex = v >= 70 ? LED.active.hex : v >= 40 ? LED.idle.hex : LED.empty.hex
   const colorRgb = v >= 70 ? LED.active.rgb : v >= 40 ? LED.idle.rgb : LED.empty.rgb
   return (
-    <div className="relative" style={{ width: 168, height: 168 }}>
-      <svg width="168" height="168" viewBox="0 0 168 168" className="-rotate-90">
+    <div className="relative flex-shrink-0 w-[104px] h-[104px] sm:w-[140px] sm:h-[140px] lg:w-[168px] lg:h-[168px]">
+      <svg width="100%" height="100%" viewBox="0 0 168 168" className="-rotate-90">
         {/* outer tick ring (rotating, decorative) */}
         <circle cx="84" cy="84" r="80" fill="none" stroke="rgba(56,189,248,0.08)" strokeWidth="1"
           strokeDasharray="2 6" />
@@ -141,10 +142,10 @@ function RadialGauge({ value, label }) {
       </svg>
       {/* center readout */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono font-bold text-3xl" style={{ color: colorHex, textShadow: `0 0 12px rgba(${colorRgb},0.6)` }}>
-          {Math.round(v)}<span className="text-base">%</span>
+        <span className="font-mono font-bold text-lg sm:text-2xl lg:text-3xl" style={{ color: colorHex, textShadow: `0 0 12px rgba(${colorRgb},0.6)` }}>
+          {Math.round(v)}<span className="text-[10px] sm:text-xs lg:text-base">%</span>
         </span>
-        <span className="text-[9px] uppercase tracking-widest text-gray-500 mt-0.5">{label}</span>
+        <span className="text-[7px] sm:text-[8px] lg:text-[9px] uppercase tracking-widest text-gray-500 mt-0.5">{label}</span>
       </div>
       {/* rotating scan tick */}
       <motion.div className="absolute inset-0 pointer-events-none"
@@ -188,6 +189,21 @@ function hash01(s) {
 
 function Radar({ modules, runningSections, liveStatus, selectedKey, onSelect, onGoToModule }) {
   const count = modules.length
+  const canvasWrapRef = useRef(null)
+  const [canvasScale, setCanvasScale] = useState(1)
+
+  useLayoutEffect(() => {
+    const el = canvasWrapRef.current
+    if (!el) return
+    const update = () => {
+      const w = el.getBoundingClientRect().width
+      if (w) setCanvasScale(Math.min(1, w / RADAR_SIZE))
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   // Vị trí mỗi module: bán kính theo BAND trạng thái + jitter ổn định (hash key),
   // góc chia đều theo index + jitter nhỏ. Kết quả: blip tản ra nhiều vị trí như
@@ -231,8 +247,9 @@ function Radar({ modules, runningSections, liveStatus, selectedKey, onSelect, on
         )}
       </div>
 
-      {/* radar canvas */}
-      <div className="relative" style={{ width: RADAR_SIZE, height: RADAR_SIZE }}>
+      {/* radar canvas — wrapper scales the fixed-460 coordinate space down to fit narrow viewports */}
+      <div ref={canvasWrapRef} className="relative w-full mx-auto" style={{ maxWidth: RADAR_SIZE, aspectRatio: '1 / 1' }}>
+      <div className="absolute top-0 left-0" style={{ width: RADAR_SIZE, height: RADAR_SIZE, transform: `scale(${canvasScale})`, transformOrigin: 'top left' }}>
         {/* glow ring when live */}
         {liveStatus && (
           <motion.div className="absolute inset-8 rounded-full pointer-events-none"
@@ -302,7 +319,7 @@ function Radar({ modules, runningSections, liveStatus, selectedKey, onSelect, on
             <button key={mod.key}
               onClick={() => onSelect(mod.key === selectedKey ? null : mod.key)}
               className="absolute group flex items-center justify-center"
-              style={{ left: x, top: y, transform: 'translate(-50%,-50%)', width: 28, height: 28 }}
+              style={{ left: x, top: y, transform: 'translate(-50%,-50%)', width: 40, height: 40 }}
             >
               {/* selection / running ring */}
               {(isSel || isRunning) && (
@@ -321,6 +338,7 @@ function Radar({ modules, runningSections, liveStatus, selectedKey, onSelect, on
             </button>
           )
         })}
+      </div>
       </div>
 
       {/* legend */}
@@ -382,7 +400,7 @@ function Radar({ modules, runningSections, liveStatus, selectedKey, onSelect, on
                   </button>
                 )}
               </div>
-              <button onClick={() => onSelect(null)} className="btn-icon flex-shrink-0"><X size={15} /></button>
+              <button onClick={() => onSelect(null)} className="btn-icon flex-shrink-0 max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center"><X size={15} /></button>
             </motion.div>
           )
         })()}
@@ -462,11 +480,11 @@ function RunCard({ run }) {
         {open ? <ChevronDown size={14} className="text-gray-500 flex-shrink-0" /> : <ChevronRight size={14} className="text-gray-500 flex-shrink-0" />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[12px] font-semibold text-gray-100 truncate font-mono">
+            <span className="flex-1 min-w-0 text-[12px] font-semibold text-gray-100 truncate font-mono">
               {run.universe_name || '—'}{run.episode_number ? ` · E${run.episode_number}` : ''}
             </span>
             {run.schema_valid === false && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono text-red-400 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30">
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono text-red-400 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 flex-shrink-0">
                 <AlertCircle size={9} /> FAIL
               </span>
             )}
@@ -491,7 +509,7 @@ function RunCard({ run }) {
                 const pct = maxChars > 0 ? Math.max(2, Math.round((s.chars / maxChars) * 100)) : 0
                 return (
                   <div key={i} className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-gray-400 w-32 truncate flex-shrink-0">{s.label}</span>
+                    <span className="text-[10px] font-mono text-gray-400 w-16 sm:w-32 truncate flex-shrink-0">{s.label}</span>
                     <div className="flex-1 h-3 rounded-sm bg-black/60 border border-gray-800 overflow-hidden">
                       <div className="h-full"
                         style={{
@@ -575,17 +593,17 @@ function RunModal({ open, onClose, onStarted }) {
           <motion.div className="fixed inset-0 bg-black/70 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="pointer-events-auto w-full max-w-md rounded-2xl border border-cyan-500/30 bg-gray-950 p-5 flex flex-col gap-3"
+              className="pointer-events-auto w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-cyan-500/30 bg-gray-950 p-5 flex flex-col gap-3"
               style={{ boxShadow: '0 0 40px rgba(56,189,248,0.15)' }}>
               <div className="flex items-center gap-2">
                 <Zap size={16} className="text-cyan-400" />
                 <h3 className="text-sm font-bold text-white font-mono tracking-wide">CHẠY FULL FLOW</h3>
-                <button onClick={onClose} className="btn-icon ml-auto"><X size={15} /></button>
+                <button onClick={onClose} className="btn-icon ml-auto max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center"><X size={15} /></button>
               </div>
               <div>
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1.5">Vũ trụ đích</label>
                 <select value={universeId} onChange={e => setUniverseId(e.target.value)}
-                  className="w-full px-3 py-2 bg-black border border-gray-700 rounded-xl text-sm text-gray-200 font-mono focus:outline-none focus:border-cyan-500/50">
+                  className="w-full px-3 py-2 min-h-[44px] bg-black border border-gray-700 rounded-xl text-sm text-gray-200 font-mono focus:outline-none focus:border-cyan-500/50">
                   {universes.length === 0 && <option value="">— không có vũ trụ —</option>}
                   {universes.map(u => <option key={u.id} value={u.id}>{u.name || `Universe #${u.id}`}</option>)}
                 </select>
@@ -628,6 +646,8 @@ const TABS = [
 ]
 
 export default function IndicatorPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const navigate = useNavigate()
   const [tab, setTab] = useState('radar')
   const [data, setData] = useState(null)
@@ -638,6 +658,7 @@ export default function IndicatorPage() {
   const [liveStatus, setLiveStatus] = useState(null)
   const [selectedKey, setSelectedKey] = useState(null)
   const pollRef = useRef(null)
+  const watchCheckRef = useRef(null)
 
   const goToModule = useCallback((mod) => {
     const route = routeForModule(mod)
@@ -688,7 +709,13 @@ export default function IndicatorPage() {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
   }, [])
 
-  useEffect(() => () => stopPolling(), [stopPolling])
+  useEffect(() => () => {
+    stopPolling()
+    // watchRun()'s own interval is separate from pollRef/stopPolling() — clear it
+    // too, or it keeps firing listEpisodes() every 2s for up to 5 minutes after
+    // the user navigates away from /indicator mid-run.
+    if (watchCheckRef.current) { clearInterval(watchCheckRef.current); watchCheckRef.current = null }
+  }, [stopPolling])
 
   const watchRun = useCallback(async (runPromise) => {
     setRunning(true)
@@ -697,9 +724,8 @@ export default function IndicatorPage() {
     setSelectedKey(null)
     startPolling()
     const deadline = Date.now() + 300000
-    let check
-    const stop = () => { clearInterval(check); stopPolling(); setRunning(false) }
-    check = setInterval(async () => {
+    const stop = () => { clearInterval(watchCheckRef.current); watchCheckRef.current = null; stopPolling(); setRunning(false) }
+    watchCheckRef.current = setInterval(async () => {
       try {
         const r = await orchestratorApi.listEpisodes({ limit: 5 })
         const items = asArray(r?.data?.items || r?.data)
@@ -785,8 +811,10 @@ export default function IndicatorPage() {
                 <HeroStat k="Log 24h" v={(data?.summary?.total_logs || 0).toLocaleString()} />
                 <HeroStat k="Run cuối" v={timeAgo(data?.summary?.last_run_at)} />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center flex-wrap gap-2">
+                {isAdmin && (
                 <button onClick={() => setRunModal(true)} disabled={running}
+                  title="Chạy Orchestrator full flow (yêu cầu quyền Admin)"
                   className="inline-flex items-center gap-2 text-xs font-mono font-bold px-4 py-2 rounded-xl text-white disabled:opacity-50 min-h-[40px] transition-all"
                   style={{
                     background: 'linear-gradient(90deg, rgba(56,189,248,0.9), rgba(52,211,153,0.9))',
@@ -795,10 +823,11 @@ export default function IndicatorPage() {
                   {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                   {running ? 'EXECUTING…' : 'CHẠY FULL FLOW'}
                 </button>
-                <button onClick={() => fetchIndicators()} disabled={loading} className="btn-icon" title="Làm mới">
+                )}
+                <button onClick={() => fetchIndicators()} disabled={loading} className="btn-icon max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center" title="Làm mới">
                   <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
                 </button>
-                <span className="text-[10px] font-mono text-gray-600 ml-auto">REFRESH {timeAgo(lastRefresh)}</span>
+                <span className="text-[10px] font-mono text-gray-600 sm:ml-auto">REFRESH {timeAgo(lastRefresh)}</span>
               </div>
             </div>
           </div>
@@ -806,13 +835,13 @@ export default function IndicatorPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex-shrink-0 px-4 sm:px-6 pb-2">
+      <div className="flex-shrink-0 px-4 sm:px-6 pb-2 overflow-x-auto scrollbar-thin">
         <div className="inline-flex gap-1 p-1 rounded-xl bg-black/50 border border-gray-800">
           {TABS.map(t => {
             const active = t.id === tab
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold uppercase tracking-wider transition-colors ${active ? 'text-cyan-300 bg-cyan-500/10' : 'text-gray-500 hover:text-gray-300'}`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-mono font-semibold uppercase tracking-wider transition-colors whitespace-nowrap ${active ? 'text-cyan-300 bg-cyan-500/10' : 'text-gray-500 hover:text-gray-300'}`}
                 style={active ? { boxShadow: 'inset 0 0 10px rgba(56,189,248,0.1)' } : undefined}>
                 {t.label}
               </button>

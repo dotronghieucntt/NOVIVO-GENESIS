@@ -27,10 +27,11 @@ import {
   RotateCcw, Edit2, Filter, Activity,
 } from 'lucide-react'
 import { learningApi, universeApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { asArray } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
+import { INPUT, INPUT_LG, TEXTAREA, TEXTAREA_LG, SELECT, BTN_PRIMARY, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,12 @@ const TIMING_CONFIG = {
   post:  { label: 'Ngay sau đăng', emoji: '📮', color: 'text-green-400',  desc: 'Thu thập vấn đề vận hành, lý do thumbnail, phản ứng đầu tiên.' },
   day_1: { label: 'Sau 24 giờ',    emoji: '📅', color: 'text-blue-400',   desc: 'Dữ liệu hiệu suất sớm, điểm nhấn nội dung, tín hiệu bất thường.' },
   day_7: { label: 'Sau 7 ngày',    emoji: '📆', color: 'text-violet-400', desc: 'So sánh dọc với tập trước, độ trung thành khán giả, bài học đúc kết.' },
+}
+
+const CHECKIN_HISTORY_STATUS_CONFIG = {
+  answered: { label: '✓ Đã trả lời', color: 'text-green-400', border: 'border-green-500/15 bg-green-500/5' },
+  skipped:  { label: '⊘ Bỏ qua',      color: 'text-gray-500',  border: 'border-gray-800 bg-gray-900/50' },
+  expired:  { label: '⏱ Hết hạn',    color: 'text-red-400',   border: 'border-red-500/15 bg-red-500/5' },
 }
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
@@ -202,7 +209,7 @@ function LoopHealthCard({ stats }) {
         </Tooltip>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4">
         {[
           {
             value: `${checkins?.answer_rate ?? 0}%`,
@@ -302,7 +309,7 @@ function CheckInAnswerPanel({ checkin, onDone, onSkip }) {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className={`text-sm font-semibold ${timing.color}`}>{timing.emoji} {timing.label}</span>
             <span className="text-xs text-gray-600">· Tập #{checkin.episode_id}</span>
           </div>
@@ -313,7 +320,7 @@ function CheckInAnswerPanel({ checkin, onDone, onSkip }) {
           </Tooltip>
         </div>
         <Tooltip text="Bỏ qua check-in này — không trả lời lần này. Ảnh hưởng đến tỷ lệ trả lời." position="left" maxWidth={220}>
-          <button onClick={onSkip} className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+          <button onClick={onSkip} className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <X size={13} />
           </button>
         </Tooltip>
@@ -418,7 +425,7 @@ function LessonCard({ lesson, onDelete, onEdit }) {
                 </Tooltip>
               )}
             </div>
-            <p className="text-sm font-medium text-white leading-tight">{lesson.bai_hoc}</p>
+            <p className="text-sm font-medium text-white leading-snug">{lesson.bai_hoc}</p>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -426,7 +433,7 @@ function LessonCard({ lesson, onDelete, onEdit }) {
               <Tooltip text="Chỉnh sửa nội dung bài học (chỉ Admin)." position="left" maxWidth={200}>
                 <button
                   onClick={e => { e.stopPropagation(); onEdit(lesson) }}
-                  className={ICON_BTN}
+                  className={`${ICON_BTN} min-w-[40px] min-h-[40px] flex items-center justify-center`}
                 >
                   <Edit2 size={11} />
                 </button>
@@ -436,7 +443,7 @@ function LessonCard({ lesson, onDelete, onEdit }) {
               <Tooltip text="Xóa bài học này — nếu bài học sai hoặc trùng lặp. Chỉ Admin." position="left" maxWidth={220}>
                 <button
                   onClick={e => { e.stopPropagation(); setConfirmDelete(true) }}
-                  className={`${ICON_BTN} text-red-500/40 hover:text-red-400 hover:bg-red-500/10`}
+                  className={`${ICON_BTN} text-red-500/40 hover:text-red-400 hover:bg-red-500/10 min-w-[40px] min-h-[40px] flex items-center justify-center`}
                 >
                   <Trash2 size={11} />
                 </button>
@@ -561,7 +568,7 @@ function ManualLessonModal({ universeId, onClose, onSaved }) {
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 mb-5">
@@ -583,7 +590,7 @@ function ManualLessonModal({ universeId, onClose, onSaved }) {
               value={form.bai_hoc}
               onChange={e => setForm(p => ({ ...p, bai_hoc: e.target.value }))}
               placeholder="VD: Hook 3 giây quyết định 60% retention"
-              className={INPUT}
+              className={INPUT_LG}
             />
           </div>
 
@@ -596,7 +603,7 @@ function ManualLessonModal({ universeId, onClose, onSaved }) {
               onChange={e => setForm(p => ({ ...p, chung_minh: e.target.value }))}
               placeholder="VD: Tập 42 — Comment cao nhưng View thấp dù cliffhanger mạnh. Hook 3s đầu bị cắt."
               rows={2}
-              className={TEXTAREA}
+              className={TEXTAREA_LG}
             />
           </div>
 
@@ -608,7 +615,7 @@ function ManualLessonModal({ universeId, onClose, onSaved }) {
               value={form.hanh_dong}
               onChange={e => setForm(p => ({ ...p, hanh_dong: e.target.value }))}
               placeholder="VD: Giữ cliffhanger, ưu tiên sửa hook 3s trong Tập tiếp theo"
-              className={INPUT}
+              className={INPUT_LG}
             />
           </div>
 
@@ -726,12 +733,13 @@ function CheckInHistoryList({ universeId }) {
       {history.map(ci => {
         const timing = TIMING_CONFIG[ci.timing] || TIMING_CONFIG.post
         const isAnswered = ci.status === 'answered'
+        const stCfg = CHECKIN_HISTORY_STATUS_CONFIG[ci.status] || CHECKIN_HISTORY_STATUS_CONFIG.skipped
         return (
-          <div key={ci.id} className={`p-3 rounded-xl border text-xs ${isAnswered ? 'border-green-500/15 bg-green-500/5' : 'border-gray-800 bg-gray-900/50'}`}>
+          <div key={ci.id} className={`p-3 rounded-xl border text-xs ${stCfg.border}`}>
             <div className="flex items-center justify-between mb-1">
               <span className={`font-medium ${timing.color}`}>{timing.emoji} {timing.label} · Tập #{ci.episode_id}</span>
-              <span className={`text-[10px] ${isAnswered ? 'text-green-400' : 'text-gray-600'}`}>
-                {isAnswered ? '✓ Đã trả lời' : '⊘ Bỏ qua'}
+              <span className={`text-[10px] ${stCfg.color}`}>
+                {stCfg.label}
               </span>
             </div>
             {isAnswered && ci.answered_at && (
@@ -749,6 +757,8 @@ function CheckInHistoryList({ universeId }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function LearningPage() {
+  const { user } = useAuth()
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
   const [universes, setUniverses]   = useState([])
   const [universeId, setUniverseId] = useState('')
   const [checkins, setCheckins]     = useState([])
@@ -898,17 +908,17 @@ export default function LearningPage() {
         {/* Header */}
         <div className="px-4 py-3.5 border-b border-gray-800 shrink-0">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-              <div className="w-8 h-8 rounded-xl bg-violet-500/15 flex items-center justify-center">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0">
                 <Brain size={16} className="text-violet-400" />
               </div>
-              <div>
-                <h1 className="text-sm font-bold text-white">Vòng Lặp Học Tập</h1>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold text-white truncate">Vòng Lặp Học Tập</h1>
                 <p className="text-[10px] text-gray-600">Chủ động hỏi → rút ra bài học → tích lũy luật</p>
               </div>
             </div>
             <Tooltip text="Làm mới check-in và thống kê." position="bottom">
-              <button onClick={() => { loadCheckins(); loadStats() }} disabled={loadingCheckins} className={`p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors ${loadingCheckins ? 'opacity-50' : ''}`}>
+              <button onClick={() => { loadCheckins(); loadStats() }} disabled={loadingCheckins} className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors ${loadingCheckins ? 'opacity-50' : ''}`}>
                 <RefreshCw size={13} className={loadingCheckins ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
@@ -1025,7 +1035,7 @@ export default function LearningPage() {
                                   <span className={`text-sm font-medium ${timing.color}`}>
                                     {timing.emoji} {timing.label}
                                   </span>
-                                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+                                  <div className="flex items-center gap-1.5 shrink-0">
                                     {isOverdue && (
                                       <Tooltip text="Check-in đã quá hạn — cần trả lời ngay để không ảnh hưởng tỷ lệ vòng lặp." position="left" maxWidth={260}>
                                         <span className="text-[10px] text-red-400 flex items-center gap-0.5 cursor-help">
@@ -1085,9 +1095,9 @@ export default function LearningPage() {
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-gray-800 shrink-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-              <BookOpen size={16} className="text-amber-400" />
-              <h2 className="text-sm font-bold text-white">Thư Viện Bài Học</h2>
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <BookOpen size={16} className="text-amber-400 shrink-0" />
+              <h2 className="text-sm font-bold text-white truncate">Thư Viện Bài Học</h2>
               <Tooltip text="Bài học tích lũy từ câu trả lời check-in. Độ tin cậy tăng dần qua mỗi lần xác nhận cho đến khi trở thành Luật Bất Biến." position="bottom" maxWidth={280}>
                 <span className="text-xs text-gray-600 cursor-help">{filteredLessons.length} bài học</span>
               </Tooltip>
@@ -1117,27 +1127,31 @@ export default function LearningPage() {
                 </select>
               </Tooltip>
 
-              {/* Promote */}
-              <Tooltip text="Tự động thăng cấp bài học đủ ≥5 lần xác nhận thành ViralRule draft. Bài học ≥10 lần thành Luật Bất Biến (tích hợp Bộ Luật Máu)." position="bottom" maxWidth={320}>
-                <button
-                  onClick={handlePromote}
-                  disabled={promoting}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/25 text-amber-400 text-xs font-medium transition-all disabled:opacity-50"
-                >
-                  {promoting ? <Loader2 size={11} className="animate-spin" /> : <TrendingUp size={11} />}
-                  Thăng cấp
-                </button>
-              </Tooltip>
+              {/* Promote — Admin only (backend: require_admin) */}
+              {isAdmin && (
+                <Tooltip text="Tự động thăng cấp bài học đủ ≥5 lần xác nhận thành ViralRule draft. Bài học ≥10 lần thành Luật Bất Biến (tích hợp Bộ Luật Máu)." position="bottom" maxWidth={320}>
+                  <button
+                    onClick={handlePromote}
+                    disabled={promoting}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/25 text-amber-400 text-xs font-medium transition-all disabled:opacity-50"
+                  >
+                    {promoting ? <Loader2 size={11} className="animate-spin" /> : <TrendingUp size={11} />}
+                    Thăng cấp
+                  </button>
+                </Tooltip>
+              )}
 
-              {/* Add manual lesson */}
-              <Tooltip text="Founder tạo bài học thủ công — không cần check-in. AI sẽ kiểm tra trùng lặp và merge nếu cần." position="bottom" maxWidth={280}>
-                <button
-                  onClick={() => setShowManualLesson(true)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-green-500/15 hover:bg-green-500/25 border border-green-500/25 text-green-400 text-xs font-medium transition-all"
-                >
-                  <Plus size={11} /> Thêm thủ công
-                </button>
-              </Tooltip>
+              {/* Add manual lesson — Admin only (backend: require_admin) */}
+              {isAdmin && (
+                <Tooltip text="Founder tạo bài học thủ công — không cần check-in. AI sẽ kiểm tra trùng lặp và merge nếu cần." position="bottom" maxWidth={280}>
+                  <button
+                    onClick={() => setShowManualLesson(true)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-green-500/15 hover:bg-green-500/25 border border-green-500/25 text-green-400 text-xs font-medium transition-all"
+                  >
+                    <Plus size={11} /> Thêm thủ công
+                  </button>
+                </Tooltip>
+              )}
             </div>
           </div>
 
@@ -1224,8 +1238,8 @@ export default function LearningPage() {
                   <LessonCard
                     key={lesson.id}
                     lesson={lesson}
-                    onDelete={id => handleDeleteLesson(id)}
-                    onEdit={l => setEditTarget(l)}
+                    onDelete={isAdmin ? (id => handleDeleteLesson(id)) : undefined}
+                    onEdit={isAdmin ? (l => setEditTarget(l)) : undefined}
                   />
                 ))}
               </AnimatePresence>
@@ -1246,7 +1260,7 @@ export default function LearningPage() {
                     <div className={`w-2 h-2 rounded-full mt-0.5 shrink-0 ${t.bar}`} />
                     <div>
                       <span className={`text-[10px] font-medium ${t.color}`}>{t.label}</span>
-                      <p className="text-[9px] text-gray-700 leading-tight">{t.desc}</p>
+                      <p className="text-[9px] text-gray-700 leading-snug">{t.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -1277,7 +1291,7 @@ export default function LearningPage() {
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-5 shadow-2xl"
+              className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-700 rounded-2xl p-5 shadow-2xl"
               onClick={e => e.stopPropagation()}
             >
               <h3 className="text-sm font-semibold text-white mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
@@ -1316,15 +1330,15 @@ function EditLessonInner({ lesson, onSave, onCancel }) {
     <div className="space-y-3">
       <div>
         <label className={LABEL}>Bài học</label>
-        <input value={form.bai_hoc} onChange={e => setForm(p => ({ ...p, bai_hoc: e.target.value }))} className={INPUT} />
+        <input value={form.bai_hoc} onChange={e => setForm(p => ({ ...p, bai_hoc: e.target.value }))} className={INPUT_LG} />
       </div>
       <div>
         <label className={LABEL}>Bằng chứng</label>
-        <textarea value={form.chung_minh} onChange={e => setForm(p => ({ ...p, chung_minh: e.target.value }))} rows={2} className={TEXTAREA} />
+        <textarea value={form.chung_minh} onChange={e => setForm(p => ({ ...p, chung_minh: e.target.value }))} rows={2} className={TEXTAREA_LG} />
       </div>
       <div>
         <label className={LABEL}>Hành động</label>
-        <input value={form.hanh_dong} onChange={e => setForm(p => ({ ...p, hanh_dong: e.target.value }))} className={INPUT} />
+        <input value={form.hanh_dong} onChange={e => setForm(p => ({ ...p, hanh_dong: e.target.value }))} className={INPUT_LG} />
       </div>
       <div>
         <label className={LABEL}>Danh mục</label>

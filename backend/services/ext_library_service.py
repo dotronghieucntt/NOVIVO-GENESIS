@@ -27,9 +27,8 @@ from models.ext_library import (
     ExtDocType, ExtItemStatus, ExtLibraryItem,
 )
 from services import gemini_service as gemini
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +48,7 @@ def _get_ext_collection():
     if _collection is not None:
         return _collection
     try:
-        _client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
+        _client = get_chroma_client()
         _collection = get_collection_with_legacy_fallback(_client,
             name=_EXT_COLLECTION,
             legacy_name=_EXT_LEGACY_COLLECTION,

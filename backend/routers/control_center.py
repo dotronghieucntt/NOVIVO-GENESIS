@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from core.deps import get_db, get_current_user, require_tier
+from core.deps import get_db, require_tier
 from services import control_center_service as svc
 
 router = APIRouter(prefix="/api/control", tags=["control-center"])

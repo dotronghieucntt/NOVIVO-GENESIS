@@ -12,7 +12,7 @@ Completeness levels per Universe:
   WARNING   → Non-blocking. Recommended to fill for better output quality.
   OK        → Present and populated.
 
-The 7 readiness checks:
+The 8 readiness checks:
   [1] QUY TẮC     — At least 1 active ViralRule exists globally
   [2] THƯ VIỆN    — At least 1 lore document indexed in ChromaDB for this universe
   [3] DÒNG THGIAN — MacroArc exists for this universe
@@ -20,6 +20,7 @@ The 7 readiness checks:
   [5] NHÂN VẬT    — Both protagonist AND antagonist characters present
   [6] LÕI         — At least 1 active ViralFormula (universe-specific or global)
   [7] KỸ XẢO      — At least 1 active CinematicTechnique (ke_chuyen, universe-specific or global)
+  [8] THUẬT TOÁN NỀN TẢNG — Universe has a target_platform set + at least 1 active PlatformRule
 
 Readiness summary:
   "ready"    → 0 blockers, 0 warnings
@@ -28,7 +29,6 @@ Readiness summary:
 """
 
 import logging
-from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
@@ -62,10 +62,8 @@ def _check(status: str, label: str, detail: str, module: str, action: str = "") 
 def _count_lore(universe_id: int) -> int:
     """Count lore documents indexed in ChromaDB for a given universe."""
     try:
-        import chromadb
-        from config import settings
-        from services.chroma_ef import get_embedding_function
-        client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
+        from services.chroma_ef import get_embedding_function, get_chroma_client
+        client = get_chroma_client()
         col = get_collection_with_legacy_fallback(
             client,
             name="novivo_genesis_universe_memory",

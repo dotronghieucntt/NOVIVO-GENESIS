@@ -11,9 +11,10 @@ import {
   Plus, Trash2, RefreshCw, Palette, Sparkles, MessageSquare,
   Search, Edit2, Save, X, BookOpen, AlertCircle,
   Clock, Globe, Target, Zap, Users, Copy, Check, Filter,
-  Eye, Info, Gavel,
+  Eye, Info, Gavel, Menu,
 } from 'lucide-react'
 import { trainingApi, universeApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import ReactMarkdown from 'react-markdown'
 import { asStringArray } from '@/lib/normalize'
@@ -83,7 +84,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
           </div>
           <div>
             <h3 className="font-bold text-white text-sm">{title}</h3>
-            {message && <p className="text-xs text-gray-400 mt-1 leading-relaxed">{message}</p>}
+            {message && <p className="text-xs text-gray-400 mt-1 leading-relaxed break-words">{message}</p>}
           </div>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4 justify-end">
@@ -110,7 +111,7 @@ function CopyBtn({ text }) {
   }
   return (
     <Tooltip text={copied ? 'Đã sao chép!' : 'Sao chép nội dung tin nhắn'}>
-      <button onClick={copy} className="p-1 rounded-lg text-gray-600 hover:text-white hover:bg-gray-700 transition-all">
+      <button onClick={copy} className="p-2 rounded-lg text-gray-600 hover:text-white hover:bg-gray-700 transition-all">
         {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
       </button>
     </Tooltip>
@@ -176,14 +177,14 @@ function Bubble({ msg }) {
         ${isUser ? 'bg-violet-500/30 text-violet-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
         {isUser ? 'M' : 'AI'}
       </div>
-      <div className={`max-w-[78%] relative ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
+      <div className={`max-w-[78%] min-w-0 relative ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
         {msg.image_path && (
           <div className="mb-1.5 text-xs text-gray-500 flex items-center gap-1 bg-gray-800 px-2 py-1 rounded-lg">
             <ImageIcon size={11} className="text-violet-400" />
             <span>Ảnh đính kèm</span>
           </div>
         )}
-        <div className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed
+        <div className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words
           ${isUser
             ? 'bg-violet-500/15 text-gray-200 rounded-tr-sm border border-violet-500/20'
             : 'bg-gray-800/60 text-gray-200 rounded-tl-sm border border-gray-700/50'}`}>
@@ -197,7 +198,7 @@ function Bubble({ msg }) {
             <span className="ml-2 text-[10px] text-yellow-400 bg-yellow-500/10 px-1.5 py-0.5 rounded-full">⚡ kích hoạt trích xuất</span>
           )}
         </div>
-        <div className={`flex items-center gap-2 sm:gap-3 md:gap-4 mt-1 opacity-0 group-hover:opacity-100 transition-opacity ${isUser ? 'flex-row-reverse' : ''}`}>
+        <div className={`flex items-center gap-2 sm:gap-3 md:gap-4 mt-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity ${isUser ? 'flex-row-reverse' : ''}`}>
           {msg.created_at && (
             <span className="text-[10px] text-gray-700">
               {new Date(msg.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
@@ -211,7 +212,7 @@ function Bubble({ msg }) {
 }
 
 // ── Session Sidebar ───────────────────────────────────────────────────────────
-function SessionSidebar({ sessions, activeId, onSelect, onCreate, onDelete, loading, filter, onFilter, search, onSearch }) {
+function SessionSidebar({ sessions, activeId, onSelect, onCreate, onDelete, loading, filter, onFilter, search, onSearch, isAdmin }) {
   return (
     <div className="flex flex-col h-full">
       <div className="p-3 border-b border-gray-800/80 space-y-2 sm:space-y-3 md:space-y-4 flex-shrink-0">
@@ -229,7 +230,7 @@ function SessionSidebar({ sessions, activeId, onSelect, onCreate, onDelete, load
             placeholder="Tìm session..."
             value={search}
             onChange={e => onSearch(e.target.value)}
-            className="w-full pl-7 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors"
+            className="w-full pl-7 pr-3 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors"
           />
         </div>
         <div className="relative">
@@ -237,7 +238,7 @@ function SessionSidebar({ sessions, activeId, onSelect, onCreate, onDelete, load
           <select
             value={filter}
             onChange={e => onFilter(e.target.value)}
-            className="w-full pl-7 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors appearance-none"
+            className="w-full pl-7 pr-3 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors appearance-none"
           >
             {FILTER_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -268,17 +269,19 @@ function SessionSidebar({ sessions, activeId, onSelect, onCreate, onDelete, load
                   : 'hover:bg-gray-800/60 border border-transparent hover:border-gray-700/50'}`}
             >
               <div className="flex items-start justify-between gap-1">
-                <p className="text-xs font-medium text-gray-200 truncate pr-1 flex-1 leading-snug">
+                <p className="text-xs font-medium text-gray-200 truncate pr-1 flex-1 min-w-0 leading-snug">
                   {s.title || `Session #${s.id}`}
                 </p>
+                {isAdmin && (
                 <Tooltip text="Xóa session vĩnh viễn (cần quyền admin)" position="right">
                   <button
                     onClick={e => { e.stopPropagation(); onDelete(s) }}
-                    className="opacity-0 group-hover/item:opacity-100 p-0.5 rounded text-red-400 hover:text-red-300 flex-shrink-0 transition-all"
+                    className="opacity-100 lg:opacity-0 lg:group-hover/item:opacity-100 p-1.5 rounded text-red-400 hover:text-red-300 flex-shrink-0 transition-all"
                   >
                     <Trash2 size={11} />
                   </button>
                 </Tooltip>
+                )}
               </div>
               <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-1.5 flex-wrap">
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${pm.color}`}>
@@ -335,7 +338,7 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
         <Tooltip text="Xem dữ liệu JSON thô mà AI trích xuất được từ cuộc hội thoại">
           <button
             onClick={() => setShowRaw(v => !v)}
-            className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-all flex items-center gap-1 text-xs"
+            className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-all flex items-center gap-1 text-xs"
           >
             <Eye size={11} /> {showRaw ? 'Ẩn JSON' : 'Raw JSON'}
           </button>
@@ -343,10 +346,10 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 px-4 pt-3">
+      <div className="flex gap-1 px-4 pt-3 overflow-x-auto">
         {RTABS.map(t => (
           <button key={t.key} onClick={() => setReviewTab(t.key)}
-            className={`text-xs px-3 py-1.5 rounded-t-lg font-medium transition-colors flex items-center gap-1
+            className={`text-xs px-3 py-1.5 rounded-t-lg font-medium transition-colors flex items-center gap-1 flex-shrink-0 whitespace-nowrap
               ${reviewTab === t.key ? 'bg-yellow-500/15 text-yellow-300 border-b-2 border-yellow-400' : 'text-gray-500 hover:text-gray-300'}`}
           >
             {t.label}
@@ -372,8 +375,8 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
             {u.name && (
               <div className="bg-gray-900/60 rounded-xl p-3 border border-gray-800">
                 <p className="text-xs text-gray-500 mb-1">Vũ trụ được tạo mới</p>
-                <p className="font-bold text-white">{u.name}</p>
-                {u.genre && <p className="text-xs text-gray-500 mt-1">{u.genre} · {u.target_platform || '?'}</p>}
+                <p className="font-bold text-white break-words">{u.name}</p>
+                {u.genre && <p className="text-xs text-gray-500 mt-1 break-words">{u.genre} · {u.target_platform || '?'}</p>}
                 {u.lore_bible && <p className="text-xs text-gray-400 mt-1.5 line-clamp-3">{u.lore_bible}</p>}
               </div>
             )}
@@ -395,7 +398,7 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
             {j.extraction_notes && j.extraction_notes !== 'null' && (
               <div className="flex items-start gap-2 sm:gap-3 md:gap-4 bg-yellow-500/8 rounded-xl p-3 border border-yellow-500/15">
                 <AlertCircle size={13} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-yellow-300">{j.extraction_notes}</p>
+                <p className="text-xs text-yellow-300 min-w-0 break-words">{j.extraction_notes}</p>
               </div>
             )}
           </div>
@@ -417,8 +420,8 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
                       </Tooltip>
                     )}
                   </div>
-                  <p className="text-sm font-semibold text-white">{r.title}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{r.description}</p>
+                  <p className="text-sm font-semibold text-white break-words">{r.title}</p>
+                  <p className="text-xs text-gray-400 mt-0.5 break-words">{r.description}</p>
                 </div>
               )
             })}
@@ -437,8 +440,8 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 cursor-default ${cm.color || 'text-gray-400 bg-gray-700'}`}>{s.category?.toUpperCase()}</span>
                   </Tooltip>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">{s.key}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{s.value}</p>
+                    <p className="text-xs font-semibold text-white break-words">{s.key}</p>
+                    <p className="text-xs text-gray-400 mt-0.5 break-words">{s.value}</p>
                     {s.is_global && <span className="text-[10px] text-emerald-400">🌐 Global</span>}
                   </div>
                 </div>
@@ -453,16 +456,16 @@ function ExtractionReview({ extractedJson, onConfirm, onDiscard, universes, load
             {chars.length === 0 && <p className="text-gray-600 text-xs text-center py-4">Không có nhân vật nào</p>}
             {chars.map((c, i) => (
               <div key={i} className="bg-gray-900/60 rounded-xl p-3 border border-gray-800">
-                <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1.5">
-                  <p className="font-bold text-white text-sm">{c.name}</p>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 capitalize border border-blue-500/20">{c.role}</span>
+                <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1.5 flex-wrap">
+                  <p className="font-bold text-white text-sm min-w-0 break-words">{c.name}</p>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 capitalize border border-blue-500/20 flex-shrink-0">{c.role}</span>
                 </div>
-                {c.backstory   && <p className="text-xs text-gray-400 mb-1">{c.backstory}</p>}
-                {c.catchphrase && <p className="text-xs text-violet-300 italic">"{c.catchphrase}"</p>}
+                {c.backstory   && <p className="text-xs text-gray-400 mb-1 break-words">{c.backstory}</p>}
+                {c.catchphrase && <p className="text-xs text-violet-300 italic break-words">"{c.catchphrase}"</p>}
                 {asStringArray(c.personality_traits).length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {c.personality_traits.map((t, ti) => (
-                      <span key={ti} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded-full text-gray-500">{t}</span>
+                      <span key={ti} className="text-[10px] px-1.5 py-0.5 bg-gray-800 rounded-full text-gray-500 break-words">{t}</span>
                     ))}
                   </div>
                 )}
@@ -579,18 +582,18 @@ function StyleBankTab({ universes }) {
         <div className="relative flex-1 min-w-[140px]">
           <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-600" />
           <input placeholder="Tìm key / value…" value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
+            className="w-full pl-8 pr-3 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
         </div>
-        <Tooltip text="Lọc theo vũ trụ — xem style riêng của từng vũ trụ, hoặc xem tất cả" className="w-full">
+        <Tooltip text="Lọc theo vũ trụ — xem style riêng của từng vũ trụ, hoặc xem tất cả">
           <select value={filterUniverse} onChange={e => setFilterUniverse(e.target.value)}
-            className="px-2 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
+            className="px-2 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
             <option value="">Tất cả vũ trụ</option>
             {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         </Tooltip>
-        <Tooltip text="Visual: màu/font · Audio: nhạc/giọng · Narrative: lối kể · Transition: chuyển cảnh · Branding: nhận diện" maxWidth={280} className="w-full">
+        <Tooltip text="Visual: màu/font · Audio: nhạc/giọng · Narrative: lối kể · Transition: chuyển cảnh · Branding: nhận diện" maxWidth={280}>
           <select value={filterCat} onChange={e => setFilterCat(e.target.value)}
-            className="px-2 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
+            className="px-2 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
             <option value="">Tất cả danh mục</option>
             {Object.entries(CAT_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
@@ -648,7 +651,7 @@ function StyleBankTab({ universes }) {
                   className={TEXTAREA} rows={2} />
               </div>
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                <label className="flex items-center gap-2 sm:gap-3 md:gap-4 cursor-pointer">
+                <label className="flex items-center gap-2 sm:gap-3 md:gap-4 py-2 cursor-pointer">
                   <input type="checkbox" checked={addForm.is_global}
                     onChange={e => setAddForm(f => ({...f, is_global: e.target.checked}))}
                     className="rounded border-gray-600 bg-gray-800 text-violet-500" />
@@ -700,7 +703,7 @@ function StyleBankTab({ universes }) {
               const isEditing = editingId === s.id
               return (
                 <motion.div key={s.id} layout
-                  className="rounded-xl border border-gray-800 bg-gray-900/60 p-3 sm:p-4 md:p-5 flex flex-col gap-2 sm:gap-3 md:gap-4 group/card hover:border-gray-700 transition-colors"
+                  className="min-w-0 rounded-xl border border-gray-800 bg-gray-900/60 p-3 sm:p-4 md:p-5 flex flex-col gap-2 sm:gap-3 md:gap-4 group/card hover:border-gray-700 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
                     <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
@@ -717,16 +720,16 @@ function StyleBankTab({ universes }) {
                         </Tooltip>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1.5 opacity-100 lg:opacity-0 lg:group-hover/card:opacity-100 transition-opacity">
                       {!isEditing ? (
                         <>
                           <Tooltip text="Chỉnh sửa value và độ tin cậy" position="left">
-                            <button onClick={() => startEdit(s)} className="p-1 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all">
+                            <button onClick={() => startEdit(s)} className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all">
                               <Edit2 size={12} />
                             </button>
                           </Tooltip>
                           <Tooltip text="Xóa style entry này vĩnh viễn" position="left">
-                            <button onClick={() => setDeleteTarget(s)} className="p-1 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all">
+                            <button onClick={() => setDeleteTarget(s)} className="p-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all">
                               <Trash2 size={12} />
                             </button>
                           </Tooltip>
@@ -734,12 +737,12 @@ function StyleBankTab({ universes }) {
                       ) : (
                         <>
                           <Tooltip text="Lưu thay đổi" position="left">
-                            <button onClick={() => saveEdit(s.id)} className="p-1 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-all">
+                            <button onClick={() => saveEdit(s.id)} className="p-2 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-all">
                               <Save size={12} />
                             </button>
                           </Tooltip>
                           <Tooltip text="Hủy chỉnh sửa" position="left">
-                            <button onClick={() => setEditingId(null)} className="p-1 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all">
+                            <button onClick={() => setEditingId(null)} className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all">
                               <X size={12} />
                             </button>
                           </Tooltip>
@@ -748,7 +751,7 @@ function StyleBankTab({ universes }) {
                     </div>
                   </div>
 
-                  <p className="text-sm font-semibold text-white leading-snug">{s.key}</p>
+                  <p className="text-sm font-semibold text-white leading-snug break-words">{s.key}</p>
 
                   {isEditing ? (
                     <textarea value={editValue} onChange={e => setEditValue(e.target.value)}
@@ -801,6 +804,8 @@ function StyleBankTab({ universes }) {
 
 // ── Rules Bank Tab (NEW) ──────────────────────────────────────────────────────
 function RulesBankTab() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [filterCat,    setFilterCat]    = useState('')
   const [search,       setSearch]       = useState('')
   const [rules,        setRules]        = useState([])
@@ -848,7 +853,9 @@ function RulesBankTab() {
     try {
       await universeApi.createRule({
         category: addForm.category, title: addForm.title, description: addForm.description,
-        is_mandatory: addForm.is_mandatory, priority: addForm.priority, is_active: true,
+        // Backend không có cột is_mandatory riêng — "bắt buộc" được suy ra từ priority >= 8,
+        // đúng convention đã dùng ở training_service.confirm_session (priority=10 khi is_mandatory).
+        priority: addForm.is_mandatory ? 10 : addForm.priority, is_active: true,
       })
       toast.success('Đã thêm luật mới')
       setShowAdd(false)
@@ -877,11 +884,11 @@ function RulesBankTab() {
         <div className="relative flex-1 min-w-[140px]">
           <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-600" />
           <input placeholder="Tìm luật…" value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
+            className="w-full pl-8 pr-3 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors" />
         </div>
-        <Tooltip text="Hook: 3s đầu · Retention: giữ người xem · Pacing: nhịp điệu · Visual: hình ảnh · Audio: âm thanh · Structure: cấu trúc kịch bản · Engagement: tương tác" maxWidth={300} className="w-full">
+        <Tooltip text="Hook: 3s đầu · Retention: giữ người xem · Pacing: nhịp điệu · Visual: hình ảnh · Audio: âm thanh · Structure: cấu trúc kịch bản · Engagement: tương tác" maxWidth={300}>
           <select value={filterCat} onChange={e => setFilterCat(e.target.value)}
-            className="px-2 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
+            className="px-2 py-1.5 min-h-[40px] bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 transition-colors">
             <option value="">Tất cả danh mục</option>
             {Object.entries(RULE_CAT_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
@@ -891,16 +898,18 @@ function RulesBankTab() {
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
         </Tooltip>
-        <Tooltip text="Thêm thủ công một luật mới vào Bộ Luật Máu — AI phải tuân theo khi tạo kịch bản">
+        {isAdmin && (
+        <Tooltip text="Thêm thủ công một luật mới vào Bộ Luật Máu — AI phải tuân theo khi tạo kịch bản (cần quyền admin)">
           <button onClick={() => setShowAdd(v => !v)} className={`${BTN_PRIMARY} text-xs py-1.5 px-3`}>
             <Plus size={12} /> Thêm luật
           </button>
         </Tooltip>
+        )}
       </div>
 
       {/* Add form */}
       <AnimatePresence>
-        {showAdd && (
+        {showAdd && isAdmin && (
           <motion.div
             initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden border-b border-gray-800/80"
@@ -934,7 +943,7 @@ function RulesBankTab() {
                   className={TEXTAREA} rows={2} />
               </div>
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                <label className="flex items-center gap-2 sm:gap-3 md:gap-4 cursor-pointer">
+                <label className="flex items-center gap-2 sm:gap-3 md:gap-4 py-2 cursor-pointer">
                   <input type="checkbox" checked={addForm.is_mandatory}
                     onChange={e => setAddForm(f => ({...f, is_mandatory: e.target.checked}))}
                     className="rounded border-gray-600 bg-gray-800 text-violet-500" />
@@ -1003,23 +1012,25 @@ function RulesBankTab() {
                       )}
                       {r.is_active === false && <span className="text-[10px] text-gray-600">(đã tắt)</span>}
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover/rule:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1.5 opacity-100 lg:opacity-0 lg:group-hover/rule:opacity-100 transition-opacity">
                       {!isEditing ? (
+                        isAdmin && (
                         <>
-                          <Tooltip text="Chỉnh sửa luật này" position="left">
-                            <button onClick={() => startEdit(r)} className="p-1 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all"><Edit2 size={12} /></button>
+                          <Tooltip text="Chỉnh sửa luật này (cần quyền admin)" position="left">
+                            <button onClick={() => startEdit(r)} className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all"><Edit2 size={12} /></button>
                           </Tooltip>
-                          <Tooltip text="Xóa luật này vĩnh viễn — AI sẽ không còn áp dụng" position="left">
-                            <button onClick={() => setDeleteTarget(r)} className="p-1 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all"><Trash2 size={12} /></button>
+                          <Tooltip text="Xóa luật này vĩnh viễn — AI sẽ không còn áp dụng (cần quyền admin)" position="left">
+                            <button onClick={() => setDeleteTarget(r)} className="p-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all"><Trash2 size={12} /></button>
                           </Tooltip>
                         </>
+                        )
                       ) : (
                         <>
                           <Tooltip text="Lưu thay đổi" position="left">
-                            <button onClick={saveEdit} className="p-1 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-all"><Save size={12} /></button>
+                            <button onClick={saveEdit} className="p-2 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-all"><Save size={12} /></button>
                           </Tooltip>
                           <Tooltip text="Hủy chỉnh sửa" position="left">
-                            <button onClick={() => setEditingId(null)} className="p-1 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all"><X size={12} /></button>
+                            <button onClick={() => setEditingId(null)} className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-700 transition-all"><X size={12} /></button>
                           </Tooltip>
                         </>
                       )}
@@ -1037,7 +1048,7 @@ function RulesBankTab() {
                             onChange={e => setEditForm(f => ({...f, priority: +e.target.value}))}
                             className="w-16 px-2 py-1 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-200 focus:outline-none focus:border-violet-500/50" />
                         </div>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
+                        <label className="flex items-center gap-1.5 py-2 cursor-pointer">
                           <input type="checkbox" checked={editForm.is_active !== false}
                             onChange={e => setEditForm(f => ({...f, is_active: e.target.checked}))}
                             className="rounded border-gray-600 bg-gray-800 text-violet-500" />
@@ -1047,8 +1058,8 @@ function RulesBankTab() {
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm font-semibold text-white mt-1.5">{r.title}</p>
-                      {r.description && <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">{r.description}</p>}
+                      <p className="text-sm font-semibold text-white mt-1.5 break-words">{r.title}</p>
+                      {r.description && <p className="text-xs text-gray-400 mt-0.5 leading-relaxed break-words">{r.description}</p>}
                       <div className="flex items-center gap-3 mt-2">
                         <Tooltip text={`Mức ưu tiên ${r.priority ?? 5}/10 — AI xử lý luật có ưu tiên cao hơn trước khi xung đột giữa các luật`}>
                           <div className="flex items-center gap-1.5 cursor-default">
@@ -1085,6 +1096,8 @@ function RulesBankTab() {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function TrainingPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [tab, setTab]                           = useState('chat')
   const [sessions, setSessions]                 = useState([])
   const [sessLoading, setSessLoading]           = useState(false)
@@ -1102,11 +1115,13 @@ export default function TrainingPage() {
   const [sessFilter, setSessFilter]             = useState('')
   const [sessSearch, setSessSearch]             = useState('')
   const [deleteTarget, setDeleteTarget]         = useState(null)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const bottomRef = useRef(null)
   const fileRef   = useRef(null)
 
   useEffect(() => {
-    loadSessions()
+    // Session list load nằm ở effect [sessFilter] bên dưới (chạy sẵn lần đầu mount) —
+    // gọi lại ở đây sẽ tạo 2 request /training/sessions song song mỗi lần vào trang.
     universeApi.listUniverses().then(r => {
       const list = r.data?.items ?? (Array.isArray(r.data) ? r.data : [])
       setUniverses(list)
@@ -1186,6 +1201,7 @@ export default function TrainingPage() {
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Lỗi gửi tin nhắn')
       setMessages(m => m.slice(0, -1))
+      setInput(text) // khôi phục nội dung đã gõ — tránh mất tin nhắn khi AI timeout/lỗi
     } finally { setSending(false) }
   }
 
@@ -1331,6 +1347,7 @@ export default function TrainingPage() {
               onSelect={openSession}
               onCreate={newSession}
               onDelete={s => setDeleteTarget(s)}
+              isAdmin={isAdmin}
               loading={sessLoading}
               filter={sessFilter}
               onFilter={setSessFilter}
@@ -1341,6 +1358,25 @@ export default function TrainingPage() {
 
           {/* Main chat */}
           <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Mobile session bar */}
+            <div className="lg:hidden flex-shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-800/80 bg-gray-950/60">
+              <button
+                onClick={() => setMobileSidebarOpen(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-300 hover:text-white hover:bg-gray-800 transition-all flex-shrink-0 min-h-[40px]"
+              >
+                <Menu size={14} />
+                <span className="text-xs font-medium">Sessions</span>
+                {sessions.length > 0 && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold">{sessions.length}</span>
+                )}
+              </button>
+              <p className="text-xs text-gray-500 truncate flex-1 min-w-0">
+                {activeId
+                  ? (sessions.find(s => s.id === activeId)?.title || `Session #${activeId}`)
+                  : 'Chưa chọn session'}
+              </p>
+            </div>
+
             {!activeId ? (
               <div className="flex-1 flex items-center justify-center">
                 <div className="text-center max-w-sm px-4">
@@ -1486,6 +1522,46 @@ export default function TrainingPage() {
               </>
             )}
           </div>
+
+          {/* Mobile session drawer */}
+          <AnimatePresence>
+            {mobileSidebarOpen && (
+              <>
+                <motion.div
+                  className="lg:hidden fixed inset-0 bg-black/60 z-40"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  onClick={() => setMobileSidebarOpen(false)}
+                />
+                <motion.div
+                  className="lg:hidden fixed inset-y-0 left-0 z-50 w-[85%] max-w-xs bg-gray-950 border-r border-gray-800/80 shadow-2xl flex flex-col safe-area-top safe-area-bottom"
+                  initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                >
+                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-gray-800/80 flex-shrink-0">
+                    <p className="text-sm font-semibold text-white">Training sessions</p>
+                    <button onClick={() => setMobileSidebarOpen(false)} className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-all">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <SessionSidebar
+                      sessions={filteredSessions}
+                      activeId={activeId}
+                      onSelect={id => { openSession(id); setMobileSidebarOpen(false) }}
+                      onCreate={() => { newSession(); setMobileSidebarOpen(false) }}
+                      onDelete={s => setDeleteTarget(s)}
+                      isAdmin={isAdmin}
+                      loading={sessLoading}
+                      filter={sessFilter}
+                      onFilter={setSessFilter}
+                      search={sessSearch}
+                      onSearch={setSessSearch}
+                    />
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </div>
       )}
 

@@ -18,7 +18,8 @@ import {
   Workflow as WorkflowIcon, X, ExternalLink, Sliders, Activity, Info,
   Play, Loader2, ZoomIn, ZoomOut, Maximize2, AlertCircle, Check,
 } from 'lucide-react'
-import { orchestratorApi, reviewApi, settingsApi, poolApi, planningApi } from '@/lib/api'
+import { orchestratorApi, reviewApi, settingsApi, planningApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import { BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
 import { NODE_W, NODE_H, NODE_TYPES, PIPELINES, edgePath } from '@/lib/pipelineData'
 
@@ -29,7 +30,12 @@ function NodeCard({ node, active, hasFlow, dimmed, onClick }) {
   const btnRef = useRef(null)
   const show = () => {
     const r = btnRef.current?.getBoundingClientRect()
-    if (r) setTip({ x: r.left + r.width / 2, y: r.top })
+    if (r) {
+      // Kẹp x trong viewport để tooltip 260px không tràn mép trái/phải trên màn hình hẹp
+      const half = 130
+      const x = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8)
+      setTip({ x, y: r.top })
+    }
   }
   return (
     <>
@@ -98,9 +104,9 @@ function NodeCard({ node, active, hasFlow, dimmed, onClick }) {
             {node.params?.length > 0 && (
               <div className="flex flex-col gap-0.5 pt-1 border-t border-gray-800">
                 {node.params.map(p => (
-                  <div key={p.k} className="flex items-center justify-between gap-2 text-[10px]">
-                    <span className="text-gray-500 font-mono">{p.k}</span>
-                    <span className="text-gray-300 text-right">{p.v}</span>
+                  <div key={p.k} className="flex items-start justify-between gap-2 text-[10px]">
+                    <span className="text-gray-500 font-mono shrink-0">{p.k}</span>
+                    <span className="text-gray-300 text-right break-words min-w-0">{p.v}</span>
                   </div>
                 ))}
               </div>
@@ -154,7 +160,14 @@ function PipelineGraph({ pipeline, selectedId, reachable, onSelect, flowByNode }
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const dragRef = useRef({ active: false, startX: 0, startY: 0, baseX: 0, baseY: 0 })
 
-  useEffect(() => { setZoom(1); setPan({ x: 0, y: 0 }) }, [pipeline.id])
+  useEffect(() => {
+    // Dưới lg: canvas thường hẹp hơn baseW → auto zoom-to-fit thay vì luôn 100% (đỡ phải pan mù tìm node đầu)
+    const isSmallScreen = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
+    const vpW = viewportRef.current?.clientWidth
+    const fit = isSmallScreen && vpW ? Math.min(1, Math.max(0.4, (vpW - 16) / baseW)) : 1
+    setZoom(fit)
+    setPan({ x: 0, y: 0 })
+  }, [pipeline.id, baseW])
 
   const onPointerDown = (e) => {
     if (e.target.closest('[data-node="1"]')) return
@@ -190,14 +203,14 @@ function PipelineGraph({ pipeline, selectedId, reachable, onSelect, flowByNode }
     <div className="relative rounded-2xl border border-gray-800 bg-[#0b0b12] overflow-hidden flex flex-col" style={{ minHeight: 320 }}>
       {/* toolbar */}
       <div className="absolute top-2 right-2 z-50 flex items-center gap-1 rounded-xl border border-gray-800 bg-gray-900/90 backdrop-blur px-1.5 py-1">
-        <button onClick={zoomOut} title="Thu nhỏ" className="btn-icon"><ZoomOut size={15} /></button>
+        <button onClick={zoomOut} title="Thu nhỏ" className="btn-icon max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center"><ZoomOut size={15} /></button>
         <span className="text-[10px] text-gray-400 font-mono w-10 text-center select-none">{Math.round(zoom * 100)}%</span>
-        <button onClick={zoomIn} title="Phóng to" className="btn-icon"><ZoomIn size={15} /></button>
-        <button onClick={resetView} title="Vừa khung" className="btn-icon"><Maximize2 size={14} /></button>
+        <button onClick={zoomIn} title="Phóng to" className="btn-icon max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center"><ZoomIn size={15} /></button>
+        <button onClick={resetView} title="Vừa khung" className="btn-icon max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center"><Maximize2 size={14} /></button>
       </div>
 
-      {/* góc trên-trái che gap giữa 2 ruler */}
-      <div className="absolute top-0 left-0 z-30 bg-[#0e0e16] border-r border-b border-gray-800" style={{ width: RULER, height: RULER }} />
+      {/* góc trên-trái che gap giữa 2 ruler — chỉ có ruler ở desktop nên chỉ hiện từ lg */}
+      <div className="hidden lg:block absolute top-0 left-0 z-30 bg-[#0e0e16] border-r border-b border-gray-800" style={{ width: RULER, height: RULER }} />
 
       {/* body: rulers + canvas */}
       <div className="flex-1 min-h-0 flex">
@@ -331,7 +344,7 @@ function Ruler({ orientation, pan, zoom, size, length, viewportRef }) {
   const H = horizontal ? size : vp
   return (
     <div
-      className="flex-shrink-0 bg-[#0e0e16] border-gray-800 select-none pointer-events-none relative overflow-hidden"
+      className="hidden lg:block flex-shrink-0 bg-[#0e0e16] border-gray-800 select-none pointer-events-none relative overflow-hidden"
       style={{
         width: W, height: H,
         borderBottom: horizontal ? '1px solid rgba(255,255,255,0.06)' : undefined,
@@ -389,7 +402,7 @@ function Minimap({ pipeline, baseW, baseH, zoom, pan, viewportRef }) {
   const viewH = (vp.h / zoom) * scale
 
   return (
-    <div className="absolute bottom-2 left-2 z-50 rounded-lg border border-gray-800 bg-gray-950/80 backdrop-blur p-1 pointer-events-none">
+    <div className="hidden lg:block absolute bottom-2 left-2 z-50 rounded-lg border border-gray-800 bg-gray-950/80 backdrop-blur p-1 pointer-events-none">
       <svg width={MW} height={MH} className="block">
         {pipeline.edges.map((e, i) => {
           const f = pipeline.nodes.find(n => n.id === e.from)
@@ -437,7 +450,7 @@ function DetailPanel({ node, pipelineAccent, onClose }) {
           <p className="text-sm font-bold text-white leading-tight">{node.label}</p>
           <p className="text-xs text-gray-500 leading-tight">{node.sub}</p>
         </div>
-        <button onClick={onClose} className="btn-icon flex-shrink-0" title="Đóng"><X size={16} /></button>
+        <button onClick={onClose} className="btn-icon flex-shrink-0 max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center" title="Đóng"><X size={16} /></button>
       </div>
 
       <span className={`inline-flex items-center gap-1.5 self-start text-[10px] font-semibold px-2 py-0.5 rounded-full ${t.chip} ${t.color} border ${t.border}`}>
@@ -467,9 +480,9 @@ function DetailPanel({ node, pipelineAccent, onClose }) {
           <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">Tham số</p>
           <div className="flex flex-col gap-1">
             {node.params.map(p => (
-              <div key={p.k} className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded bg-gray-800/60 border border-gray-700/60">
-                <span className="text-gray-400 font-mono">{p.k}</span>
-                <span className="text-gray-200 text-right">{p.v}</span>
+              <div key={p.k} className="flex items-start justify-between gap-2 text-[11px] px-2 py-1 rounded bg-gray-800/60 border border-gray-700/60">
+                <span className="text-gray-400 font-mono shrink-0">{p.k}</span>
+                <span className="text-gray-200 text-right break-words min-w-0">{p.v}</span>
               </div>
             ))}
           </div>
@@ -548,6 +561,8 @@ function useProvider() {
 // PAGE
 // ══════════════════════════════════════════════════════════════════════════════
 export default function WorkflowPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [activeId, setActiveId] = useState('universe')
   const [selectedId, setSelectedId] = useState(null)
   const [mobilePanel, setMobilePanel] = useState(false)
@@ -622,6 +637,9 @@ export default function WorkflowPage() {
     return m
   }, [activeId, live])
 
+  // Review 3-Tầng gọi POST /api/review/run — backend yêu cầu admin (require_admin).
+  // Các pipeline khác hoặc chỉ điều hướng sang trang riêng, hoặc không cần quyền admin.
+  const reviewNeedsAdmin = activeId === 'review' && !isAdmin
   const selectedNode = pipeline.nodes.find(n => n.id === selectedId) || null
   const reachable = useMemo(
     () => computeReachable(pipeline.edges, selectedId),
@@ -640,8 +658,6 @@ export default function WorkflowPage() {
       let res
       if (activeId === 'review') {
         res = await reviewApi.run()
-      } else if (activeId === 'pool') {
-        res = await poolApi.runEngine({})
       } else if (activeId === 'planning') {
         res = await planningApi.generateTopics({})
       } else if (activeId === 'universe') {
@@ -651,6 +667,12 @@ export default function WorkflowPage() {
       } else if (activeId === 'department') {
         setRunState({ status: 'idle', msg: null })
         navigate('/department')
+        return
+      } else if (activeId === 'pool') {
+        // Hồ Tổng Hợp cần universe_id — trang này không có state chọn vũ trụ,
+        // nên mở thẳng module Pool để chọn vũ trụ rồi chạy (giống 'universe'/'department').
+        setRunState({ status: 'idle', msg: null })
+        navigate('/pool')
         return
       }
       const ok = res?.status >= 200 && res?.status < 300
@@ -707,26 +729,26 @@ export default function WorkflowPage() {
           <Info size={15} className="text-gray-500 flex-shrink-0 hidden sm:block" />
           <div className="flex-1 min-w-0">
             <p className="text-xs text-gray-300 leading-relaxed">{pipeline.description}</p>
-            <p className="text-[10px] text-gray-600 font-mono mt-0.5">src: {pipeline.source}</p>
+            <p className="text-[10px] text-gray-600 font-mono mt-0.5 break-words">src: {pipeline.source}</p>
           </div>
           {/* Run button + status */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto flex-shrink-0">
             {runState.status === 'ok' && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-green-400 px-2 py-1 rounded-lg bg-green-500/10 border border-green-500/30 max-w-[180px] truncate" title={runState.msg}>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-green-400 px-2 py-1 rounded-lg bg-green-500/10 border border-green-500/30 sm:max-w-[180px] truncate" title={runState.msg}>
                 <Check size={11} /> {runState.msg}
               </span>
             )}
             {runState.status === 'err' && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-400 px-2 py-1 rounded-lg bg-red-500/10 border border-red-500/30 max-w-[200px] truncate" title={runState.msg}>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-400 px-2 py-1 rounded-lg bg-red-500/10 border border-red-500/30 sm:max-w-[200px] truncate" title={runState.msg}>
                 <AlertCircle size={11} /> {runState.msg}
               </span>
             )}
             <button
               onClick={handleRun}
-              disabled={runState.status === 'running'}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl text-white disabled:opacity-60 transition-transform active:scale-95"
+              disabled={runState.status === 'running' || reviewNeedsAdmin}
+              className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 min-h-[44px] lg:min-h-0 lg:py-1.5 rounded-xl text-white disabled:opacity-60 transition-transform active:scale-95 w-full sm:w-auto"
               style={{ background: pipeline.accent }}
-              title={pipeline.runHint || 'Kích hoạt pipeline'}
+              title={reviewNeedsAdmin ? 'Chỉ admin mới có thể chạy Review 3-Tầng' : (pipeline.runHint || 'Kích hoạt pipeline')}
             >
               {runState.status === 'running'
                 ? <Loader2 size={13} className="animate-spin" />
@@ -805,7 +827,8 @@ export default function WorkflowPage() {
                 onClick={() => setMobilePanel(false)}
               />
               <motion.div
-                className="lg:hidden fixed bottom-0 left-0 right-0 z-50 p-3"
+                className="lg:hidden fixed bottom-0 left-0 right-0 z-50 p-3 max-h-[85vh] overflow-y-auto"
+                style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
                 initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
               >

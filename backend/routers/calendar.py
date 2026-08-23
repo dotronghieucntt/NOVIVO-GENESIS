@@ -400,77 +400,85 @@ async def apply_template(
     """
     Apply a generated template (from /generate) to the database.
     Overwrites all existing milestones, weekly plans, special events.
+
+    Batched into a single DB transaction (commit=False on the inner writes,
+    one db.commit() here) — if any write fails partway, everything (including
+    the delete of the old sub-records) is rolled back and nothing is persisted,
+    instead of leaving old data deleted but only part of the new template saved.
     """
-    from datetime import date as date_type
     from models.calendar import SpecialEventType, CalendarMilestone, WeeklyPlan, SpecialEvent
 
     cal = svc.ensure_calendar(db, universe_id)
 
-    # Delete old sub-records
-    db.query(CalendarMilestone).filter(CalendarMilestone.calendar_id == cal.id).delete()
-    db.query(WeeklyPlan).filter(WeeklyPlan.calendar_id == cal.id).delete()
-    db.query(SpecialEvent).filter(SpecialEvent.calendar_id == cal.id).delete()
+    try:
+        # Delete old sub-records
+        db.query(CalendarMilestone).filter(CalendarMilestone.calendar_id == cal.id).delete()
+        db.query(WeeklyPlan).filter(WeeklyPlan.calendar_id == cal.id).delete()
+        db.query(SpecialEvent).filter(SpecialEvent.calendar_id == cal.id).delete()
 
-    # Apply Khai Sinh
-    ks = body.get("khai_sinh", {})
-    dich_den = body.get("dich_den", {})
-    svc.upsert_calendar(db, universe_id,
-        tap_dau_tien=ks.get("tap_dau_tien", 1),
-        trang_thai_ban_dau=ks.get("trang_thai_ban_dau"),
-        cam_xuc_khan_gia_mo_dau=ks.get("cam_xuc_khan_gia_mo_dau"),
-        chan_ly_mo_dau=ks.get("chan_ly_mo_dau"),
-        ly_do_khai_sinh=ks.get("ly_do_khai_sinh"),
-        tap_den_dich=dich_den.get("tap_den_dich"),
-        mo_ta_dich_den=dich_den.get("mo_ta_dich_den"),
-        cam_xuc_khan_gia_khi_den=dich_den.get("cam_xuc_khan_gia_khi_den"),
-        chan_ly_cuoi_cung=dich_den.get("chan_ly_cuoi_cung"),
-        dieu_kien_den_dich=dich_den.get("dieu_kien_den_dich", []),
-    )
+        # Apply Khai Sinh
+        ks = body.get("khai_sinh", {})
+        dich_den = body.get("dich_den", {})
+        svc.upsert_calendar(db, universe_id, commit=False,
+            tap_dau_tien=ks.get("tap_dau_tien", 1),
+            trang_thai_ban_dau=ks.get("trang_thai_ban_dau"),
+            cam_xuc_khan_gia_mo_dau=ks.get("cam_xuc_khan_gia_mo_dau"),
+            chan_ly_mo_dau=ks.get("chan_ly_mo_dau"),
+            ly_do_khai_sinh=ks.get("ly_do_khai_sinh"),
+            tap_den_dich=dich_den.get("tap_den_dich"),
+            mo_ta_dich_den=dich_den.get("mo_ta_dich_den"),
+            cam_xuc_khan_gia_khi_den=dich_den.get("cam_xuc_khan_gia_khi_den"),
+            chan_ly_cuoi_cung=dich_den.get("chan_ly_cuoi_cung"),
+            dieu_kien_den_dich=dich_den.get("dieu_kien_den_dich", []),
+        )
 
-    # Reload cal
+        # Apply milestones
+        for ms in body.get("milestones", []):
+            svc.create_milestone(db, universe_id, cal.id, commit=False,
+                ten_moc=ms.get("ten_moc", "Mốc"),
+                tap_moc=ms.get("tap_moc", 0),
+                mo_ta=ms.get("mo_ta"),
+                su_kien_chinh=ms.get("su_kien_chinh"),
+                tac_dong_cam_xuc=ms.get("tac_dong_cam_xuc"),
+                hat_gieo_truoc=ms.get("hat_gieo_truoc"),
+                chan_ly_moc=ms.get("chan_ly_moc"),
+            )
+
+        # Apply weekly plans
+        for wp in body.get("weekly_plans", []):
+            svc.create_weekly_plan(db, universe_id, cal.id, commit=False,
+                tuan_so=wp.get("tuan_so", 1),
+                thang=wp.get("thang"),
+                tap_bat_dau=wp.get("tap_bat_dau", 1),
+                tap_ket_thuc=wp.get("tap_ket_thuc", 3),
+                chu_de=wp.get("chu_de", ""),
+                muc_tieu_cam_xuc=wp.get("muc_tieu_cam_xuc"),
+                su_kien_chinh=wp.get("su_kien_chinh"),
+                hat_gieo=wp.get("hat_gieo"),
+                chan_ly_tuan=wp.get("chan_ly_tuan"),
+            )
+
+        # Apply special events
+        for ev in body.get("special_events", []):
+            try:
+                loai = SpecialEventType(ev.get("loai", "custom"))
+            except ValueError:
+                loai = SpecialEventType.custom
+            svc.create_special_event(db, universe_id, cal.id, commit=False,
+                ten=ev.get("ten", "Sự kiện"),
+                tap=ev.get("tap", 0),
+                loai=loai,
+                mo_ta=ev.get("mo_ta"),
+                muc_tieu=ev.get("muc_tieu"),
+                chuan_bi_truoc_bao_nhieu_tap=ev.get("chuan_bi_truoc_bao_nhieu_tap", 5),
+            )
+
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=f"Áp dụng template thất bại — không có gì được lưu: {e}")
+
     db.refresh(cal)
-
-    # Apply milestones
-    for ms in body.get("milestones", []):
-        svc.create_milestone(db, universe_id, cal.id,
-            ten_moc=ms.get("ten_moc", "Mốc"),
-            tap_moc=ms.get("tap_moc", 0),
-            mo_ta=ms.get("mo_ta"),
-            su_kien_chinh=ms.get("su_kien_chinh"),
-            tac_dong_cam_xuc=ms.get("tac_dong_cam_xuc"),
-            hat_gieo_truoc=ms.get("hat_gieo_truoc"),
-            chan_ly_moc=ms.get("chan_ly_moc"),
-        )
-
-    # Apply weekly plans
-    for wp in body.get("weekly_plans", []):
-        svc.create_weekly_plan(db, universe_id, cal.id,
-            tuan_so=wp.get("tuan_so", 1),
-            thang=wp.get("thang"),
-            tap_bat_dau=wp.get("tap_bat_dau", 1),
-            tap_ket_thuc=wp.get("tap_ket_thuc", 3),
-            chu_de=wp.get("chu_de", ""),
-            muc_tieu_cam_xuc=wp.get("muc_tieu_cam_xuc"),
-            su_kien_chinh=wp.get("su_kien_chinh"),
-            hat_gieo=wp.get("hat_gieo"),
-            chan_ly_tuan=wp.get("chan_ly_tuan"),
-        )
-
-    # Apply special events
-    for ev in body.get("special_events", []):
-        try:
-            loai = SpecialEventType(ev.get("loai", "custom"))
-        except ValueError:
-            loai = SpecialEventType.custom
-        svc.create_special_event(db, universe_id, cal.id,
-            ten=ev.get("ten", "Sự kiện"),
-            tap=ev.get("tap", 0),
-            loai=loai,
-            mo_ta=ev.get("mo_ta"),
-            muc_tieu=ev.get("muc_tieu"),
-            chuan_bi_truoc_bao_nhieu_tap=ev.get("chuan_bi_truoc_bao_nhieu_tap", 5),
-        )
-
     return {"ok": True, "calendar_id": cal.id}
 
 

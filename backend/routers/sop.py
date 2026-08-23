@@ -23,7 +23,7 @@ from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
 from core.deps import get_current_user, require_admin
@@ -200,7 +200,7 @@ def all_assignments(
     _:      User          = Depends(require_admin),
 ):
     """All SOP assignments (admin)."""
-    q = db.query(SOPAssignment)
+    q = db.query(SOPAssignment).options(joinedload(SOPAssignment.sop))
     if status:
         try:
             q = q.filter(SOPAssignment.status == SOPAssignmentStatus(status))
@@ -216,7 +216,7 @@ def my_assignments(
     user:   User          = Depends(get_current_user),
 ):
     """My SOP assignments."""
-    q = db.query(SOPAssignment).filter(SOPAssignment.assigned_to == user.id)
+    q = db.query(SOPAssignment).options(joinedload(SOPAssignment.sop)).filter(SOPAssignment.assigned_to == user.id)
     if status:
         try:
             q = q.filter(SOPAssignment.status == SOPAssignmentStatus(status))

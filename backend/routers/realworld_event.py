@@ -123,7 +123,10 @@ def approve_event(
     current_user = Depends(get_current_user),
 ):
     """Founder approves a Level 2 (needs_review) event for integration."""
-    result = ev_svc.approve_event(db, event_id)
+    try:
+        result = ev_svc.approve_event(db, event_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     if not result:
         raise HTTPException(status_code=404, detail="Event not found")
     try:
@@ -146,7 +149,10 @@ def reject_event(
     current_user = Depends(get_current_user),
 ):
     """Founder rejects an event — will no longer appear in radar."""
-    result = ev_svc.reject_event(db, event_id)
+    try:
+        result = ev_svc.reject_event(db, event_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     if not result:
         raise HTTPException(status_code=404, detail="Event not found")
     try:

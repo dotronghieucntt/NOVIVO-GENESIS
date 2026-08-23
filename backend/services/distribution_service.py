@@ -9,7 +9,7 @@ import logging
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from models.universe import (
-    Episode, Universe, PlatformRule, TargetPlatform,
+    Episode, Universe, PlatformRule,
     DistributionSchedule, DistributionStatus,
 )
 
@@ -98,36 +98,77 @@ def list_schedules(
 
 
 def mark_posted(db: Session, schedule_id: int, post_url: str | None = None) -> dict:
-    """Đánh dấu lịch đã đăng thành công."""
+    """Đánh dấu lịch đã đăng thành công. Chỉ hợp lệ từ trạng thái scheduled.
+
+    Dùng UPDATE...WHERE nguyên tử (thay vì đọc rồi ghi) để 2 request đua nhau
+    (vd mark-posted và cancel cùng lúc) không thể cùng đi qua điều kiện kiểm tra.
+    """
     sched = db.query(DistributionSchedule).filter(DistributionSchedule.id == schedule_id).first()
     if not sched:
         raise ValueError(f"Schedule {schedule_id} not found")
-    sched.status = DistributionStatus.posted
-    sched.posted_at = datetime.now(timezone.utc)
-    sched.post_url = post_url
+    updated = (
+        db.query(DistributionSchedule)
+        .filter(
+            DistributionSchedule.id == schedule_id,
+            DistributionSchedule.status == DistributionStatus.scheduled,
+        )
+        .update(
+            {
+                "status": DistributionStatus.posted,
+                "posted_at": datetime.now(timezone.utc),
+                "post_url": post_url,
+            },
+            synchronize_session=False,
+        )
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError("Chỉ có thể đánh dấu đã đăng cho lịch đang ở trạng thái Chờ đăng")
     db.commit()
     db.refresh(sched)
     return _sched_out(sched)
 
 
 def mark_failed(db: Session, schedule_id: int, notes: str | None = None) -> dict:
-    """Đánh dấu lịch đăng thất bại."""
+    """Đánh dấu lịch đăng thất bại. Chỉ hợp lệ từ trạng thái scheduled."""
     sched = db.query(DistributionSchedule).filter(DistributionSchedule.id == schedule_id).first()
     if not sched:
         raise ValueError(f"Schedule {schedule_id} not found")
-    sched.status = DistributionStatus.failed
+    values: dict = {"status": DistributionStatus.failed}
     if notes:
-        sched.notes = notes
+        values["notes"] = notes
+    updated = (
+        db.query(DistributionSchedule)
+        .filter(
+            DistributionSchedule.id == schedule_id,
+            DistributionSchedule.status == DistributionStatus.scheduled,
+        )
+        .update(values, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError("Chỉ có thể đánh dấu thất bại cho lịch đang ở trạng thái Chờ đăng")
     db.commit()
     db.refresh(sched)
     return _sched_out(sched)
 
 
 def cancel_schedule(db: Session, schedule_id: int) -> dict:
+    """Huỷ lịch đăng. Chỉ hợp lệ từ trạng thái scheduled (đã đăng/thất bại/đã huỷ thì không huỷ lại được)."""
     sched = db.query(DistributionSchedule).filter(DistributionSchedule.id == schedule_id).first()
     if not sched:
         raise ValueError(f"Schedule {schedule_id} not found")
-    sched.status = DistributionStatus.cancelled
+    updated = (
+        db.query(DistributionSchedule)
+        .filter(
+            DistributionSchedule.id == schedule_id,
+            DistributionSchedule.status == DistributionStatus.scheduled,
+        )
+        .update({"status": DistributionStatus.cancelled}, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError("Chỉ có thể huỷ lịch đang ở trạng thái Chờ đăng")
     db.commit()
     db.refresh(sched)
     return _sched_out(sched)
@@ -288,12 +329,32 @@ def update_schedule(
     sched = db.query(DistributionSchedule).filter(DistributionSchedule.id == schedule_id).first()
     if not sched:
         raise ValueError(f"Schedule {schedule_id} not found")
-    if title is not None:              sched.title              = title
-    if caption is not None:            sched.caption            = caption
-    if hashtags is not None:           sched.hashtags           = hashtags
-    if scheduled_at is not None:       sched.scheduled_at       = scheduled_at
-    if notes is not None:              sched.notes              = notes
-    if thumbnail_variant is not None:  sched.thumbnail_variant  = thumbnail_variant
+
+    values: dict = {}
+    if title is not None:              values["title"]             = title
+    if caption is not None:            values["caption"]           = caption
+    if hashtags is not None:           values["hashtags"]          = hashtags
+    if scheduled_at is not None:       values["scheduled_at"]      = scheduled_at
+    if notes is not None:              values["notes"]             = notes
+    if thumbnail_variant is not None:  values["thumbnail_variant"] = thumbnail_variant
+
+    if not values:
+        # Không có gì để ghi — chỉ cần xác nhận trạng thái hợp lệ, không cần UPDATE nguyên tử.
+        if sched.status != DistributionStatus.scheduled:
+            raise ValueError("Chỉ có thể chỉnh sửa lịch đang ở trạng thái Chờ đăng")
+        return _sched_out(sched)
+
+    updated = (
+        db.query(DistributionSchedule)
+        .filter(
+            DistributionSchedule.id == schedule_id,
+            DistributionSchedule.status == DistributionStatus.scheduled,
+        )
+        .update(values, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError("Chỉ có thể chỉnh sửa lịch đang ở trạng thái Chờ đăng")
     db.commit()
     db.refresh(sched)
     return _sched_out(sched)
@@ -304,10 +365,17 @@ def retry_schedule(db: Session, schedule_id: int) -> dict:
     sched = db.query(DistributionSchedule).filter(DistributionSchedule.id == schedule_id).first()
     if not sched:
         raise ValueError(f"Schedule {schedule_id} not found")
-    if sched.status not in (DistributionStatus.failed, DistributionStatus.cancelled):
+    updated = (
+        db.query(DistributionSchedule)
+        .filter(
+            DistributionSchedule.id == schedule_id,
+            DistributionSchedule.status.in_([DistributionStatus.failed, DistributionStatus.cancelled]),
+        )
+        .update({"status": DistributionStatus.scheduled, "posted_at": None}, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
         raise ValueError("Chỉ có thể thử lại lịch có trạng thái failed hoặc cancelled")
-    sched.status    = DistributionStatus.scheduled
-    sched.posted_at = None
     db.commit()
     db.refresh(sched)
     return _sched_out(sched)

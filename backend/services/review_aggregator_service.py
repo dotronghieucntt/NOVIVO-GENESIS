@@ -121,6 +121,11 @@ async def run_aggregator(db: Session, cycle_id: int) -> Optional[int]:
     if not cycle:
         logger.error(f"[Aggregator] Cycle {cycle_id} không tìm thấy")
         return None
+    if cycle.status == CycleStatus.failed:
+        # Worker already marked this cycle failed (e.g. every Claude call errored) —
+        # don't overwrite that with a fake "0 issues" summary/status.
+        logger.info(f"[Aggregator] Cycle {cycle_id} đã failed ở Worker — skip aggregation")
+        return None
 
     # Lấy findings của chu trình này
     findings = db.query(ReviewFinding).filter(ReviewFinding.cycle_id == cycle_id).all()

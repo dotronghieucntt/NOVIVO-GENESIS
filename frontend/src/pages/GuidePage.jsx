@@ -12,7 +12,7 @@ import { INPUT } from '@/lib/uiTokens'
 const CARD = 'bg-gray-900 rounded-2xl border border-gray-800 p-4 sm:p-5 hover:border-gray-700 transition-colors flex flex-col'
 
 function Chip({ active, onClick, label, accent }) {
-  const base = 'px-3 py-1.5 rounded-lg text-xs font-medium border transition-all'
+  const base = 'inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-medium border transition-all whitespace-nowrap flex-shrink-0'
   if (active) {
     const c = accent || '#a78bfa'
     return (
@@ -47,23 +47,23 @@ function ModuleCard({ item, accent, onDetail }) {
           <div className='flex items-center gap-2 flex-wrap'>
             <h3 className='text-sm font-bold text-white'>{item.label}</h3>
             {module && (
-              <span className='text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-800 text-gray-400'>MODULE {module}</span>
+              <span className='text-xs font-bold px-1.5 py-0.5 rounded bg-gray-800 text-gray-400'>MODULE {module}</span>
             )}
           </div>
-          <code className='text-[10px] text-gray-600 font-mono'>{item.path}</code>
+          <code className='text-xs text-gray-600 font-mono break-all'>{item.path}</code>
         </div>
       </div>
 
       <p className='text-xs font-semibold mb-1.5' style={{ color: accent }}>{tagline}</p>
-      <p className='text-[11px] leading-relaxed text-gray-400'>{description}</p>
+      <p className='text-xs leading-relaxed text-gray-400'>{description}</p>
 
       {concepts && (
         <div className='pt-2.5 mt-2.5 border-t border-gray-800 space-y-1.5'>
-          <p className='text-[9px] uppercase tracking-wide text-gray-600 font-semibold'>Khái niệm cốt lõi</p>
+          <p className='text-xs uppercase tracking-wide text-gray-600 font-semibold'>Khái niệm cốt lõi</p>
           {concepts.map((cp, i) => (
-            <div key={i} className='flex gap-1.5 text-[11px] text-gray-500 leading-relaxed'>
+            <div key={i} className='flex gap-1.5 text-xs text-gray-500 leading-relaxed min-w-0'>
               <span className='mt-[7px] w-1 h-1 rounded-full flex-shrink-0' style={{ backgroundColor: accent }} />
-              <span>{cp}</span>
+              <span className='min-w-0 break-words'>{cp}</span>
             </div>
           ))}
         </div>
@@ -72,13 +72,13 @@ function ModuleCard({ item, accent, onDetail }) {
       <div className='mt-auto pt-3 grid grid-cols-2 gap-2'>
         <button
           onClick={onDetail}
-          className='flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'
+          className='flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'
         >
           <Info size={12} /> Chi tiết
         </button>
         <button
           onClick={() => navigate(item.path)}
-          className='flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'
+          className='flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'
         >
           Mở module <ArrowRight size={12} />
         </button>
@@ -118,12 +118,12 @@ function DetailModal({ item, accent, onClose }) {
           <div className='flex-1 min-w-0'>
             <div className='flex items-center gap-2 flex-wrap'>
               <h2 className='text-base font-bold text-white'>{item.label}</h2>
-              {c?.module && <span className='text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-800 text-gray-400'>MODULE {c.module}</span>}
+              {c?.module && <span className='text-xs font-bold px-1.5 py-0.5 rounded bg-gray-800 text-gray-400'>MODULE {c.module}</span>}
             </div>
-            <code className='text-[10px] text-gray-600 font-mono'>{item.path}</code>
+            <code className='text-xs text-gray-600 font-mono break-all'>{item.path}</code>
             {c?.tagline && <p className='text-xs font-semibold mt-1' style={{ color: accent }}>{c.tagline}</p>}
           </div>
-          <button onClick={onClose} className='p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors flex-shrink-0'>
+          <button onClick={onClose} className='min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors flex-shrink-0'>
             <X size={16} />
           </button>
         </div>
@@ -141,9 +141,9 @@ function DetailModal({ item, accent, onClose }) {
               {s.list && (
                 <ul className='space-y-1 mt-1'>
                   {s.list.map((li, j) => (
-                    <li key={j} className='flex gap-2 text-[13px] leading-relaxed text-gray-400'>
+                    <li key={j} className='flex gap-2 text-[13px] leading-relaxed text-gray-400 min-w-0'>
                       <span className='mt-[7px] w-1 h-1 rounded-full flex-shrink-0' style={{ backgroundColor: accent }} />
-                      <span>{li}</span>
+                      <span className='min-w-0 break-words'>{li}</span>
                     </li>
                   ))}
                 </ul>
@@ -153,8 +153,8 @@ function DetailModal({ item, accent, onClose }) {
         </div>
 
         <div className='p-4 border-t border-gray-800 flex-shrink-0 flex justify-end gap-2'>
-          <button onClick={onClose} className='px-4 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'>Đóng</button>
-          <button onClick={() => { onClose(); navigate(item.path) }} className='px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 transition-all flex items-center gap-1.5'>
+          <button onClick={onClose} className='px-4 py-2 min-h-[40px] rounded-xl text-xs font-medium text-gray-400 hover:text-white border border-gray-800 hover:bg-gray-800 transition-colors'>Đóng</button>
+          <button onClick={() => { onClose(); navigate(item.path) }} className='px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 transition-all flex items-center gap-1.5'>
             Mở module <ArrowRight size={12} />
           </button>
         </div>
@@ -198,19 +198,19 @@ export default function GuidePage() {
         <div className='relative max-w-md'>
           <Search size={14} className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-600' />
           <input
-            className={INPUT + ' pl-9 pr-9'}
+            className={INPUT + ' pl-9 pr-10 min-h-[40px]'}
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder='Tìm module... (vd: quyền lực, audience, review)'
           />
           {q && (
-            <button onClick={() => setQ('')} className='absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-white'>
+            <button onClick={() => setQ('')} className='absolute right-0 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-gray-600 hover:text-white'>
               <X size={14} />
             </button>
           )}
         </div>
 
-        <div className='flex items-center gap-1.5 mt-3 flex-wrap'>
+        <div className='flex items-center gap-1.5 mt-3 overflow-x-auto flex-nowrap pb-1 -mx-1 px-1'>
           <Chip active={activeGroup === 'all' && !term} onClick={() => { setActiveGroup('all'); setQ('') }} label='Tất cả' />
           {ALL_MENU_GROUPS.map(g => (
             <Chip
@@ -228,14 +228,14 @@ export default function GuidePage() {
       <div className='flex-1 overflow-y-auto p-4 sm:p-6'>
         <div className='space-y-8 max-w-6xl mx-auto'>
           {visibleGroups.length === 0 ? (
-            <div className='text-center py-20 text-gray-600 text-sm'>Không tìm thấy module nào cho "{q}".</div>
+            <div className='text-center py-20 text-gray-600 text-sm px-4 break-words'>Không tìm thấy module nào cho "{q}".</div>
           ) : (
             visibleGroups.map(g => (
               <section key={g.id}>
                 <div className='flex items-center gap-2 mb-3'>
                   <span className='w-2 h-2 rounded-full' style={{ backgroundColor: g.accent }} />
                   <h2 className='text-sm font-bold text-white'>{g.label}</h2>
-                  <span className='text-[10px] text-gray-600'>{g.items.length} module</span>
+                  <span className='text-xs text-gray-600'>{g.items.length} module</span>
                 </div>
                 <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4'>
                   {g.items.map(it => (

@@ -36,9 +36,8 @@ from models.universe import (
     CinematicTechnique, TechniqueTang, TechniqueNhom,
 )
 from config import settings
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +57,8 @@ def _get_technique_collection():
         return _technique_collection
     try:
         import chromadb
-        _technique_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _technique_collection = _techniqueget_collection_with_legacy_fallback(_client,
+        _technique_client = get_chroma_client()
+        _technique_collection = get_collection_with_legacy_fallback(_technique_client,
             name=_TECHNIQUE_COLLECTION_NAME,
             legacy_name=_TECHNIQUE_LEGACY_COLLECTION_NAME,
             embedding_function=get_embedding_function(),

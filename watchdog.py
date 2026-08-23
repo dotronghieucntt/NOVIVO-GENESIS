@@ -245,7 +245,7 @@ class WatchdogApp(tk.Tk):
         self.configure_styles()
         self.build_ui()
         self.after(200, self.drain_logs)
-        self.after(700, self.refresh_all_statuses)
+        self.after(700, self.health_loop)
         self.after(3000, self.bootstrap_services)
         self.after(3200, self.auto_start_if_needed)
 
@@ -428,28 +428,38 @@ class WatchdogApp(tk.Tk):
         hours, minutes = divmod(minutes, 60)
         return f"Uptime: {hours:02d}:{minutes:02d}:{sec:02d}"
 
-    def refresh_process(self, service: ManagedProcess, card: ServiceCard) -> None:
+    def probe_process(self, service: ManagedProcess) -> dict:
+        """Blocking health probe. Runs on a worker thread; must not touch widgets."""
         pid = "PID: -"
-        if service.process and service.process.poll() is None:
-            pid = f"PID: {service.process.pid}"
+        process = service.process
+        if process and process.poll() is None:
+            pid = f"PID: {process.pid}"
             ok, detail = http_ok(service.health_url)
-            service.state = "Running" if ok else "Degraded"
-            service.detail = detail if ok else f"Process running, health failed: {detail}"
+            state = "Running" if ok else "Degraded"
+            detail = detail if ok else f"Process running, health failed: {detail}"
+            clear_process = False
         else:
-            service.process = None
+            clear_process = True
             port = 8001 if service.health_url == BACKEND_URL else 5173
             attached_pid = port_listener_pid(port)
             ok, detail = http_ok(service.health_url, timeout=2)
             if ok:
-                service.state = "Running"
-                service.detail = "Already healthy; no duplicate start needed."
+                state = "Running"
+                detail = "Already healthy; no duplicate start needed."
                 if attached_pid:
                     pid = f"PID: {attached_pid}"
             else:
-                service.state = "Stopped"
-                service.detail = detail
+                state = "Stopped"
+        return {"state": state, "detail": detail, "pid": pid, "clear_process": clear_process}
+
+    def apply_process(self, service: ManagedProcess, card: ServiceCard, data: dict) -> None:
+        """Widget update only. Runs on the Tk main thread."""
+        if data["clear_process"]:
+            service.process = None
+        service.state = data["state"]
+        service.detail = data["detail"]
         service.last_check = now_text()
-        card.update_card(service.state, service.detail, pid, self.service_uptime(service), f"Last check: {service.last_check}")
+        card.update_card(service.state, service.detail, data["pid"], self.service_uptime(service), f"Last check: {service.last_check}")
 
     def tunnel_metrics_status(self) -> tuple[bool, str]:
         details = []
@@ -461,11 +471,13 @@ class WatchdogApp(tk.Tk):
                 return True, f"metrics {port} OK"
         return False, "; ".join(details)
 
-    def refresh_tunnel(self) -> None:
+    def probe_tunnel(self) -> dict:
+        """Blocking tunnel probe. Runs on a worker thread; must not touch widgets."""
         status, detail = service_status(CLOUDFLARED_SERVICE)
         metrics_ok, metrics_detail = self.tunnel_metrics_status()
         public_ok, public_detail = public_genesis_ok(timeout=5)
-        user_running = self.user_tunnel is not None and self.user_tunnel.poll() is None
+        user_tunnel = self.user_tunnel
+        user_running = user_tunnel is not None and user_tunnel.poll() is None
         if public_ok:
             state = "Running"
             source = "service" if status == "Running" else "user connector" if user_running or metrics_ok else "public route"
@@ -478,9 +490,19 @@ class WatchdogApp(tk.Tk):
             text = detail or "No Cloudflared connector is running"
         service_text = f"Service: {status}"
         if user_running:
-            service_text += f" - User PID: {self.user_tunnel.pid}"
-        self.tunnel_card.update_card(state, text, service_text, "Metrics: 20241 / 20243", f"Last check: {now_text()}")
-        self.log("tunnel", text)
+            service_text += f" - User PID: {user_tunnel.pid}"
+        return {"state": state, "text": text, "service_text": service_text}
+
+    def apply_tunnel(self, data: dict) -> None:
+        """Widget update only. Runs on the Tk main thread."""
+        self.tunnel_card.update_card(data["state"], data["text"], data["service_text"], "Metrics: 20241 / 20243", f"Last check: {now_text()}")
+        self.log("tunnel", data["text"])
+
+    def refresh_tunnel(self) -> None:
+        def worker() -> None:
+            data = self.probe_tunnel()
+            self.after(0, lambda: self.apply_tunnel(data))
+        threading.Thread(target=worker, daemon=True).start()
 
     def start_user_tunnel(self) -> None:
         if self.user_tunnel and self.user_tunnel.poll() is None:
@@ -521,14 +543,44 @@ class WatchdogApp(tk.Tk):
             self.log("tunnel", "If permission is denied, run this watchdog as Administrator.")
         self.after(1500, self.refresh_tunnel)
 
+    def health_loop(self) -> None:
+        """The single periodic timer chain. Started once from __init__."""
+        self.refresh_all_statuses()
+        self.after(CHECK_INTERVAL_MS, self.health_loop)
+
     def refresh_all_statuses(self) -> None:
+        # The probes below block for seconds (netstat, powershell, dead tunnel ports).
+        # They must never run on the Tk main thread or the GUI stops accepting clicks.
+        # One-shot and non-blocking: if a probe is already in flight, skip this round
+        # rather than queueing another timer chain.
         if not self.health_lock.acquire(blocking=False):
-            self.after(CHECK_INTERVAL_MS, self.refresh_all_statuses)
             return
+        threading.Thread(target=self._health_worker, daemon=True).start()
+
+    def _health_worker(self) -> None:
+        backend_data = frontend_data = tunnel_data = None
         try:
-            self.refresh_process(self.backend, self.backend_card)
-            self.refresh_process(self.frontend, self.frontend_card)
-            self.refresh_tunnel()
+            backend_data = self.probe_process(self.backend)
+            frontend_data = self.probe_process(self.frontend)
+            tunnel_data = self.probe_tunnel()
+        except Exception as exc:
+            self.log("system", f"Health check failed: {exc}")
+        finally:
+            # Always hand back to the main thread; otherwise the lock is never
+            # released and the refresh loop stops for good.
+            try:
+                self.after(0, lambda: self._apply_health(backend_data, frontend_data, tunnel_data))
+            except Exception:
+                self.health_lock.release()
+
+    def _apply_health(self, backend_data, frontend_data, tunnel_data) -> None:
+        try:
+            if backend_data:
+                self.apply_process(self.backend, self.backend_card, backend_data)
+            if frontend_data:
+                self.apply_process(self.frontend, self.frontend_card, frontend_data)
+            if tunnel_data:
+                self.apply_tunnel(tunnel_data)
             states = {self.backend.state, self.frontend.state, self.tunnel_card.status_var.get()}
             if states == {"Running"}:
                 self.overall.configure(text="All Systems Running", bg=THEME["green"])
@@ -538,7 +590,6 @@ class WatchdogApp(tk.Tk):
                 self.overall.configure(text="Starting / Degraded", bg=THEME["amber"])
         finally:
             self.health_lock.release()
-        self.after(CHECK_INTERVAL_MS, self.refresh_all_statuses)
 
     def on_close(self) -> None:
         if messagebox.askyesno("Close Watchdog", "Dong watchdog? Backend/Frontend do watchdog mo se tiep tuc chay neu khong dung."):

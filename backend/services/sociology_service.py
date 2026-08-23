@@ -291,7 +291,8 @@ def record_evaluation(db, universe_id: int, eval_data: dict) -> dict:
     cfg.last_ai_evaluation = eval_data
     log = list(cfg.evaluation_log or [])
     log.append(eval_data)
-    cfg.evaluation_log = log
+    # Keep last 100 evaluations (matches drama_service.record_evaluation)
+    cfg.evaluation_log = log[-100:]
 
     # Update depth_score from evaluation if provided
     if "depth_avg" in eval_data:
@@ -693,6 +694,7 @@ NỘI DUNG KỊCH BẢN (tóm tắt):
 verdict: PROFOUND (9-10) | DEEP (7-8) | SURFACE (4-6) | ABSENT (0-3)
 """
 
+    error_detail = "AI không trả về JSON hợp lệ"
     try:
         import re as _re
         from services.gemini_service import generate_text
@@ -704,9 +706,12 @@ verdict: PROFOUND (9-10) | DEEP (7-8) | SURFACE (4-6) | ABSENT (0-3)
             record_evaluation(db, universe_id, eval_result)
             return eval_result
     except Exception as e:
+        # `e` is unbound outside this block (Python clears it after `except`),
+        # so the message must be captured here to survive into the return below.
+        error_detail = str(e)
         logger.warning(f"[sociology] ai_evaluate_episode failed: {e}")
 
-    return {"error": str(e) if 'e' in dir() else "unknown", "skipped": True}
+    return {"error": error_detail, "skipped": True}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

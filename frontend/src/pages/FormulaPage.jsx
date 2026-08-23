@@ -40,11 +40,14 @@ import toast from 'react-hot-toast'
 import ReactMarkdown from 'react-markdown'
 import { asArray } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
-import { BTN_PRIMARY, BTN_GHOST, BTN_AMBER, ICON_BTN } from '@/lib/uiTokens'
+import { BTN_PRIMARY, BTN_GHOST, BTN_AMBER, ICON_BTN, cn } from '@/lib/uiTokens'
 
 // ─── Style tokens — INPUT/SELECT giữ local (amber focus) ──────────────────────
 const INPUT   = 'w-full px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-amber-500/50 transition-colors'
 const SELECT  = INPUT + ' cursor-pointer'
+// Local touch-target augmentation for ICON_BTN (base token has no min-h) — keeps
+// icon-only buttons tappable (~40px) on mobile without touching the shared token.
+const ICON_BTN_TOUCH = cn(ICON_BTN, 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center')
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
 
@@ -59,7 +62,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-5">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-amber-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-amber-400'} />
@@ -182,7 +185,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
               </Tooltip>
             )}
           </div>
-          <h3 className="font-bold text-gray-100 text-sm sm:text-base leading-snug">{formula.name}</h3>
+          <h3 className="font-bold text-gray-100 text-sm sm:text-base leading-snug break-words">{formula.name}</h3>
           <p className="text-xs text-gray-500 mt-1 line-clamp-2">{formula.psychology_mechanism}</p>
           <div className="mt-3">
             <SaturationBar formula={formula} />
@@ -192,22 +195,22 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
         {/* Action buttons */}
         <div className="flex gap-1.5 flex-shrink-0">
           <Tooltip text={expanded ? 'Thu gọn chi tiết' : 'Xem toàn bộ cấu trúc, hiệu quả thực tế và lịch sử sử dụng'} position="left" maxWidth={220}>
-            <button onClick={() => setExpanded(p => !p)} className={ICON_BTN}>
+            <button onClick={() => setExpanded(p => !p)} className={ICON_BTN_TOUCH}>
               {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           </Tooltip>
           {isAdmin && (
             <>
               <Tooltip text="Nhập kết quả thực tế sau khi tập phim lên sóng. Hệ thống tự tính trung bình và cập nhật trạng thái bão hòa." position="left" maxWidth={260}>
-                <button onClick={() => onRecordResult(formula)} className={ICON_BTN}>
+                <button onClick={() => onRecordResult(formula)} className={ICON_BTN_TOUCH}>
                   <TrendingUp size={12} className="text-yellow-400" />
                 </button>
               </Tooltip>
               <Tooltip text="Chỉnh sửa toàn bộ thông tin: cấu trúc, loại, giai đoạn arc, hiệu suất tham khảo, trạng thái kích hoạt" position="left" maxWidth={280}>
-                <button onClick={() => onEdit(formula)} className={ICON_BTN}><Edit2 size={12} /></button>
+                <button onClick={() => onEdit(formula)} className={ICON_BTN_TOUCH}><Edit2 size={12} /></button>
               </Tooltip>
               <Tooltip text="Xóa công thức (soft delete — không thể khôi phục)" position="left">
-                <button onClick={() => onDelete(formula.id)} className={ICON_BTN + ' hover:text-red-400'}><Trash2 size={12} /></button>
+                <button onClick={() => onDelete(formula.id)} className={ICON_BTN_TOUCH + ' hover:text-red-400'}><Trash2 size={12} /></button>
               </Tooltip>
             </>
           )}
@@ -233,7 +236,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
                     <Tooltip key={i.label} text={i.tooltip} position="top" maxWidth={160}>
                       <div className="bg-gray-800/40 rounded-lg p-2 w-full">
                         <span className="text-gray-500 text-xs font-semibold block mb-0.5">{i.label}</span>
-                        <span className="text-gray-200">{i.val}</span>
+                        <span className="text-gray-200 break-words">{i.val}</span>
                       </div>
                     </Tooltip>
                   ))}
@@ -256,7 +259,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
 
               {/* Best for / Not for */}
               {(asArray(formula.best_for).length > 0 || asArray(formula.not_for).length > 0) && (
-                <div className="flex gap-2 sm:gap-3 md:gap-4 lg:gap-5">
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 md:gap-4 lg:gap-5">
                   {asArray(formula.best_for).length > 0 && (
                     <div className="flex-1">
                       <Tooltip text="Loại nội dung công thức này phù hợp nhất — AI ưu tiên khi match" position="top" maxWidth={200}>
@@ -264,7 +267,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
                       </Tooltip>
                       <div className="flex flex-wrap gap-1">
                         {asArray(formula.best_for).map(t => (
-                          <span key={t} className="text-xs px-1.5 py-0.5 rounded-lg bg-green-500/10 text-green-400">{t}</span>
+                          <span key={t} className="text-xs px-1.5 py-0.5 rounded-lg bg-green-500/10 text-green-400 break-words">{t}</span>
                         ))}
                       </div>
                     </div>
@@ -276,7 +279,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
                       </Tooltip>
                       <div className="flex flex-wrap gap-1">
                         {asArray(formula.not_for).map(t => (
-                          <span key={t} className="text-xs px-1.5 py-0.5 rounded-lg bg-red-500/10 text-red-400">{t}</span>
+                          <span key={t} className="text-xs px-1.5 py-0.5 rounded-lg bg-red-500/10 text-red-400 break-words">{t}</span>
                         ))}
                       </div>
                     </div>
@@ -332,7 +335,7 @@ function FormulaCard({ formula, onDelete, onEdit, onRecordResult, isAdmin }) {
               {formula.saturation_detail && (
                 <div className="flex items-start gap-2 sm:gap-3 md:gap-4 text-yellow-400 bg-yellow-500/5 rounded-lg p-2">
                   <AlertTriangle size={11} className="flex-shrink-0 mt-0.5" />
-                  <span className="text-xs leading-relaxed">{formula.saturation_detail}</span>
+                  <span className="text-xs leading-relaxed break-words min-w-0">{formula.saturation_detail}</span>
                 </div>
               )}
 
@@ -418,11 +421,11 @@ function FormulaBot({ onSaved, universes }) {
         {msgs.map((m, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
             className={`flex gap-2 sm:gap-3 md:gap-4 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
-            <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-[10px] font-bold mt-0.5
+            <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5
               ${m.role === 'user' ? 'bg-amber-500/30 text-amber-300' : 'bg-violet-500/20 text-violet-300'}`}>
               {m.role === 'user' ? 'M' : <Bot size={11} />}
             </div>
-            <div className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed
+            <div className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed break-words
               ${m.role === 'user' ? 'bg-amber-500/15 rounded-tr-sm' : 'bg-gray-800/60 rounded-tl-sm'}`}>
               <ReactMarkdown components={{
                 p:      ({ children }) => <span className="block mb-1 last:mb-0">{children}</span>,
@@ -478,8 +481,8 @@ function FormulaBot({ onSaved, universes }) {
                   !['name','formula_type','psychology_mechanism','hook_structure','body_structure','climax_structure','tail_structure','reference_url'].includes(k)
                 ).map(([k, v]) => v != null && v !== '' && (
                   <div key={k} className="flex gap-2 sm:gap-3 md:gap-4">
-                    <span className="text-gray-500 w-28 flex-shrink-0 text-xs">{k}:</span>
-                    <span className="text-gray-300 text-xs">{Array.isArray(v) ? v.join(', ') : String(v)}</span>
+                    <span className="text-gray-500 w-28 flex-shrink-0 text-xs truncate" title={k}>{k}:</span>
+                    <span className="text-gray-300 text-xs flex-1 min-w-0 break-words">{Array.isArray(v) ? v.join(', ') : String(v)}</span>
                   </div>
                 ))}
               </div>
@@ -667,7 +670,7 @@ function QuerySimulator({ universes }) {
 
             {(result.formulas || []).map((f, i) => (
               <div key={f.id} className="bg-gray-800/50 border border-gray-700 rounded-xl p-3">
-                <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1.5">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 mb-1.5">
                   <span className="text-xs font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">#{i+1}</span>
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${TYPE_COLORS[f.formula_type] || 'text-gray-400 bg-gray-500/10'}`}>
                     {TYPE_LABELS[f.formula_type] || f.formula_type}
@@ -676,8 +679,8 @@ function QuerySimulator({ universes }) {
                     {(SAT_CONFIG[f.saturation] || SAT_CONFIG.fresh).label}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-gray-100 mb-0.5">{f.name}</p>
-                <p className="text-xs text-gray-500 leading-relaxed">{f.psychology_mechanism}</p>
+                <p className="text-xs font-semibold text-gray-100 mb-0.5 break-words">{f.name}</p>
+                <p className="text-xs text-gray-500 leading-relaxed break-words">{f.psychology_mechanism}</p>
               </div>
             ))}
 
@@ -692,7 +695,7 @@ function QuerySimulator({ universes }) {
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs text-gray-500 font-semibold">Prompt Block inject vào AI:</span>
                   <Tooltip text="Copy toàn bộ prompt block để paste vào prompt thử nghiệm" position="left">
-                    <button onClick={copyPrompt} className={ICON_BTN + (copied ? ' text-green-400' : '')}>
+                    <button onClick={copyPrompt} className={ICON_BTN_TOUCH + (copied ? ' text-green-400' : '')}>
                       {copied ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </Tooltip>
@@ -867,15 +870,15 @@ function RecordResultModal({ formula, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 md:p-5" onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
           <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4">
             <TrendingUp size={14} className="text-yellow-400" /> Nhập Kết Quả Thực Tế
           </h3>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={ICON_BTN_TOUCH}><X size={14} /></button>
         </div>
         <p className="text-xs text-gray-500 mb-2 sm:mb-4 md:mb-5">
-          Công thức: <strong className="text-gray-100">{formula.name}</strong>
+          Công thức: <strong className="text-gray-100 break-words">{formula.name}</strong>
           {(formula.use_count || 0) > 0 && (
             <span className="ml-1 text-gray-600">· Đã ghi {formula.use_count} lần</span>
           )}
@@ -1007,7 +1010,7 @@ function EditFormulaModal({ formula, onClose, onSaved }) {
           <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4">
             <Edit2 size={14} className="text-amber-400" /> Chỉnh sửa công thức
           </h3>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={ICON_BTN_TOUCH}><X size={14} /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
@@ -1024,7 +1027,7 @@ function EditFormulaModal({ formula, onClose, onSaved }) {
               <label className="text-xs text-gray-500 block mb-1">Kích hoạt</label>
               <Tooltip text={form.is_active ? 'Đang bật — AI sẽ sử dụng công thức này. Tắt để tạm thời vô hiệu hóa.' : 'Đang tắt — AI sẽ bỏ qua. Bật lại để AI dùng trở lại.'} position="left" maxWidth={260}>
                 <button onClick={() => set('is_active', !form.is_active)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${form.is_active ? 'bg-green-500/15 border-green-500/30 text-green-400' : 'bg-gray-800 border-gray-700 text-gray-500'}`}>
+                  className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-xl text-xs font-semibold border transition-colors ${form.is_active ? 'bg-green-500/15 border-green-500/30 text-green-400' : 'bg-gray-800 border-gray-700 text-gray-500'}`}>
                   {form.is_active ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
                   {form.is_active ? 'Bật' : 'Tắt'}
                 </button>
@@ -1098,7 +1101,10 @@ export default function FormulaPage() {
   const [recordTarget,   setRecordTarget]   = useState(null)
   const [reindexing,     setReindexing]     = useState(false)
   const [deleteTarget,   setDeleteTarget]   = useState(null)
-  const [rightTab,       setRightTab]       = useState('bot')   // 'bot' | 'query' | 'create'
+  // 'bot' (AI Nhập) and 'create' both hit require_admin endpoints on the backend
+  // (/formula/chatbot/* and POST /formula/) — default staff to 'query', the one
+  // tab they can actually use, instead of landing on a tab that will 403.
+  const [rightTab,       setRightTab]       = useState(isAdmin ? 'bot' : 'query')   // 'bot' | 'query' | 'create'
   const [showRightPanel, setShowRightPanel] = useState(false)
 
   const reload = useCallback(async () => {
@@ -1157,15 +1163,17 @@ export default function FormulaPage() {
 
   const RIGHT_TABS = [
     {
-      id: 'bot', icon: <Bot size={12} />, label: 'AI Nhập',
-      tooltip: 'Mô tả bằng ngôn ngữ tự nhiên — AI tự parse thành JSON cấu trúc để lưu vào kho',
+      // Backend /formula/chatbot/parse + /confirm are both require_admin — gate
+      // the tab the same way as 'create' so staff don't hit a silent 403.
+      id: 'bot', icon: <Bot size={12} />, label: 'AI Nhập', adminOnly: true,
+      tooltip: isAdmin ? 'Mô tả bằng ngôn ngữ tự nhiên — AI tự parse thành JSON cấu trúc để lưu vào kho' : 'Chỉ Admin mới có quyền nhập công thức bằng AI',
     },
     {
       id: 'query', icon: <FlaskConical size={12} />, label: 'Query Test',
       tooltip: 'Mô phỏng query của Agent AI — kiểm tra AI sẽ chọn công thức nào cho ngữ cảnh tập phim cụ thể',
     },
     {
-      id: 'create', icon: <Plus size={12} />, label: 'Tạo Thủ Công',
+      id: 'create', icon: <Plus size={12} />, label: 'Tạo Thủ Công', adminOnly: true,
       tooltip: isAdmin ? 'Điền form đầy đủ để tạo công thức trực tiếp — không qua AI parse' : 'Chỉ Admin mới có quyền tạo thủ công',
     },
   ]
@@ -1186,17 +1194,17 @@ export default function FormulaPage() {
             <div className="flex gap-1">
               {isAdmin && (
                 <Tooltip text="Reindex ChromaDB — đồng bộ toàn bộ công thức vào vector search. Chạy khi thêm nhiều công thức cùng lúc hoặc khi tìm kiếm trả về kết quả sai." position="bottom" maxWidth={280}>
-                  <button onClick={handleReindex} disabled={reindexing} className={ICON_BTN}>
+                  <button onClick={handleReindex} disabled={reindexing} className={ICON_BTN_TOUCH}>
                     <RotateCcw size={13} className={reindexing ? 'animate-spin text-yellow-400' : ''} />
                   </button>
                 </Tooltip>
               )}
               <Tooltip text="Tải lại danh sách công thức từ server" position="bottom">
-                <button onClick={reload} className={ICON_BTN}><RefreshCw size={14} /></button>
+                <button onClick={reload} className={ICON_BTN_TOUCH}><RefreshCw size={14} /></button>
               </Tooltip>
               <button
                 onClick={() => setShowRightPanel(v => !v)}
-                className="lg:hidden p-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition-all"
+                className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center p-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition-all"
               >
                 <ChevronRight size={14} className={showRightPanel ? 'rotate-180' : ''} />
               </button>
@@ -1290,13 +1298,13 @@ export default function FormulaPage() {
           {RIGHT_TABS.map(tab => (
             <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
               <button
-                onClick={() => { if (tab.id !== 'create' || isAdmin) setRightTab(tab.id) }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-3.5 text-xs font-semibold transition-colors border-b-2 ${
+                onClick={() => { if (!tab.adminOnly || isAdmin) setRightTab(tab.id) }}
+                className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 py-3.5 px-1 text-xs font-semibold transition-colors border-b-2 ${
                   rightTab === tab.id
                     ? 'text-amber-400 border-amber-400 bg-amber-500/5'
                     : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-gray-900'
-                } ${tab.id === 'create' && !isAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
-                {tab.icon} {tab.label}
+                } ${tab.adminOnly && !isAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
+                <span className="shrink-0">{tab.icon}</span><span className="truncate">{tab.label}</span>
               </button>
             </Tooltip>
           ))}
@@ -1304,7 +1312,14 @@ export default function FormulaPage() {
 
         {/* Tab content */}
         <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-          {rightTab === 'bot'    && <FormulaBot onSaved={reload} universes={universes} />}
+          {rightTab === 'bot'    && (isAdmin ? <FormulaBot onSaved={reload} universes={universes} /> : (
+            <div className="flex-1 flex items-center justify-center text-gray-600 text-sm p-8 text-center">
+              <div>
+                <Bot size={40} className="mx-auto mb-3 opacity-20" />
+                <p>Chức năng này chỉ dành cho Admin.</p>
+              </div>
+            </div>
+          ))}
           {rightTab === 'query'  && <QuerySimulator universes={universes} />}
           {rightTab === 'create' && isAdmin  && <ManualCreatePanel universes={universes} onSaved={reload} />}
           {rightTab === 'create' && !isAdmin && (

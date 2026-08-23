@@ -14,7 +14,7 @@ import { evolutionApi, universeApi } from '@/lib/api'
 import toast from 'react-hot-toast'
 import { asArray, asStringArray } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
-import { LABEL, BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
+import { LABEL, BTN_PRIMARY, BTN_GHOST, ICON_BTN } from '@/lib/uiTokens'
 
 // Local INPUT kept: amber focus (intentional page accent), not the shared violet token.
 const INPUT    = 'w-full px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-amber-500/50 transition-colors'
@@ -36,7 +36,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
@@ -44,13 +44,13 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-amber-400'} />
           </div>
           <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button
             onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}
+            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}
           >{confirmLabel}</button>
         </div>
       </motion.div>
@@ -135,7 +135,7 @@ function CollapsibleCard({ icon: Icon, title, color, children, defaultOpen = tru
             initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden"
           >
-            <div className="px-4 pb-4 pt-3 border-t border-gray-800 space-y-2 sm:space-y-3 md:space-y-4 text-xs text-gray-500 leading-relaxed">
+            <div className="px-4 pb-4 pt-3 border-t border-gray-800 space-y-2 sm:space-y-3 md:space-y-4 text-xs text-gray-500 leading-relaxed break-words">
               {children}
             </div>
           </motion.div>
@@ -176,7 +176,7 @@ function StageVisualizer({ currentStage, progress = 0, onAdvance, advancing }) {
             <div key={s.id} className="flex items-center flex-1">
               <div className="flex-1 flex flex-col items-center gap-1 px-0.5">
                 <div className={`text-sm ${done ? 'opacity-50' : !active ? 'opacity-15' : ''}`}>{s.emoji}</div>
-                <div className={`text-[10px] font-medium text-center leading-tight ${active ? s.color : done ? 'text-gray-500' : 'text-gray-800'}`}>{s.label}</div>
+                <div className={`text-[10px] font-medium text-center leading-snug ${active ? s.color : done ? 'text-gray-500' : 'text-gray-800'}`}>{s.label}</div>
                 <div className={`h-1 w-full rounded-full ${active ? 'bg-amber-500/60' : done ? 'bg-gray-600' : 'bg-gray-800'}`} />
               </div>
               {i < STAGES.length - 1 && <ArrowRight size={8} className={`shrink-0 ${done ? 'text-gray-600' : 'text-gray-800'}`} />}
@@ -195,7 +195,7 @@ function StageVisualizer({ currentStage, progress = 0, onAdvance, advancing }) {
               <Tooltip text={`Chuyển sang giai đoạn: ${STAGES[currentIdx + 1]?.label}. Sẽ ghi vào lịch sử giai đoạn. Không thể hoàn tác.`} position="left" maxWidth={260}>
                 <button
                   onClick={onAdvance} disabled={advancing}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 disabled:opacity-40 transition-all"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 disabled:opacity-40 transition-all"
                 >
                   {advancing ? <Loader2 size={9} className="animate-spin" /> : <ArrowRight size={9} />} Advance Stage
                 </button>
@@ -237,7 +237,7 @@ function SocialTab({ data, onChange, stageInfo }) {
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
       {stageInfo && (
-        <div className={`rounded-xl border p-3 sm:p-4 md:p-5 ${curStage?.border || 'border-gray-800'} ${curStage?.bg || ''}`}>
+        <div className={`rounded-xl border p-3 sm:p-4 md:p-5 break-words ${curStage?.border || 'border-gray-800'} ${curStage?.bg || ''}`}>
           <p className="text-xs font-semibold text-gray-200 mb-1">{stageInfo.description}</p>
           <p className="text-[11px] text-gray-500">{stageInfo.dramatic_potential}</p>
           <p className="text-[10px] text-gray-700 mt-1 italic">→ Trigger: {stageInfo.signal_to_advance}</p>
@@ -261,7 +261,7 @@ function SocialTab({ data, onChange, stageInfo }) {
           <Tooltip text="Thêm social tension mới." position="left" maxWidth={200}>
             <button
               onClick={addTension}
-              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 transition-all"
+              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 transition-all"
             >
               <PlusCircle size={11} /> Thêm tension
             </button>
@@ -278,13 +278,13 @@ function SocialTab({ data, onChange, stageInfo }) {
                 <span className="text-[10px] text-gray-600">Cường độ:</span>
                 <input
                   type="number" min={1} max={10}
-                  className="w-10 bg-gray-950 border border-gray-700 rounded-lg text-[11px] text-center text-gray-200 outline-none px-1 py-0.5"
+                  className="w-10 bg-gray-950 border border-gray-700 rounded-lg text-[11px] text-center text-gray-200 outline-none px-1 py-1.5"
                   value={t.intensity || 5} onChange={e => updateTension(idx, 'intensity', Number(e.target.value))}
                 />
                 <span className="text-[10px] text-gray-700">/10</span>
               </div>
               <Tooltip text="Xóa tension này" position="left">
-                <button onClick={() => removeTension(idx)} className="text-red-500/40 hover:text-red-400 transition-colors ml-1">
+                <button onClick={() => removeTension(idx)} className="p-1.5 rounded-lg text-red-500/40 hover:text-red-400 hover:bg-red-500/10 transition-colors ml-1">
                   <Trash2 size={12} />
                 </button>
               </Tooltip>
@@ -373,8 +373,8 @@ function CharacterArcsTab({ data, onChange }) {
         <div key={idx} className="rounded-2xl border border-gray-800 bg-gray-900/60 overflow-hidden">
           <div className="px-4 py-3 flex items-center gap-3 bg-gray-800/30">
             <div className="flex-1 min-w-0">
-              <div className="flex flex-row flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-300 truncate">{arc.character_name || `Nhân vật ${idx + 1}`}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-gray-300 truncate min-w-0 flex-1">{arc.character_name || `Nhân vật ${idx + 1}`}</span>
                 {arc.is_complete && <CheckCircle2 size={12} className="text-green-400 shrink-0" />}
               </div>
               <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-0.5">
@@ -385,7 +385,7 @@ function CharacterArcsTab({ data, onChange }) {
               </div>
             </div>
             <Tooltip text="Xóa nhân vật này" position="left">
-              <button onClick={() => removeArc(idx)} className="text-red-500/40 hover:text-red-400 transition-colors">
+              <button onClick={() => removeArc(idx)} className="p-1.5 rounded-lg text-red-500/40 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                 <Trash2 size={13} />
               </button>
             </Tooltip>
@@ -417,15 +417,15 @@ function CharacterArcsTab({ data, onChange }) {
                 </Tooltip>
                 <button
                   onClick={() => addMilestone(idx)}
-                  className="text-[10px] px-2 py-0.5 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-600 hover:text-gray-200 transition-all"
+                  className="text-[10px] px-2.5 py-1.5 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-600 hover:text-gray-200 transition-all"
                 >+ Milestone</button>
               </div>
               {(arc.milestones || []).map((ms, msIdx) => (
-                <div key={msIdx} className="grid grid-cols-1 sm:grid-cols-[60px_1fr_1fr_20px] gap-2 sm:gap-3 md:gap-4 items-start">
+                <div key={msIdx} className="grid grid-cols-1 sm:grid-cols-[60px_1fr_1fr_28px] gap-2 sm:gap-3 md:gap-4 items-start">
                   <div>
                     <div className="text-[9px] text-gray-700 mb-1">Tập</div>
                     <input type="number"
-                      className="w-full rounded-xl bg-gray-950 border border-gray-700 px-2 py-1 text-[11px] text-center text-gray-200 outline-none"
+                      className="w-full rounded-xl bg-gray-950 border border-gray-700 px-2 py-1.5 text-[11px] text-center text-gray-200 outline-none"
                       value={ms.episode_num || 0} onChange={e => updateMilestone(idx, msIdx, 'episode_num', Number(e.target.value))}
                     />
                   </div>
@@ -437,7 +437,7 @@ function CharacterArcsTab({ data, onChange }) {
                     <div className="text-[9px] text-gray-700 mb-1">Thay đổi</div>
                     <TextInput value={ms.state_change} onChange={v => updateMilestone(idx, msIdx, 'state_change', v)} placeholder="Nhân vật trở thành..." />
                   </div>
-                  <button onClick={() => removeMilestone(idx, msIdx)} className="mt-5 text-red-500/40 hover:text-red-400 transition-colors">
+                  <button onClick={() => removeMilestone(idx, msIdx)} className="mt-5 p-1.5 rounded-lg text-red-500/40 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                     <X size={11} />
                   </button>
                 </div>
@@ -521,7 +521,7 @@ function LawsTab({ data, onChange }) {
                 )}
               </div>
               <Tooltip text="Xóa luật này" position="left">
-                <button onClick={() => removeLaw(idx)} className="text-red-500/40 hover:text-red-400 transition-colors mt-1">
+                <button onClick={() => removeLaw(idx)} className="p-1.5 rounded-lg text-red-500/40 hover:text-red-400 hover:bg-red-500/10 transition-colors mt-1">
                   <Trash2 size={13} />
                 </button>
               </Tooltip>
@@ -689,7 +689,7 @@ function GenerationTab({ data, onChange, currentStage, onNextGeneration, nextGen
           <Tooltip text="Thêm ký ức tiến hóa mới." position="left">
             <button
               onClick={addMemory}
-              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 transition-all"
+              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg border border-gray-700 hover:bg-gray-800 text-gray-500 hover:text-gray-200 transition-all"
             >
               <PlusCircle size={11} /> Thêm
             </button>
@@ -697,7 +697,7 @@ function GenerationTab({ data, onChange, currentStage, onNextGeneration, nextGen
         </div>
         {memory.map((m, idx) => (
           <div key={idx} className="rounded-xl border border-gray-800 bg-gray-900/60 p-3 space-y-2 sm:space-y-3 md:space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_80px_90px_20px] gap-2 sm:gap-3 md:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_80px_90px_28px] gap-2 sm:gap-3 md:gap-4 items-center">
               <TextInput value={m.tag} onChange={v => updateMemory(idx, 'tag', v)} placeholder="Tag / tiêu đề ngắn" />
               <input type="number" className={INPUT + ' text-center'} value={m.episode_num || 0} placeholder="Tập #" onChange={e => updateMemory(idx, 'episode_num', Number(e.target.value))} />
               <select className={SELECT} value={m.importance || 'medium'} onChange={e => updateMemory(idx, 'importance', e.target.value)}>
@@ -705,7 +705,7 @@ function GenerationTab({ data, onChange, currentStage, onNextGeneration, nextGen
                 <option value="medium" style={{ background: '#030712' }}>Trung bình</option>
                 <option value="low" style={{ background: '#030712' }}>Thấp</option>
               </select>
-              <button onClick={() => removeMemory(idx)} className="text-red-500/40 hover:text-red-400 transition-colors">
+              <button onClick={() => removeMemory(idx)} className="p-1.5 rounded-lg text-red-500/40 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                 <Trash2 size={12} />
               </button>
             </div>
@@ -727,7 +727,7 @@ function GenerationTab({ data, onChange, currentStage, onNextGeneration, nextGen
             {(data.generation_history || []).map((g, i) => {
               const finalStage = findStage(g.final_stage)
               return (
-                <div key={i} className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 space-y-1">
+                <div key={i} className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 space-y-1 break-words">
                   <div className="flex flex-row flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-violet-400">Gen {g.gen_num}</span>
                     {finalStage && (
@@ -960,14 +960,14 @@ function GenerateModal({ universeId, onClose, onSuccess }) {
       </AnimatePresence>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-600/20 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-amber-600/20 flex items-center justify-center shrink-0">
             <Sparkles size={14} className="text-amber-400" />
           </div>
-          <h3 className="text-sm font-semibold text-white">Generate Evolution Map với AI</h3>
-          <button onClick={onClose} className="ml-auto text-gray-600 hover:text-gray-300 transition-colors"><X size={16} /></button>
+          <h3 className="text-sm font-semibold text-white min-w-0">Generate Evolution Map với AI</h3>
+          <button onClick={onClose} className={`ml-auto shrink-0 ${ICON_BTN}`}><X size={16} /></button>
         </div>
         <p className="text-xs text-gray-500 mb-3 sm:mb-4 md:mb-5 leading-relaxed">
           Mô tả Vũ trụ và hành trình tiến hóa — AI phân tích và điền vào 5 cấp.{' '}
@@ -1074,17 +1074,17 @@ function SignalModal({ universeId, onClose, onSuccess }) {
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-4 md:mb-5">
-          <div className="w-8 h-8 rounded-lg bg-cyan-600/20 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-cyan-600/20 flex items-center justify-center shrink-0">
             <BarChart2 size={14} className="text-cyan-400" />
           </div>
-          <div>
-            <h3 className="text-sm font-semibold text-white leading-none">Analytics &amp; Evolution Signals</h3>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-white leading-snug">Analytics &amp; Evolution Signals</h3>
             <p className="text-[10px] text-gray-600 mt-0.5">Đưa dữ liệu thực vào để hệ thống tính tín hiệu tiến hóa</p>
           </div>
-          <button onClick={onClose} className="ml-auto text-gray-600 hover:text-gray-300 transition-colors"><X size={16} /></button>
+          <button onClick={onClose} className={`ml-auto shrink-0 ${ICON_BTN}`}><X size={16} /></button>
         </div>
 
         {/* Auto-detect card */}
@@ -1193,7 +1193,7 @@ function SignalModal({ universeId, onClose, onSuccess }) {
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button
             onClick={handleManual} disabled={loading || detecting}
-            className="flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm bg-gradient-to-r from-cyan-700 to-blue-700 hover:from-cyan-600 hover:to-blue-600 text-white transition-all disabled:opacity-40"
+            className="flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] bg-gradient-to-r from-cyan-700 to-blue-700 hover:from-cyan-600 hover:to-blue-600 text-white transition-all disabled:opacity-40"
           >
             {loading ? <><Loader2 size={13} className="animate-spin" /> Đang tính...</> : <><BarChart2 size={13} /> Inject thủ công</>}
           </button>
@@ -1249,10 +1249,12 @@ export default function EvolutionPage() {
       setFormData(data.has_map ? formFields : {})
       setDirty(false)
       if (data.has_map) {
-        evolutionApi.guide(universeId).then(r => setGuide(r.data)).catch(() => {})
+        evolutionApi.guide(universeId).then(r => setGuide(r.data)).catch(() => setGuide(null))
+      } else {
+        setGuide(null)
       }
     } catch {
-      setMapData(null); setFormData({})
+      setMapData(null); setFormData({}); setGuide(null)
     } finally { setLoading(false) }
   }, [universeId])
 
@@ -1309,50 +1311,60 @@ export default function EvolutionPage() {
   return (
     <div className="flex flex-col h-full bg-gray-950">
       {/* Header */}
-      <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex items-center justify-between shrink-0 flex-wrap gap-2">
-        <div className="flex flex-row items-center gap-2">
-          <div className="w-6 sm:w-7 h-6 sm:h-7 rounded-lg bg-amber-600/20 flex items-center justify-center">
-            <Dna size={12} className="sm:size-[14px] text-amber-400" />
+      <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+        <div className="flex flex-row items-center justify-between sm:justify-start gap-2">
+          <div className="flex flex-row items-center gap-2">
+            <div className="w-6 sm:w-7 h-6 sm:h-7 rounded-lg bg-amber-600/20 flex items-center justify-center">
+              <Dna size={12} className="sm:size-[14px] text-amber-400" />
+            </div>
+            <div>
+              <h1 className="text-xs sm:text-sm font-semibold text-white leading-none">Cơ Cấu Tiến Hóa</h1>
+              <p className="text-[9px] sm:text-[10px] text-gray-600 mt-0.5">Module 20 — 5 cấp tiến hóa</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xs sm:text-sm font-semibold text-white leading-none">Cơ Cấu Tiến Hóa</h1>
-            <p className="text-[9px] sm:text-[10px] text-gray-600 mt-0.5">Module 20 — 5 cấp tiến hóa</p>
-          </div>
+          <Tooltip text="Tải lại dữ liệu mới nhất" position="bottom">
+            <button
+              onClick={load} disabled={loading || !universeId}
+              className="sm:hidden p-2 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all disabled:opacity-40"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            </button>
+          </Tooltip>
         </div>
-        <div className="flex flex-row flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <Tooltip text="Chọn vũ trụ để xem và chỉnh sửa Evolution Map" position="bottom" maxWidth={220}>
             <select
               value={universeId} onChange={e => setUniverseId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-amber-500/50 cursor-pointer transition-colors min-w-[140px]"
+              className="px-3 py-2 sm:py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-sm focus:outline-none focus:border-amber-500/50 cursor-pointer transition-colors w-full sm:w-auto sm:min-w-[140px] min-h-[40px] sm:min-h-0"
             >
               <option value="" style={{ background: '#030712' }}>-- Chọn vũ trụ --</option>
               {universes.map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
             </select>
           </Tooltip>
           {universeId && (
-            <Tooltip text="Phân tích tự động tín hiệu tiến hóa từ dữ liệu Performance DB — không cần nhập tay." position="bottom" maxWidth={280}>
-              <button
-                onClick={() => setShowSignal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-cyan-300 border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 transition-all"
-              >
-                <BarChart2 size={12} /> Analytics
-              </button>
-            </Tooltip>
-          )}
-          {universeId && (
-            <Tooltip text="Generate Evolution Map với AI — ghi đè dữ liệu cũ." position="bottom" maxWidth={260}>
-              <button
-                onClick={() => setShowGenerate(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-amber-300 border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 transition-all"
-              >
-                <Sparkles size={12} /> Generate AI
-              </button>
-            </Tooltip>
+            <div className="grid grid-cols-2 sm:flex sm:flex-row items-center gap-2">
+              <Tooltip text="Phân tích tự động tín hiệu tiến hóa từ dữ liệu Performance DB — không cần nhập tay." position="bottom" maxWidth={280}>
+                <button
+                  onClick={() => setShowSignal(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium min-h-[40px] sm:min-h-0 text-cyan-300 border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 transition-all"
+                >
+                  <BarChart2 size={12} /> Analytics
+                </button>
+              </Tooltip>
+              <Tooltip text="Generate Evolution Map với AI — ghi đè dữ liệu cũ." position="bottom" maxWidth={260}>
+                <button
+                  onClick={() => setShowGenerate(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium min-h-[40px] sm:min-h-0 text-amber-300 border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 transition-all"
+                >
+                  <Sparkles size={12} /> Generate AI
+                </button>
+              </Tooltip>
+            </div>
           )}
           <Tooltip text="Tải lại dữ liệu mới nhất" position="bottom">
             <button
               onClick={load} disabled={loading || !universeId}
-              className="p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
+              className="hidden sm:inline-flex p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all disabled:opacity-40"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -1372,9 +1384,9 @@ export default function EvolutionPage() {
           <Loader2 size={22} className="animate-spin text-amber-400" />
         </div>
       ) : (
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
           {/* Left: editor */}
-          <div className="flex-1 flex flex-col min-w-0 lg:border-r border-gray-800">
+          <div className="flex flex-col min-w-0 lg:flex-1 lg:border-r border-gray-800">
             {/* Stage strip */}
             <div className="px-4 py-3 border-b border-gray-800/60 space-y-3 shrink-0">
               <StageVisualizer

@@ -566,7 +566,7 @@ Cung cap research report de Senior Writer co the bat dau viet draft.
         arc_block = ""
         try:
             from services import arc_service
-            arc_block = arc_service.get_arc_state_block(universe_id, db)
+            arc_block = arc_service.get_arc_state_block(db, universe_id, next_ep_num)
         except Exception:
             pass
 
@@ -574,7 +574,10 @@ Cung cap research report de Senior Writer co the bat dau viet draft.
         lore_block = ""
         try:
             from services import universe_memory_service as mem
-            lore_block = mem.build_agent_context(universe_id)
+            lore_block = await mem.build_agent_context(
+                db, universe_id,
+                episode_topic_hint=f"tập {next_ep_num} vũ trụ {universe.name}",
+            )
         except Exception:
             pass
 

@@ -509,9 +509,9 @@ def add_manual_event(db: Session, universe_id: int, data: dict):
         timeline_order=data.get("timeline_order") or (max_order + 1),
         importance=max(1, min(10, int(data.get("importance", 5)))),
         source="manual",
-        characters_involved=_as_list(data.get("characters")),
-        locations_involved=_as_list(data.get("locations")),
-        artifacts_involved=_as_list(data.get("artifacts")),
+        characters_involved=_as_list(data.get("characters_involved")),
+        locations_involved=_as_list(data.get("locations_involved")),
+        artifacts_involved=_as_list(data.get("artifacts_involved")),
         linked_events=[],
     )
     db.add(e)

@@ -167,15 +167,15 @@ function RecordModal({ onClose, onSaved, users, actionMeta }) {
       onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between p-5 border-b border-white/[0.06] shrink-0">
           <h2 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
             <Edit3 size={14} className="text-violet-400" /> Ghi sự kiện thủ công
           </h2>
-          <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+          <button onClick={onClose} className={cn(ICON_BTN, 'p-3')}><X size={16} /></button>
         </div>
-        <div className="p-5 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="p-5 space-y-2 sm:space-y-3 md:space-y-4 flex-1 overflow-y-auto">
           <div>
             <label className={LABEL}>Actor *</label>
             <select value={actorId} onChange={e => setActorId(e.target.value)} className={SELECT}>
@@ -208,7 +208,7 @@ function RecordModal({ onClose, onSaved, users, actionMeta }) {
             </div>
           </div>
         </div>
-        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
+        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4 shrink-0">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
           <button onClick={handleSave} disabled={saving} className={`flex-1 ${BTN_PRIMARY}`}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Edit3 size={14} />}
@@ -251,15 +251,15 @@ function LinkOutcomeModal({ event, onClose, onSaved }) {
       onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm max-h-[85vh] flex flex-col shadow-2xl"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between p-5 border-b border-white/[0.06] shrink-0">
           <h2 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
             <Link2 size={14} className="text-blue-400" /> Liên kết kết quả
           </h2>
-          <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+          <button onClick={onClose} className={cn(ICON_BTN, 'p-3')}><X size={16} /></button>
         </div>
-        <div className="p-5 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="p-5 space-y-2 sm:space-y-3 md:space-y-4 flex-1 overflow-y-auto">
           <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
             <p className="text-xs text-white/50">Sự kiện</p>
             <p className="text-sm text-white/80 mt-0.5">{event.action_emoji} {event.action_label}</p>
@@ -287,7 +287,7 @@ function LinkOutcomeModal({ event, onClose, onSaved }) {
               placeholder='{"view_2h": 5000, "ratio": 1.2}' />
           </div>
         </div>
-        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
+        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4 shrink-0">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
           <button onClick={handleSave} disabled={saving} className={`flex-1 ${BTN_PRIMARY}`}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />}
@@ -333,17 +333,17 @@ function ActorProfileModal({ actorId, actorName, onClose }) {
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
         className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl"
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center text-sm font-bold text-violet-400">
+        <div className="flex items-center justify-between gap-2 p-5 border-b border-white/[0.06]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center text-sm font-bold text-violet-400 shrink-0">
               {(actorName || '?')[0].toUpperCase()}
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">{actorName}</h2>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-white truncate">{actorName}</h2>
               <p className="text-xs text-white/30">Hồ sơ hoạt động — 30 ngày qua</p>
             </div>
           </div>
-          <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+          <button onClick={onClose} className={cn(ICON_BTN, 'p-3 shrink-0')}><X size={16} /></button>
         </div>
 
         {loading ? (
@@ -378,9 +378,9 @@ function ActorProfileModal({ actorId, actorName, onClose }) {
             {stats?.override?.warning && (
               <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
                 <ShieldAlert size={14} className="shrink-0 mt-0.5" />
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold">⚠️ Cảnh báo Override</p>
-                  <p className="mt-0.5 text-red-300/70">{stats.override.warning_message}</p>
+                  <p className="mt-0.5 text-red-300/70 break-words">{stats.override.warning_message}</p>
                   <p className="mt-0.5 text-red-300/50">{stats.override.good}/{stats.override.graded} lần override dẫn đến kết quả tốt</p>
                 </div>
               </div>
@@ -395,13 +395,13 @@ function ActorProfileModal({ actorId, actorName, onClose }) {
                   const total = (oc.good||0)+(oc.neutral||0)+(oc.bad||0)+(oc.pending||0)
                   const pct   = total > 0 ? Math.round(count / total * 100) : 0
                   return (
-                    <div key={r} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                      <span className={cn('text-xs w-20 text-right', cfg.color)}>{cfg.label}</span>
+                    <div key={r} className="flex items-center gap-2">
+                      <span className={cn('text-xs w-20 text-right shrink-0 truncate', cfg.color)}>{cfg.label}</span>
                       <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                         <motion.div className={cn('h-full rounded-full', cfg.dot)}
                           initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
                       </div>
-                      <span className="text-xs text-white/30 w-6">{count}</span>
+                      <span className="text-xs text-white/30 w-6 shrink-0">{count}</span>
                     </div>
                   )
                 })}
@@ -412,9 +412,9 @@ function ActorProfileModal({ actorId, actorName, onClose }) {
               <div>
                 <p className="text-xs text-white/30 uppercase tracking-wider mb-2">Top hành động</p>
                 {Object.entries(stats.action_counts).sort(([, a], [, b]) => b - a).slice(0, 6).map(([type, count]) => (
-                  <div key={type} className="flex justify-between items-center text-xs py-0.5">
-                    <span className={cn(ACTION_COLORS[type] || 'text-white/30')}>{type.replace(/_/g, ' ')}</span>
-                    <span className="text-white/30">{count}×</span>
+                  <div key={type} className="flex justify-between items-center gap-2 text-xs py-0.5">
+                    <span className={cn('truncate min-w-0', ACTION_COLORS[type] || 'text-white/30')}>{type.replace(/_/g, ' ')}</span>
+                    <span className="text-white/30 shrink-0">{count}×</span>
                   </div>
                 ))}
               </div>
@@ -497,13 +497,13 @@ function EventCard({ event, isAdmin, onLinkOutcome, onViewActor, showActor }) {
                   </Tooltip>
                   <Tooltip text={`Xem hồ sơ hoạt động của ${event.actor_name}`} position="top" maxWidth={200}>
                     <button onClick={e => { e.stopPropagation(); onViewActor(event.actor_id, event.actor_name) }}
-                      className="text-xs text-white/60 hover:text-white transition-colors truncate w-full sm:max-w-[100px] flex-shrink-0">
+                      className="text-xs text-white/60 hover:text-white transition-colors truncate max-w-[100px] flex-shrink-0">
                       {event.actor_name}
                     </button>
                   </Tooltip>
                 </>
               )}
-              <span className={cn('text-xs font-medium truncate', actionColor)}>
+              <span className={cn('text-xs font-medium truncate min-w-0 flex-1', actionColor)}>
                 {event.action_emoji} {event.action_label}
               </span>
               {isBadOverride && (
@@ -536,7 +536,7 @@ function EventCard({ event, isAdmin, onLinkOutcome, onViewActor, showActor }) {
           </div>
 
           {event.summary && (
-            <p className="text-xs text-white/40 leading-snug mb-1">{event.summary}</p>
+            <p className="text-xs text-white/40 leading-snug mb-1 break-words">{event.summary}</p>
           )}
 
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
@@ -573,7 +573,7 @@ function EventCard({ event, isAdmin, onLinkOutcome, onViewActor, showActor }) {
                         v != null && (
                           <div key={k} className="flex gap-2 sm:gap-3 md:gap-4">
                             <span className="text-white/20 w-28 flex-shrink-0 truncate">{k}:</span>
-                            <span className="text-white/50">{String(v)}</span>
+                            <span className="text-white/50 min-w-0 break-words">{String(v)}</span>
                           </div>
                         )
                       )}
@@ -587,7 +587,7 @@ function EventCard({ event, isAdmin, onLinkOutcome, onViewActor, showActor }) {
                       {Object.entries(event.outcome_data).map(([k, v]) => (
                         <div key={k} className="flex gap-2 sm:gap-3 md:gap-4">
                           <span className="text-white/20 w-28 flex-shrink-0 truncate">{k}:</span>
-                          <span className={outcome.color}>{String(v)}</span>
+                          <span className={cn(outcome.color, 'min-w-0 break-words')}>{String(v)}</span>
                         </div>
                       ))}
                     </div>
@@ -655,13 +655,13 @@ function MyStatPanel({ stats }) {
             const count = oc[r] || 0
             const pct   = total > 0 ? Math.round(count / total * 100) : 0
             return (
-              <div key={r} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                <span className={cn('text-xs w-20 text-right', cfg.color)}>{cfg.label}</span>
+              <div key={r} className="flex items-center gap-2">
+                <span className={cn('text-xs w-20 text-right shrink-0 truncate', cfg.color)}>{cfg.label}</span>
                 <div className="flex-1 h-1 bg-gray-800 rounded-full overflow-hidden">
                   <motion.div className={cn('h-full rounded-full', cfg.dot)}
                     initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
                 </div>
-                <span className="text-xs text-white/20 w-5 text-right">{count}</span>
+                <span className="text-xs text-white/20 w-5 text-right shrink-0">{count}</span>
               </div>
             )
           })}
@@ -671,9 +671,9 @@ function MyStatPanel({ stats }) {
       {stats.override?.warning && (
         <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
           <ShieldAlert size={12} className="shrink-0 mt-0.5" />
-          <div>
+          <div className="min-w-0">
             <p className="font-semibold text-xs">Cảnh báo override của bạn</p>
-            <p className="text-red-300/70 text-xs mt-0.5">{stats.override.warning_message}</p>
+            <p className="text-red-300/70 text-xs mt-0.5 break-words">{stats.override.warning_message}</p>
           </div>
         </div>
       )}
@@ -682,11 +682,11 @@ function MyStatPanel({ stats }) {
         <div>
           <p className="text-xs text-white/20 uppercase tracking-wider mb-1.5">Top hành động</p>
           {Object.entries(stats.action_counts).sort(([, a], [, b]) => b - a).slice(0, 5).map(([type, count]) => (
-            <div key={type} className="flex justify-between items-center py-0.5">
-              <span className={cn('text-xs', ACTION_COLORS[type] || 'text-white/30')}>
+            <div key={type} className="flex justify-between items-center gap-2 py-0.5">
+              <span className={cn('text-xs truncate min-w-0', ACTION_COLORS[type] || 'text-white/30')}>
                 {type.replace(/_/g, ' ')}
               </span>
-              <span className="text-xs text-white/20">{count}×</span>
+              <span className="text-xs text-white/20 shrink-0">{count}×</span>
             </div>
           ))}
         </div>
@@ -746,7 +746,7 @@ function WeeklyReport({ report, loading, onViewActor }) {
                   </span>
                   <Tooltip text={`Xem hồ sơ hoạt động của ${actor.full_name}`} position="top" maxWidth={200}>
                     <button onClick={() => onViewActor(actor.actor_id, actor.full_name)}
-                      className="text-xs text-white/70 hover:text-white transition-colors truncate w-full sm:max-w-[120px]">
+                      className="text-xs text-white/70 hover:text-white transition-colors truncate max-w-[120px] flex-shrink-0">
                       {actor.full_name}
                     </button>
                   </Tooltip>
@@ -784,7 +784,7 @@ function WeeklyReport({ report, loading, onViewActor }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function ActivityTrailPage() {
   const { user } = useAuth()
-  const isAdmin  = user?.role === 'admin' || user?.role === 'superadmin' || user?.role === 'manager'
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
 
   // Data
   const [events, setEvents]         = useState([])
@@ -891,13 +891,13 @@ export default function ActivityTrailPage() {
         {/* Header */}
         <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 border-b border-gray-800/60 shrink-0 space-y-3">
           <div className="flex items-center justify-between gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0">
                 <Footprints size={16} className="text-blue-400" />
               </div>
-              <div>
-                <h1 className="text-sm font-bold text-white">Activity Trail</h1>
-                <p className="text-xs text-white/30">Dấu vết mọi hành động trong hệ thống</p>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold text-white truncate">Activity Trail</h1>
+                <p className="text-xs text-white/30 truncate">Dấu vết mọi hành động trong hệ thống</p>
               </div>
             </div>
 
@@ -985,7 +985,7 @@ export default function ActivityTrailPage() {
                   )}
 
                   {isAdmin && viewMode === 'system' && (
-                    <Tooltip text="Lọc theo vai trò: Founder, Trainer, Nhân viên, Hệ thống." position="bottom" maxWidth={240} className="w-full">
+                    <Tooltip text="Lọc theo vai trò: Founder, Trainer, Nhân viên, Hệ thống." position="bottom" maxWidth={240}>
                       <select value={filterRole} onChange={e => setFilterRole(e.target.value)}
                         className="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-violet-500/50">
                         <option value="">Tất cả vai trò</option>
@@ -998,7 +998,7 @@ export default function ActivityTrailPage() {
                   )}
 
                   {isAdmin && viewMode === 'system' && weekActors.length > 0 && (
-                    <Tooltip text="Lọc sự kiện của một người dùng cụ thể." position="bottom" maxWidth={200} className="w-full">
+                    <Tooltip text="Lọc sự kiện của một người dùng cụ thể." position="bottom" maxWidth={200}>
                       <select value={filterActor} onChange={e => setFilterActor(e.target.value)}
                         className="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-violet-500/50">
                         <option value="">Tất cả người dùng</option>
@@ -1007,7 +1007,7 @@ export default function ActivityTrailPage() {
                     </Tooltip>
                   )}
 
-                  <Tooltip text="Lọc theo loại hành động cụ thể." position="bottom" maxWidth={200} className="w-full">
+                  <Tooltip text="Lọc theo loại hành động cụ thể." position="bottom" maxWidth={200}>
                     <select value={filterType} onChange={e => setFilterType(e.target.value)}
                       className="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-violet-500/50">
                       <option value="">Tất cả hành động</option>
@@ -1027,7 +1027,7 @@ export default function ActivityTrailPage() {
                     ))}
                   </div>
 
-                  <Tooltip text="Số sự kiện tải mỗi lần." position="bottom" maxWidth={180} className="w-full">
+                  <Tooltip text="Số sự kiện tải mỗi lần." position="bottom" maxWidth={180}>
                     <select value={limit} onChange={e => setLimit(Number(e.target.value))}
                       className="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-violet-500/50">
                       {[25, 50, 100, 200].map(n => <option key={n} value={n}>{n} sự kiện</option>)}
@@ -1130,7 +1130,7 @@ export default function ActivityTrailPage() {
               <p className="text-xs text-white/20 uppercase tracking-wider flex items-center gap-1.5">
                 <Calendar size={10} /> Báo cáo tuần
               </p>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-0.5">
+              <div className="flex items-center gap-0.5">
                 <Tooltip text="Xem tuần trước." position="left" maxWidth={120}>
                   <button onClick={() => setWeeksBack(w => w + 1)}
                     className="w-6 h-6 flex items-center justify-center text-white/30 hover:text-white hover:bg-gray-800 rounded transition-all text-xs">←</button>

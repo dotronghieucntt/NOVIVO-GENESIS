@@ -209,8 +209,12 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
         scriptContext,
         universeId: selectedUniverse?.id ?? null,
       })) {
+        // Backend JSON-encodes each chunk so embedded newlines survive the SSE
+        // line-based framing intact (see routers/chat.py) — decode it back here.
+        let piece
+        try { piece = JSON.parse(chunk) } catch { piece = chunk }
         setMessages((prev) =>
-          prev.map((m) => m.id === aiMsg.id ? { ...m, content: m.content + chunk } : m)
+          prev.map((m) => m.id === aiMsg.id ? { ...m, content: m.content + piece } : m)
         )
       }
       loadHistory()
@@ -342,26 +346,26 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Header */}
         <div
-          className="flex items-center justify-between px-4 py-2.5 border-b flex-shrink-0"
+          className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b flex-shrink-0"
           style={{ borderColor: 'var(--border)' }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <Tip text={sidebarOpen ? 'Ẩn lịch sử trò chuyện' : 'Hiện lịch sử trò chuyện'} position="bottom">
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
-                className="btn-icon text-secondary hover:text-primary"
+                className="btn-icon text-secondary hover:text-primary flex-shrink-0"
               >
                 {sidebarOpen ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
               </button>
             </Tip>
 
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-md shadow-violet-700/30">
+            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-md shadow-violet-700/30 flex-shrink-0">
               <Sparkles size={13} className="text-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-sm text-primary">AI Content Agent</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" title="Online" />
+                <span className="font-semibold text-sm text-primary truncate">AI Content Agent</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse flex-shrink-0" title="Online" />
               </div>
               {activeSession !== null && (
                 <p className="text-[10px] text-secondary leading-none mt-0.5">Đang xem lại hội thoại cũ</p>
@@ -369,10 +373,10 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             {/* Universe badge */}
             {selectedUniverse && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-violet-300 border border-violet-500/30 bg-violet-500/8">
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-violet-300 border border-violet-500/30 bg-violet-500/8">
                 <Globe size={11} className="text-violet-400" />
                 <span className="max-w-[120px] truncate">{selectedUniverse.name}</span>
               </div>
@@ -380,7 +384,7 @@ export default function ChatInterface({ scriptId = null, scriptContext = '', sel
             <Tip text="Bắt đầu cuộc hội thoại mới — lịch sử cũ được lưu tự động" position="bottom">
               <button onClick={clearChat} className="btn-ghost text-xs flex items-center gap-1.5 text-secondary hover:text-primary">
                 <RotateCcw size={12} />
-                Chat mới
+                <span className="hidden sm:inline">Chat mới</span>
               </button>
             </Tip>
           </div>

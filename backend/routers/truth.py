@@ -140,8 +140,10 @@ def upsert_universe_values(
     universe_id: int,
     body: dict,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
+    if not _can_edit(current_user):
+        raise HTTPException(403, "Chỉ admin/cấp quản lý mới có thể chỉnh sửa giá trị vũ trụ")
     uv = truth_service.upsert_universe_values(db, universe_id, body)
     return {
         "id": uv.id,

@@ -77,7 +77,7 @@ export default function MessageBubble({ message, isStreaming }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className={cn('flex gap-3 group/msg', isAI ? 'items-start' : 'items-start flex-row-reverse')}
+      className={cn('flex gap-2 sm:gap-3 group/msg', isAI ? 'items-start' : 'items-start flex-row-reverse')}
     >
       {/* Avatar */}
       <div
@@ -95,7 +95,7 @@ export default function MessageBubble({ message, isStreaming }) {
       </div>
 
       {/* Content column */}
-      <div className={cn('flex flex-col gap-1 max-w-[76%]', !isAI && 'items-end')}>
+      <div className={cn('flex flex-col gap-1 max-w-[86%] sm:max-w-[76%]', !isAI && 'items-end')}>
         {/* Bubble */}
         <div
           className={cn(

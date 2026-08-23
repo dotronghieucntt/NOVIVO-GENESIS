@@ -416,6 +416,12 @@ def apply_template(
       1. Saves society config (all 7 tiers)
       2. Optionally bulk-creates all suggested starter characters
 
+    Both steps are batched into a single DB transaction (commit=False on the
+    inner writes, one db.commit() here) — if any character fails validation,
+    everything is rolled back and nothing is persisted, including the society
+    config change. This matches the "atomic" contract documented on the
+    frontend (societyApi.applyTemplate).
+
     Returns: { society, characters_created, characters }
     """
     _require_founder(current_user)
@@ -425,22 +431,33 @@ def apply_template(
     # Build society kwargs from dict (only known fields)
     known = set(UpsertSocietyBody.model_fields.keys())
     soc_kwargs = {k: v for k, v in body.society.items() if k in known}
-    soc = society_service.upsert_society(db, universe_id, **soc_kwargs)
 
-    created = []
-    if body.create_characters and body.characters:
-        for c in body.characters:
-            try:
+    try:
+        soc = society_service.upsert_society(db, universe_id, commit=False, **soc_kwargs)
+
+        created_chars = []
+        if body.create_characters and body.characters:
+            for c in body.characters:
                 char = society_service.upsert_character(
                     db, universe_id,
                     name        = c.name,
                     role        = c.role,
                     description = c.description,
                     is_alive    = True,
+                    commit      = False,
                 )
-                created.append(_char_dict(char))
-            except Exception:
-                pass  # Skip duplicates or validation errors
+                created_chars.append(char)
+
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=f"Áp dụng template thất bại — không có gì được lưu: {e}")
+
+    db.refresh(soc)
+    created = []
+    for char in created_chars:
+        db.refresh(char)
+        created.append(_char_dict(char))
 
     return {
         "universe_id":       universe_id,

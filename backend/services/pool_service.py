@@ -254,6 +254,14 @@ def collect_signals(db: Session, universe_id: Optional[int], force: bool = False
             )
         except Exception as exc:
             logger.warning("[Pool] collect push failed (%s/%s): %s", module_key, ref, exc)
+            # A failed commit (e.g. rare pool_id collision) leaves the session in a
+            # "pending rollback" state — without rolling back here, every subsequent
+            # _emit()/push_signal() call on this same db session would also raise
+            # (PendingRollbackError), silently zeroing out the rest of this collect run.
+            try:
+                db.rollback()
+            except Exception:
+                pass
             return
         existing_refs.add(ref)
         collected += 1
@@ -1229,27 +1237,6 @@ async def synthesize_master_prompt(
 
     # Lọc & nhóm
     grouped = await filter_and_group(signals)
-    group_a_ids = set()
-
-    # Lấy signals nhóm A cho master prompt body, nhưng luôn giữ context nền quan trọng.
-    group_a_signals = [s for s in signals if s.pool_id in group_a_ids or str(s.id) in group_a_ids]
-    all_included = signals if not group_a_signals else group_a_signals
-    if group_a_signals:
-        critical_modules = {
-            "nhan_vat", "timeline_node", "drama", "bi_an", "bien_nien_su",
-            "cong_nghe_loi", "ky_xao", "platform", "xa_hoi_van_vat",
-        }
-        existing_ids = {s.id for s in all_included}
-        module_counts: dict[str, int] = {}
-        for s in signals:
-            if s.id in existing_ids or s.nguon_module not in critical_modules:
-                continue
-            cap = 3 if s.nguon_module in {"timeline_node", "drama"} else 2
-            if module_counts.get(s.nguon_module, 0) >= cap:
-                continue
-            all_included.append(s)
-            existing_ids.add(s.id)
-            module_counts[s.nguon_module] = module_counts.get(s.nguon_module, 0) + 1
 
     # Lấy thông tin universe
     from models.universe import Universe
@@ -1845,6 +1832,16 @@ async def create_episode_from_idea(
     })
     scenes = sanitized.get("scenes") or scenes
     narrative = sanitized.get("narrative_summary") or narrative
+
+    # Re-check right before persisting — write_script() above is a slow AI call,
+    # during which a concurrent request (double-click, or a second idea targeting
+    # the same episode) could have already created this episode_number.
+    if db.query(Episode).filter(
+        Episode.universe_id == idea.universe_id,
+        Episode.episode_number == episode_number,
+    ).first():
+        raise ValueError(f"Tập {episode_number} đã được tạo bởi một yêu cầu khác trong lúc xử lý — vui lòng tải lại danh sách ý tưởng.")
+
     episode = Episode(
         universe_id=idea.universe_id,
         episode_number=episode_number,

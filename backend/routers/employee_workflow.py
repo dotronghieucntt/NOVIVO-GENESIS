@@ -408,7 +408,7 @@ async def get_dynamic_question_options(
       - Employee tenure (mới/trung cấp/lâu năm)
     Nếu AI fail → fallback về static options trong template.
     """
-    options = await _svc.ai_generate_question_options(db, assignment_id, step_id)
+    options = await _svc.ai_generate_question_options(db, current_user.id, assignment_id, step_id)
     return {"step_id": step_id, "options": options}
 
 

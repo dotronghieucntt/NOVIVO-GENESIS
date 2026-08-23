@@ -31,7 +31,7 @@ import { SELECT, TEXTAREA, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
 // ─── Style tokens ───────────────────────────────────────────────────────────
 // INPUT & BTN_PRIMARY giữ local — accent cam/đỏ đặc trưng của Failure Library
 const INPUT    = 'w-full px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-orange-500/50 transition-colors'
-const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed'
+const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed'
 
 // ─── Tooltip ─────────────────────────────────────────────────────────────────
 
@@ -62,7 +62,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
-          <button onClick={onConfirm} className="flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm bg-red-600 hover:bg-red-500 text-white transition-all">
+          <button onClick={onConfirm} className="flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] bg-red-600 hover:bg-red-500 text-white transition-all">
             {confirmLabel}
           </button>
         </div>
@@ -155,7 +155,7 @@ function FailureEntryCard({ entry, onDelete, onEdit, isAdmin }) {
               )}
               {entry.platform && (
                 <Tooltip text={`Platform: ${entry.platform}`} position="top" maxWidth={160}>
-                  <span className="text-[10px] text-gray-500 cursor-help">{entry.platform}</span>
+                  <span className="text-[10px] text-gray-500 cursor-help break-words">{entry.platform}</span>
                 </Tooltip>
               )}
               {entry.universe_id == null && (
@@ -174,11 +174,11 @@ function FailureEntryCard({ entry, onDelete, onEdit, isAdmin }) {
               )}
             </div>
 
-            <p className="text-xs font-semibold text-white">{entry.title?.replace('[AUTO] ', '')}</p>
-            <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed line-clamp-2">{entry.what_happened}</p>
+            <p className="text-xs font-semibold text-white break-words">{entry.title?.replace('[AUTO] ', '')}</p>
+            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed line-clamp-2 break-words">{entry.what_happened}</p>
 
             {(entry.view_count || entry.share_count || entry.genre) && (
-              <div className="flex items-center gap-3 mt-1.5">
+              <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5">
                 {entry.view_count != null && (
                   <Tooltip text={`Lượt xem: ${entry.view_count.toLocaleString()}`} position="bottom" maxWidth={160}>
                     <span className="flex items-center gap-1 text-[10px] text-gray-600 cursor-help">
@@ -195,7 +195,7 @@ function FailureEntryCard({ entry, onDelete, onEdit, isAdmin }) {
                 )}
                 {entry.genre && (
                   <Tooltip text={`Thể loại: ${entry.genre}`} position="bottom" maxWidth={160}>
-                    <span className="text-[10px] text-gray-600 flex items-center gap-0.5 cursor-help">
+                    <span className="text-[10px] text-gray-600 flex items-center gap-0.5 cursor-help break-words">
                       <Tag size={8} />#{entry.genre}
                     </span>
                   </Tooltip>
@@ -246,25 +246,25 @@ function FailureEntryCard({ entry, onDelete, onEdit, isAdmin }) {
             initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-gray-800/40"
           >
-            <div className="px-3 py-2.5 pl-8 flex flex-col gap-2 sm:gap-3 md:gap-4 text-[11px] bg-gray-950/30">
+            <div className="px-3 py-2.5 pl-8 flex flex-col gap-2 sm:gap-3 md:gap-4 text-xs bg-gray-950/30">
               {entry.root_cause && (
                 <div>
                   <p className="text-yellow-400/80 font-semibold mb-0.5 flex items-center gap-1">
                     🔍 Nguyên nhân gốc rễ
                   </p>
-                  <p className="text-gray-500 leading-relaxed">{entry.root_cause}</p>
+                  <p className="text-gray-500 leading-relaxed break-words">{entry.root_cause}</p>
                 </div>
               )}
               {entry.lesson && (
                 <div>
                   <p className="text-green-400/80 font-semibold mb-0.5">💡 Bài học rút ra</p>
-                  <p className="text-gray-500 leading-relaxed">{entry.lesson}</p>
+                  <p className="text-gray-500 leading-relaxed break-words">{entry.lesson}</p>
                 </div>
               )}
               {entry.never_again && (
                 <div>
                   <p className="text-red-400/80 font-semibold mb-0.5">⛔ Never again</p>
-                  <p className="text-red-300/70 leading-relaxed">{entry.never_again}</p>
+                  <p className="text-red-300/70 leading-relaxed break-words">{entry.never_again}</p>
                 </div>
               )}
             </div>
@@ -507,7 +507,7 @@ function StatsBar({ stats }) {
   const total = stats.total
   return (
     <div className="px-4 sm:px-5 py-2.5 border-b border-gray-800/50 flex-shrink-0">
-      <div className="flex items-center gap-4 mb-2">
+      <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mb-2">
         <Tooltip text="Tổng số thất bại được ghi lại — càng nhiều, Agent càng khó tạo nội dung tệ" position="bottom" maxWidth={260}>
           <span className="text-xs text-gray-500 flex items-center gap-1 cursor-help">
             <TrendingDown size={11} className="text-red-400" />
@@ -599,21 +599,21 @@ function RagQueryPanel({ filterUniverse }) {
       {results !== null && (
         <div className="space-y-1.5 max-h-44 overflow-y-auto">
           {results.length === 0 ? (
-            <p className="text-[11px] text-gray-600 text-center py-2">Không tìm thấy thất bại tương tự</p>
+            <p className="text-xs text-gray-600 text-center py-2">Không tìm thấy thất bại tương tự</p>
           ) : results.map((r, i) => {
             const meta = typeMeta(r.failure_type)
             return (
               <div key={i} className={`p-2 rounded-lg ${meta.bg} border ${meta.border}`}>
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className="text-[9px]">⛔</span>
-                  <span className={`text-[9px] font-medium ${meta.color}`}>{meta.label}</span>
-                  <span className="text-[10px] font-semibold text-white truncate ml-1">{r.title}</span>
+                <div className="flex items-center gap-1.5 mb-0.5 min-w-0">
+                  <span className="text-[9px] flex-shrink-0">⛔</span>
+                  <span className={`text-[9px] font-medium flex-shrink-0 ${meta.color}`}>{meta.label}</span>
+                  <span className="text-[10px] font-semibold text-white truncate min-w-0 flex-1 ml-1">{r.title}</span>
                 </div>
                 {r.lesson && (
-                  <p className="text-[10px] text-gray-500 pl-3 leading-relaxed line-clamp-2">💡 {r.lesson}</p>
+                  <p className="text-xs text-gray-500 pl-3 leading-relaxed line-clamp-2 break-words">💡 {r.lesson}</p>
                 )}
                 {r.never_again && (
-                  <p className="text-[10px] text-red-400/60 pl-3 leading-relaxed line-clamp-1">⛔ {r.never_again}</p>
+                  <p className="text-xs text-red-400/60 pl-3 leading-relaxed line-clamp-1 break-words">⛔ {r.never_again}</p>
                 )}
               </div>
             )
@@ -625,7 +625,7 @@ function RagQueryPanel({ filterUniverse }) {
 }
 
 // ─── Quick Add Panel (right panel Tab 2) ─────────────────────────────────────
-function QuickAddPanel({ onSaved, universes }) {
+function QuickAddPanel({ onSaved, onCancel, universes }) {
   const [saving,     setSaving] = useState(false)
   const [universeId, setUni]    = useState('')
 
@@ -650,7 +650,7 @@ function QuickAddPanel({ onSaved, universes }) {
           {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
       </div>
-      <EntryForm onSave={handleSave} onCancel={() => {}} saveLabel="Thêm vào Library" saving={saving} />
+      <EntryForm onSave={handleSave} onCancel={onCancel} saveLabel="Thêm vào Library" saving={saving} />
     </div>
   )
 }
@@ -743,7 +743,7 @@ function FailureBot({ onSaved, universes }) {
             <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${m.role === 'user' ? 'bg-red-500/20' : 'bg-gray-800'}`}>
               {m.role === 'user' ? <User size={11} className="text-red-400" /> : <Bot size={11} className="text-gray-500" />}
             </div>
-            <div className={`rounded-xl p-2.5 text-xs leading-relaxed max-w-[85%] whitespace-pre-line ${m.role === 'user' ? 'bg-red-500/15 text-white' : 'bg-gray-900 text-gray-400'}`}>
+            <div className={`rounded-xl p-2.5 text-xs leading-relaxed max-w-[85%] whitespace-pre-line break-words ${m.role === 'user' ? 'bg-red-500/15 text-white' : 'bg-gray-900 text-gray-400'}`}>
               {m.content}
             </div>
           </div>
@@ -777,44 +777,44 @@ function FailureBot({ onSaved, universes }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
                 <div>
                   <label className="text-[9px] text-gray-500 block mb-0.5">Loại thất bại</label>
-                  <select className={SELECT + ' py-1 text-xs'} value={draft.failure_type || 'custom'}
+                  <select className={SELECT + ' py-2 text-xs'} value={draft.failure_type || 'custom'}
                     onChange={e => setDraft(p => ({ ...p, failure_type: e.target.value }))}>
                     {FAILURE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-[9px] text-gray-500 block mb-0.5">Retention (%)</label>
-                  <input type="number" min={0} max={100} className={INPUT + ' py-1 text-xs'}
+                  <input type="number" min={0} max={100} className={INPUT + ' py-2 text-xs'}
                     value={draft.retention_rate ?? ''} onChange={e => setDraft(p => ({ ...p, retention_rate: e.target.value ? parseFloat(e.target.value) : null }))} />
                 </div>
               </div>
               <div>
                 <label className="text-[9px] text-gray-500 block mb-0.5">Tiêu đề</label>
-                <input className={INPUT + ' py-1 text-xs'} value={draft.title || ''}
+                <input className={INPUT + ' py-2 text-xs'} value={draft.title || ''}
                   onChange={e => setDraft(p => ({ ...p, title: e.target.value }))} />
               </div>
               <div>
                 <label className="text-[9px] text-gray-500 block mb-0.5">Chuyện gì xảy ra?</label>
-                <textarea rows={2} className={TEXTAREA + ' py-1 text-xs'} value={draft.what_happened || ''}
+                <textarea rows={2} className={TEXTAREA + ' py-2 text-xs'} value={draft.what_happened || ''}
                   onChange={e => setDraft(p => ({ ...p, what_happened: e.target.value }))} />
               </div>
               <div>
                 <label className="text-[9px] text-gray-500 block mb-0.5">🔍 Nguyên nhân gốc</label>
-                <input className={INPUT + ' py-1 text-xs'} value={draft.root_cause || ''}
+                <input className={INPUT + ' py-2 text-xs'} value={draft.root_cause || ''}
                   onChange={e => setDraft(p => ({ ...p, root_cause: e.target.value }))} />
               </div>
               <div>
                 <label className="text-[9px] text-gray-500 block mb-0.5">💡 Bài học</label>
-                <textarea rows={2} className={TEXTAREA + ' py-1 text-xs'} value={draft.lesson || ''}
+                <textarea rows={2} className={TEXTAREA + ' py-2 text-xs'} value={draft.lesson || ''}
                   onChange={e => setDraft(p => ({ ...p, lesson: e.target.value }))} />
               </div>
               <div>
                 <label className="text-[9px] text-red-400/70 block mb-0.5">⛔ Never again</label>
-                <input className={INPUT + ' py-1 text-xs'} value={draft.never_again || ''}
+                <input className={INPUT + ' py-2 text-xs'} value={draft.never_again || ''}
                   onChange={e => setDraft(p => ({ ...p, never_again: e.target.value }))} />
               </div>
               <Tooltip text="Gắn vào vũ trụ cụ thể — hoặc để trống để áp dụng toàn cầu" position="top" maxWidth={250} className="w-full">
-                <select className={SELECT + ' py-1 text-xs'} value={selUni} onChange={e => setSelUni(e.target.value)}>
+                <select className={SELECT + ' py-2 text-xs'} value={selUni} onChange={e => setSelUni(e.target.value)}>
                   <option value="">🌐 Toàn cầu (tất cả vũ trụ)</option>
                   {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </select>
@@ -875,7 +875,7 @@ function FailureBot({ onSaved, universes }) {
 // ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 export default function FailureLibraryPage() {
   const { user }                            = useAuth()
-  const isAdmin                             = user?.role === 'admin'
+  const isAdmin                             = ['admin', 'superadmin', 'manager'].includes(user?.role)
   const [entries,        setEntries]        = useState([])
   const [loading,        setLoading]        = useState(true)
   const [universes,      setUniverses]      = useState([])
@@ -972,7 +972,7 @@ export default function FailureLibraryPage() {
                   <Tooltip text="Thêm post-mortem mới bằng form trực tiếp — nhập đầy đủ loại thất bại, mô tả, nguyên nhân, bài học và metric" position="bottom" maxWidth={290}>
                     <button
                       onClick={() => setShowAddModal(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-medium transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-medium transition-colors"
                     >
                       <Plus size={12} /> Thêm
                     </button>
@@ -991,7 +991,7 @@ export default function FailureLibraryPage() {
               </Tooltip>
               <button
                 onClick={() => setShowRightPanel(v => !v)}
-                className="lg:hidden p-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 transition-all"
+                className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 transition-all"
               >
                 <ChevronRight size={14} className={showRightPanel ? 'rotate-180' : ''} />
               </button>
@@ -1010,7 +1010,7 @@ export default function FailureLibraryPage() {
             </Tooltip>
             {search && (
               <Tooltip text="Xóa tìm kiếm" position="right" maxWidth={130}>
-                <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-white transition-colors">
+                <button onClick={() => setSearch('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-gray-600 hover:text-white hover:bg-gray-800 transition-colors">
                   <X size={12} />
                 </button>
               </Tooltip>
@@ -1028,11 +1028,11 @@ export default function FailureLibraryPage() {
           </div>
 
           {/* Type filter chips */}
-          <div className="flex flex-wrap gap-1.5">
-            <Tooltip text="Hiển thị tất cả thất bại từ mọi loại" position="bottom" maxWidth={200}>
+          <div className="flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible">
+            <Tooltip text="Hiển thị tất cả thất bại từ mọi loại" position="bottom" maxWidth={200} className="flex-shrink-0">
               <button
                 onClick={() => setActiveType(null)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-all ${!activeType ? 'border-gray-600 text-white bg-gray-800' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
+                className={`text-xs px-3 py-1.5 rounded-full border transition-all whitespace-nowrap ${!activeType ? 'border-gray-600 text-white bg-gray-800' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
               >
                 Tất cả {filtered.length > 0 ? `(${filtered.length})` : ''}
               </button>
@@ -1040,10 +1040,10 @@ export default function FailureLibraryPage() {
             {FAILURE_TYPES.map(t => {
               const count = stats?.by_type?.[t.value] || 0
               return (
-                <Tooltip key={t.value} text={`${t.tip}${count > 0 ? ` — ${count} entries` : ' — chưa có entry'}`} position="bottom" maxWidth={270}>
+                <Tooltip key={t.value} text={`${t.tip}${count > 0 ? ` — ${count} entries` : ' — chưa có entry'}`} position="bottom" maxWidth={270} className="flex-shrink-0">
                   <button
                     onClick={() => setActiveType(activeType === t.value ? null : t.value)}
-                    className={`text-xs px-2.5 py-1.5 rounded-full border transition-all ${activeType === t.value ? `${t.bg} ${t.border} ${t.color}` : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
+                    className={`text-xs px-2.5 py-1.5 rounded-full border transition-all whitespace-nowrap ${activeType === t.value ? `${t.bg} ${t.border} ${t.color}` : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
                   >
                     {t.label} {count > 0 && `(${count})`}
                   </button>
@@ -1065,7 +1065,7 @@ export default function FailureLibraryPage() {
           ) : filtered.length === 0 ? (
             <div className="text-center py-20 text-gray-500">
               <AlertOctagon size={40} className="mx-auto mb-3 sm:mb-4 md:mb-5 opacity-20" />
-              <p className="font-semibold text-sm">
+              <p className="font-semibold text-sm break-words">
                 {search ? `Không tìm thấy "${search}"` : 'Failure Library còn trống.'}
               </p>
               {!search && (
@@ -1075,7 +1075,7 @@ export default function FailureLibraryPage() {
               )}
             </div>
           ) : activeType ? (
-            <div className="flex flex-col gap-2 sm:gap-3 md:gap-4 pt-2">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 sm:gap-3 md:gap-4 pt-2">
               {filtered.map(e => (
                 <FailureEntryCard key={e.id} entry={e} isAdmin={isAdmin}
                   onDelete={id => setDeleteTarget(id)} onEdit={setEditTarget} />
@@ -1097,7 +1097,7 @@ export default function FailureLibraryPage() {
                         <span className="text-[10px] bg-gray-800 rounded-full px-1.5 py-0.5 text-gray-500">{typeEntries.length}</span>
                       </div>
                     </Tooltip>
-                    <div className="flex flex-col gap-2 sm:gap-3 md:gap-4">
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
                       {typeEntries.map(e => (
                         <FailureEntryCard key={e.id} entry={e} isAdmin={isAdmin}
                           onDelete={id => setDeleteTarget(id)} onEdit={setEditTarget} />
@@ -1113,45 +1113,54 @@ export default function FailureLibraryPage() {
 
       {/* ── RIGHT — FailureBot / Quick Add + RAG ─────────── */}
       <div className={`${showRightPanel ? 'flex' : 'hidden'} lg:flex w-full lg:w-[380px] lg:flex-shrink-0 flex-col overflow-hidden`}>
-        {/* Tab switcher */}
-        <div className="p-3 border-b border-gray-800 flex-shrink-0">
-          <div className="flex gap-1 p-0.5 bg-gray-900 rounded-xl">
-            {RIGHT_TABS.map(tab => {
-              const Icon = tab.icon
-              return (
-                <Tooltip key={tab.id} text={tab.tip} position="bottom" maxWidth={270} className="flex-1">
-                  <button
-                    onClick={() => setRightTab(tab.id)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                      rightTab === tab.id
-                        ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white shadow'
-                        : 'text-gray-400 hover:text-white hover:bg-gray-800'
-                    }`}
-                  >
-                    <Icon size={12} />{tab.label}
-                  </button>
-                </Tooltip>
-              )
-            })}
-          </div>
-        </div>
+        {isAdmin ? (
+          <>
+            {/* Tab switcher */}
+            <div className="p-3 border-b border-gray-800 flex-shrink-0">
+              <div className="flex gap-1 p-0.5 bg-gray-900 rounded-xl">
+                {RIGHT_TABS.map(tab => {
+                  const Icon = tab.icon
+                  return (
+                    <Tooltip key={tab.id} text={tab.tip} position="bottom" maxWidth={270} className="flex-1">
+                      <button
+                        onClick={() => setRightTab(tab.id)}
+                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                          rightTab === tab.id
+                            ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white shadow'
+                            : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                        }`}
+                      >
+                        <Icon size={12} />{tab.label}
+                      </button>
+                    </Tooltip>
+                  )
+                })}
+              </div>
+            </div>
 
-        {/* Tab content */}
-        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={rightTab}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="flex-1 flex flex-col overflow-hidden min-h-0"
-            >
-              {rightTab === 'bot'
-                ? <FailureBot onSaved={reload} universes={universes} />
-                : <QuickAddPanel onSaved={() => { reload(); setRightTab('bot') }} universes={universes} />
-              }
-            </motion.div>
-          </AnimatePresence>
-        </div>
+            {/* Tab content */}
+            <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={rightTab}
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.15 }}
+                  className="flex-1 flex flex-col overflow-hidden min-h-0"
+                >
+                  {rightTab === 'bot'
+                    ? <FailureBot onSaved={reload} universes={universes} />
+                    : <QuickAddPanel onSaved={() => { reload(); setRightTab('bot') }} onCancel={() => setRightTab('bot')} universes={universes} />
+                  }
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </>
+        ) : (
+          <div className="p-5 border-b border-gray-800 flex-shrink-0 flex flex-col items-center text-center gap-2">
+            <Bot size={22} className="text-gray-700" />
+            <p className="text-xs text-gray-500">Chỉ admin mới có thể thêm thất bại mới qua FailureBot hoặc form nhanh.</p>
+          </div>
+        )}
 
         {/* RAG Semantic Search always at bottom */}
         <RagQueryPanel filterUniverse={filterUniverse} />

@@ -4,7 +4,6 @@ from pydantic import BaseModel
 from database import get_db
 from models.user import User
 from models.script import Script
-from models.content import ContentHistory, ContentStatus
 from models.universe import Episode, EpisodeStatus
 from core.deps import get_current_user
 
@@ -21,15 +20,23 @@ def _script_episode_number(script: Script) -> int | None:
     return int(digits) if digits else None
 
 
-def _find_script_episode(db: Session, script: Script) -> Episode | None:
+def _find_script_episode(db: Session, script: Script, episodes_by_universe: dict | None = None) -> Episode | None:
     episode_number = _script_episode_number(script)
-    query = db.query(Episode).filter(Episode.universe_id == script.universe_id)
-    if episode_number:
-        direct = query.filter(Episode.episode_number == episode_number).first()
-        if direct:
-            return direct
+    if episodes_by_universe is not None:
+        # Preloaded batch (see get_kanban) — avoids one query per script (N+1).
+        episodes = episodes_by_universe.get(script.universe_id, [])
+        if episode_number:
+            direct = next((ep for ep in episodes if ep.episode_number == episode_number), None)
+            if direct:
+                return direct
+    else:
+        query = db.query(Episode).filter(Episode.universe_id == script.universe_id)
+        if episode_number:
+            direct = query.filter(Episode.episode_number == episode_number).first()
+            if direct:
+                return direct
+        episodes = query.order_by(Episode.created_at.desc()).all()
 
-    episodes = query.order_by(Episode.created_at.desc()).all()
     for ep in episodes:
         meta = ep.script_json or {}
         if meta.get("saved_script_id") == script.id:
@@ -40,15 +47,15 @@ def _find_script_episode(db: Session, script: Script) -> Episode | None:
     return None
 
 
-def _pool_script_is_approved(db: Session, script: Script) -> bool:
+def _pool_script_is_approved(db: Session, script: Script, episodes_by_universe: dict | None = None) -> bool:
     if not script.pool_idea_id:
         return True
-    episode = _find_script_episode(db, script)
+    episode = _find_script_episode(db, script, episodes_by_universe)
     return bool(episode and episode.status in [EpisodeStatus.approved, EpisodeStatus.published])
 
 
-def _kanban_script_payload(db: Session, script: Script) -> dict:
-    episode = _find_script_episode(db, script) if script.universe_id else None
+def _kanban_script_payload(db: Session, script: Script, episodes_by_universe: dict | None = None) -> dict:
+    episode = _find_script_episode(db, script, episodes_by_universe) if script.universe_id else None
     episode_number = episode.episode_number if episode else _script_episode_number(script)
     return {
         "id": script.id,
@@ -193,10 +200,20 @@ def get_kanban(
     result = {s: [] for s in statuses}
     seen = set()
 
-    for script in db.query(Script).filter(Script.owner_id == current_user.id).order_by(Script.created_at.desc()).all():
-        if script.status not in result or not _pool_script_is_approved(db, script):
+    scripts = db.query(Script).filter(Script.owner_id == current_user.id).order_by(Script.created_at.desc()).all()
+
+    # Preload episodes for every universe referenced by these scripts in one query
+    # instead of querying per-script inside the loop below (was an N+1 pattern).
+    universe_ids = {s.universe_id for s in scripts if s.universe_id}
+    episodes_by_universe: dict = {}
+    if universe_ids:
+        for ep in db.query(Episode).filter(Episode.universe_id.in_(universe_ids)).order_by(Episode.created_at.desc()).all():
+            episodes_by_universe.setdefault(ep.universe_id, []).append(ep)
+
+    for script in scripts:
+        if script.status not in result or not _pool_script_is_approved(db, script, episodes_by_universe):
             continue
-        item = _kanban_script_payload(db, script)
+        item = _kanban_script_payload(db, script, episodes_by_universe)
         key = _kanban_dedupe_key(item)
         if key in seen:
             continue

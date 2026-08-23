@@ -71,7 +71,7 @@ export default function WorkspacePage() {
     <div className="flex flex-col h-full">
       {/* ── Header ── */}
       <div
-        className="flex items-center gap-3 px-4 sm:px-6 py-3 border-b flex-shrink-0"
+        className="hidden md:flex items-center gap-3 px-4 sm:px-6 py-3 border-b flex-shrink-0"
         style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}
       >
         <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center flex-shrink-0">
@@ -85,31 +85,31 @@ export default function WorkspacePage() {
 
       {/* ── Top bar ───────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between flex-wrap gap-2 px-4 sm:px-5 py-2.5 border-b flex-shrink-0"
+        className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2 sm:py-2.5 border-b flex-shrink-0"
         style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}
       >
         {/* Left: Tab switcher */}
-        <div className="flex items-center gap-1 p-0.5 rounded-xl" style={{ background: 'var(--bg-card)' }}>
+        <div className="flex items-center gap-1 p-0.5 rounded-xl flex-1 sm:flex-none min-w-0" style={{ background: 'var(--bg-card)' }}>
           {TABS.map(({ id, label, icon: Icon, tooltip }) => (
             <Tooltip key={id} text={tooltip} maxWidth={300}>
               <button
                 onClick={() => setTab(id)}
                 className={cn(
-                  'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs font-semibold rounded-lg transition-all select-none',
+                  'flex flex-1 sm:flex-none min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 min-h-[40px] text-xs font-semibold rounded-lg transition-all select-none whitespace-nowrap',
                   tab === id
                     ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-600/30'
                     : 'text-gray-400 hover:text-white hover:bg-gray-800'
                 )}
               >
-                <Icon size={13} />
-                {label}
+                <Icon size={13} className="flex-shrink-0" />
+                <span className="truncate min-w-0">{label}</span>
               </button>
             </Tooltip>
           ))}
         </div>
 
         {/* Center: Current tab label */}
-        <div className="hidden sm:flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2">
           {tab === 'chat' && (
             <div className="flex items-center gap-1.5 text-xs text-gray-400">
               <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
@@ -119,7 +119,7 @@ export default function WorkspacePage() {
         </div>
 
         {/* Right: Universe context selector */}
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative flex-shrink-0" ref={dropdownRef}>
           <Tooltip
             text={
               selectedUniverse
@@ -132,14 +132,14 @@ export default function WorkspacePage() {
             <button
               onClick={() => setDropdownOpen(v => !v)}
               className={cn(
-                'flex items-center gap-2 px-3 py-2 rounded-xl text-xs min-h-[44px] font-medium transition-all border select-none',
+                'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium transition-all border select-none',
                 selectedUniverse
                   ? 'text-violet-300 bg-violet-500/10 border-violet-500/40 hover:bg-violet-500/15'
                   : 'text-gray-400 border-transparent hover:border-gray-700 hover:text-white hover:bg-gray-800'
               )}
             >
-              <Globe size={13} className={selectedUniverse ? 'text-violet-400' : 'text-gray-500'} />
-              <span className="hidden sm:inline max-w-[140px] truncate">
+              <Globe size={13} className={cn('flex-shrink-0', selectedUniverse ? 'text-violet-400' : 'text-gray-500')} />
+              <span className="hidden md:inline max-w-[140px] truncate">
                 {selectedUniverse ? selectedUniverse.name : 'Toàn bộ hệ thống'}
               </span>
               <ChevronDown size={11} className={cn('transition-transform duration-200 flex-shrink-0', dropdownOpen && 'rotate-180')} />
@@ -149,7 +149,7 @@ export default function WorkspacePage() {
           {/* Dropdown */}
           {dropdownOpen && (
             <div
-              className="absolute right-0 top-full mt-2 z-50 min-w-[240px] rounded-2xl border shadow-2xl overflow-hidden"
+              className="absolute right-0 top-full mt-2 z-50 w-[min(300px,calc(100vw-1.5rem))] sm:w-auto sm:min-w-[240px] rounded-2xl border shadow-2xl overflow-hidden"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}
             >
               {/* Header */}
@@ -158,7 +158,7 @@ export default function WorkspacePage() {
                   <Info size={10} />
                   Bối cảnh AI — Chọn vũ trụ
                 </p>
-                <p className="text-[10px] text-gray-400 mt-0.5 leading-relaxed">
+                <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">
                   AI sẽ ưu tiên thông tin vũ trụ này khi tạo nội dung
                 </p>
               </div>
@@ -168,7 +168,7 @@ export default function WorkspacePage() {
                 <button
                   onClick={() => { setSelectedUniverse(null); setDropdownOpen(false) }}
                   className={cn(
-                    'w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2.5 mb-1',
+                    'w-full text-left px-3 py-2.5 min-h-[40px] rounded-xl text-xs transition-all flex items-center gap-2.5 mb-1',
                     !selectedUniverse
                       ? 'text-violet-300 bg-violet-500/10 border border-violet-500/20'
                       : 'text-gray-400 hover:text-white hover:bg-gray-800 border border-transparent'
@@ -177,7 +177,7 @@ export default function WorkspacePage() {
                   <Globe size={13} className={!selectedUniverse ? 'text-violet-400' : 'text-gray-500'} />
                   <div>
                     <p className="font-medium">Toàn bộ hệ thống</p>
-                    <p className="text-[10px] opacity-70 mt-0.5">AI không bị giới hạn vũ trụ nào</p>
+                    <p className="text-xs opacity-70 mt-0.5">AI không bị giới hạn vũ trụ nào</p>
                   </div>
                   {!selectedUniverse && <Sparkles size={11} className="ml-auto text-violet-400 flex-shrink-0" />}
                 </button>
@@ -195,7 +195,7 @@ export default function WorkspacePage() {
                       key={u.id}
                       onClick={() => { setSelectedUniverse(u); setDropdownOpen(false) }}
                       className={cn(
-                        'w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2.5 mb-0.5',
+                        'w-full text-left px-3 py-2.5 min-h-[40px] rounded-xl text-xs transition-all flex items-center gap-2.5 mb-0.5',
                         isSelected
                           ? 'text-violet-300 bg-violet-500/10 border border-violet-500/20'
                           : 'text-gray-400 hover:text-white hover:bg-gray-800 border border-transparent'

@@ -19,7 +19,7 @@ import {
   TrendingUp, TrendingDown, CheckCircle2, Zap, Clock, Activity,
   LayoutGrid, Monitor, FileText, Plus, BarChart, Inbox, Award,
 } from 'lucide-react'
-import { orchestratorApi, productionApi, analyticsApi, universeApi } from '@/lib/api'
+import api, { orchestratorApi, productionApi, analyticsApi, universeApi } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { asArray, asString, unwrapList } from '@/lib/normalize'
 import toast from 'react-hot-toast'
@@ -62,18 +62,18 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
+        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl' onClick={e => e.stopPropagation()}>
         <div className='flex flex-col items-center gap-3 mb-2 sm:mb-3 md:mb-4'>
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
           <h3 className='text-sm font-semibold text-white text-center'>{title}</h3>
-          <p className='text-xs text-gray-500 text-center leading-relaxed'>{message}</p>
+          <p className='text-xs text-gray-500 text-center leading-relaxed break-words'>{message}</p>
         </div>
         <div className='flex gap-2 sm:gap-3 md:gap-4'>
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}>
+            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}>
             {confirmLabel}
           </button>
         </div>
@@ -178,7 +178,7 @@ function QCPanel({ episodeId, onQCResult }) {
           }
         </span>
         <Tooltip text='Chạy lại QC checklist để cập nhật kết quả. Nên chạy sau khi sửa lỗi.' position='left' maxWidth={240}>
-          <button onClick={run} className={ICON_BTN}><RefreshCw size={10} /></button>
+          <button onClick={run} className={`${ICON_BTN} min-w-[40px] min-h-[40px] flex items-center justify-center`}><RefreshCw size={10} /></button>
         </Tooltip>
       </div>
       <div className='space-y-1 max-h-44 overflow-y-auto pr-1'>
@@ -191,7 +191,7 @@ function QCPanel({ episodeId, onQCResult }) {
                   ? <XCircle size={10} className='text-red-400 flex-shrink-0 mt-0.5' />
                   : <AlertTriangle size={10} className='text-yellow-400 flex-shrink-0 mt-0.5' />
               }
-              <span className='leading-tight'>{c.message}</span>
+              <span className='leading-snug'>{c.message}</span>
             </div>
           </Tooltip>
         ))}
@@ -236,10 +236,10 @@ function ComparePanel({ episodeId }) {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className='overflow-hidden'>
             <div className='pt-3 space-y-3 text-xs'>
               {!data.reference ? (
-                <p className='text-gray-500 italic text-center py-2'>{data.note || 'Chưa có tập mẫu — cần ít nhất 1 tập đã đăng với view data.'}</p>
+                <p className='text-gray-500 italic text-center py-2 break-words'>{data.note || 'Chưa có tập mẫu — cần ít nhất 1 tập đã đăng với view data.'}</p>
               ) : (
                 <>
-                  <p className='text-gray-600 italic'>{data.note}</p>
+                  <p className='text-gray-600 italic break-words'>{data.note}</p>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                     {[
                       { label: 'Số cảnh',        c: data.current?.scene_count,             r: data.reference?.scene_count },
@@ -264,9 +264,9 @@ function ComparePanel({ episodeId }) {
                       <p className='text-[10px] font-bold text-gray-500 uppercase tracking-wider'>Điểm khác biệt cần kiểm tra:</p>
                       {asArray(data.diff).map((d, i) => (
                         <Tooltip key={i} text={`${d.field}: tập này ${d.current} | mẫu ${d.reference}`} position='right' maxWidth={260}>
-                          <div className={`flex items-center gap-1.5 cursor-default ${d.flag === 'critical' ? 'text-red-400' : d.flag === 'warning' ? 'text-yellow-400' : 'text-gray-500'}`}>
-                            <AlertTriangle size={10} className='flex-shrink-0' />
-                            <span>{d.message}</span>
+                          <div className={`flex items-start gap-1.5 cursor-default ${d.flag === 'critical' ? 'text-red-400' : d.flag === 'warning' ? 'text-yellow-400' : 'text-gray-500'}`}>
+                            <AlertTriangle size={10} className='flex-shrink-0 mt-0.5' />
+                            <span className='break-words min-w-0'>{d.message}</span>
                           </div>
                         </Tooltip>
                       ))}
@@ -375,7 +375,7 @@ function JobLogViewer({ jobs }) {
                 {jobs.slice(0, 5).map(j => (
                   <Tooltip key={j.id} text={`Job #${j.id} — ${j.job_type} — ${j.status}`} position='top' maxWidth={200}>
                     <button onClick={() => setJob(j)}
-                      className={`text-[10px] px-2 py-1 rounded-lg border transition-all ${selectedJob?.id === j.id ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}>
+                      className={`text-[10px] px-2 py-1 min-h-[40px] inline-flex items-center rounded-lg border transition-all ${selectedJob?.id === j.id ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}>
                       #{j.id} {j.job_type}
                     </button>
                   </Tooltip>
@@ -401,11 +401,11 @@ function JobLogViewer({ jobs }) {
                   )}
                   {selectedJob.error_msg && (
                     <div className='text-[11px] text-red-400 bg-red-500/5 rounded-lg p-2 flex items-start gap-1.5'>
-                      <AlertCircle size={10} className='mt-0.5 shrink-0' /> {selectedJob.error_msg}
+                      <AlertCircle size={10} className='mt-0.5 shrink-0' /> <span className='break-words min-w-0'>{selectedJob.error_msg}</span>
                     </div>
                   )}
                   {selectedJob.log ? (
-                    <pre className='text-[10px] text-gray-500 whitespace-pre-wrap max-h-32 overflow-y-auto font-mono leading-relaxed'>
+                    <pre className='text-[10px] text-gray-500 whitespace-pre-wrap break-all max-h-32 overflow-y-auto font-mono leading-relaxed'>
                       {selectedJob.log}
                     </pre>
                   ) : (
@@ -426,6 +426,7 @@ function RoughCutPreview({ episodeId }) {
   const [info, setInfo]       = useState(null)
   const [loading, setLoading] = useState(false)
   const [open, setOpen]       = useState(false)
+  const [videoBusy, setVideoBusy] = useState(false)
 
   const load = async () => {
     if (info) { setOpen(p => !p); return }
@@ -440,7 +441,46 @@ function RoughCutPreview({ episodeId }) {
     } finally { setLoading(false) }
   }
 
-  const videoUrl = productionApi.getVideoUrl(episodeId)
+  // Video route requires the Authorization header (Bearer token) like every other
+  // API call — a plain <a href> browser navigation never sends it, so it 401s.
+  // Fetch it as a blob through the shared axios instance (which attaches the
+  // header) and hand the browser an object URL instead.
+  const fetchVideoBlob = async () => {
+    const r = await api.get(`/production/episodes/${episodeId}/video`, { responseType: 'blob' })
+    return r.data
+  }
+
+  const handleView = async () => {
+    if (videoBusy) return
+    setVideoBusy(true)
+    // Open the tab synchronously (still inside the click gesture) so popup
+    // blockers don't kill it once we `await` the blob fetch below.
+    const win = window.open('', '_blank')
+    try {
+      const blob = await fetchVideoBlob()
+      const url = URL.createObjectURL(blob)
+      if (win) win.location.href = url
+      else window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (e) {
+      win?.close()
+      toast.error(e?.response?.status === 404 ? 'Chưa có file video trên server' : 'Không thể mở video')
+    } finally { setVideoBusy(false) }
+  }
+
+  const handleDownload = async () => {
+    if (videoBusy) return
+    setVideoBusy(true)
+    try {
+      const blob = await fetchVideoBlob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = `episode_${episodeId}_rough_cut.mp4`
+      document.body.appendChild(a); a.click(); a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      toast.error('Không thể tải video')
+    } finally { setVideoBusy(false) }
+  }
 
   return (
     <div>
@@ -461,7 +501,7 @@ function RoughCutPreview({ episodeId }) {
                   <div className='rounded-xl bg-gray-950 border border-gray-800 p-3 space-y-1.5'>
                     <div className='flex items-center gap-2 sm:gap-3 md:gap-4 text-gray-500 text-[10px]'>
                       <Film size={10} className='shrink-0' />
-                      <span className='font-mono truncate'>{info.file_path || 'Đường dẫn không xác định'}</span>
+                      <span className='font-mono truncate flex-1 min-w-0'>{info.file_path || 'Đường dẫn không xác định'}</span>
                     </div>
                     <div className='flex items-center gap-2 sm:gap-3 md:gap-4 text-[10px]'>
                       <span className={`font-semibold ${info.status === 'ready' ? 'text-emerald-400' : 'text-yellow-400'}`}>
@@ -474,16 +514,16 @@ function RoughCutPreview({ episodeId }) {
                   </div>
                   <div className='flex gap-2'>
                     <Tooltip text='Mở video rough cut trong tab mới để xem trực tiếp trong trình duyệt.' position='top' maxWidth={250}>
-                      <a href={videoUrl} target='_blank' rel='noopener noreferrer'
-                        className={`${BTN_PRIMARY} text-xs py-1.5 flex-1 no-underline`}>
-                        <Eye size={11} /> Xem trực tuyến
-                      </a>
+                      <button type='button' onClick={handleView} disabled={videoBusy}
+                        className={`${BTN_PRIMARY} text-xs py-1.5 flex-1`}>
+                        {videoBusy ? <Loader2 size={11} className='animate-spin' /> : <Eye size={11} />} Xem trực tuyến
+                      </button>
                     </Tooltip>
                     <Tooltip text='Tải về file rough_cut.mp4 về máy để review offline hoặc chỉnh sửa.' position='top' maxWidth={250}>
-                      <a href={`${videoUrl}?download=1`} download
-                        className={`${BTN_GHOST} text-xs py-1.5 flex-1 no-underline`}>
-                        <Download size={11} /> Tải về
-                      </a>
+                      <button type='button' onClick={handleDownload} disabled={videoBusy}
+                        className={`${BTN_GHOST} text-xs py-1.5 flex-1`}>
+                        {videoBusy ? <Loader2 size={11} className='animate-spin' /> : <Download size={11} />} Tải về
+                      </button>
                     </Tooltip>
                   </div>
                 </>
@@ -502,7 +542,7 @@ function RoughCutPreview({ episodeId }) {
 function MetricsInput({ episodeId }) {
   const [open, setOpen]     = useState(false)
   const [saving, setSaving] = useState(false)
-  const [form, setForm]     = useState({ views: '', retention_3s: '', retention_30s: '', completion_rate: '' })
+  const [form, setForm]     = useState({ views: '', retention_3s: '', retention_30s: '' })
 
   const handleSave = async () => {
     const views = parseInt(form.views)
@@ -513,11 +553,10 @@ function MetricsInput({ episodeId }) {
         views,
         retention_3s:    form.retention_3s    ? parseFloat(form.retention_3s)    : undefined,
         retention_30s:   form.retention_30s   ? parseFloat(form.retention_30s)   : undefined,
-        completion_rate: form.completion_rate ? parseFloat(form.completion_rate) : undefined,
       })
       toast.success('Đã lưu metrics! Hệ thống sẽ cập nhật báo cáo nhân viên.')
       setOpen(false)
-      setForm({ views: '', retention_3s: '', retention_30s: '', completion_rate: '' })
+      setForm({ views: '', retention_3s: '', retention_30s: '' })
     } catch (e) {
       toast.error(e?.response?.data?.detail ?? 'Không thể lưu metrics')
     } finally { setSaving(false) }
@@ -561,14 +600,6 @@ function MetricsInput({ episodeId }) {
                   <input type='number' min={0} max={100} step={0.1} placeholder='VD: 45.2'
                     className={INPUT + ' text-xs'} value={form.retention_30s}
                     onChange={e => setForm(p => ({ ...p, retention_30s: e.target.value }))} />
-                </div>
-                <div>
-                  <Tooltip text='Tỷ lệ xem đến cuối video (%). Cao = nội dung giữ người dùng toàn bộ.' position='top' maxWidth={240}>
-                    <label className='text-[10px] text-gray-500 mb-1 block cursor-default'>Completion Rate (%)</label>
-                  </Tooltip>
-                  <input type='number' min={0} max={100} step={0.1} placeholder='VD: 32.1'
-                    className={INPUT + ' text-xs'} value={form.completion_rate}
-                    onChange={e => setForm(p => ({ ...p, completion_rate: e.target.value }))} />
                 </div>
               </div>
               <Tooltip text='Lưu metrics. Dùng để tính điểm reviewer và chọn tập mẫu cho lần so sánh tiếp theo.' position='top' maxWidth={320} className="w-full">
@@ -626,7 +657,10 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
   const doStart = async () => {
     setStarting(true)
     try {
-      await onStartPipeline(ep.id)
+      // Re-running from rough_cut ("Render Lại") only needs to redo the FFmpeg
+      // assembly — assets were already generated on the first pass. Re-generating
+      // them would duplicate every ProductionAsset row for no reason.
+      await onStartPipeline(ep.id, isRoughCut)
       clearInterval(pollRef.current)
       pollRef.current = setInterval(async () => {
         const updated = await loadJobs()
@@ -651,6 +685,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
 
   const isRoughCut  = ep.status === 'rough_cut'
   const isPublished = ep.status === 'published'
+  const qcPending   = isRoughCut && qcResult === null   // QCPanel auto-runs but hasn't resolved yet
   const qcBlock     = qcResult?.passed === false
   const latestJob   = jobs[0]
   const statusMeta  = STATUS_META[ep.status] || STATUS_META.queued
@@ -681,7 +716,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
               <span className='text-[10px] text-gray-600 cursor-default ml-auto'>{universeName}</span>
             </Tooltip>
           </div>
-          <h3 className='font-bold text-sm text-white leading-snug'>{ep.title || '(Chưa đặt tiêu đề)'}</h3>
+          <h3 className='font-bold text-sm text-white leading-snug break-words'>{ep.title || '(Chưa đặt tiêu đề)'}</h3>
           {ep.hook_text && (
             <Tooltip text='Hook 3 giây — câu mở đầu gây shock/tò mò.' position='bottom' maxWidth={280}>
               <p className='text-xs text-violet-400 italic mt-0.5 line-clamp-1 cursor-default'>"{ep.hook_text}"</p>
@@ -694,7 +729,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
           )}
         </div>
         <Tooltip text='Làm mới danh sách jobs của tập này.' position='left' maxWidth={200}>
-          <button onClick={loadJobs} className={ICON_BTN}><RefreshCw size={12} /></button>
+          <button onClick={loadJobs} className={`${ICON_BTN} min-w-[40px] min-h-[40px] flex items-center justify-center`}><RefreshCw size={12} /></button>
         </Tooltip>
       </div>
 
@@ -733,8 +768,8 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
 
       {/* ── Action buttons ── */}
       <div className='flex gap-2 sm:gap-3 md:gap-4 flex-wrap pt-1 border-t border-gray-800'>
-        {/* Start pipeline — scripted */}
-        {ep.status === 'scripted' && (
+        {/* Start pipeline — scripted + admin (backend /pipeline/{id} is require_admin) */}
+        {ep.status === 'scripted' && isAdmin && (
           <Tooltip text='Kích hoạt pipeline sản xuất tự động. Máy sẽ dựng cảnh, render assets, chạy FFmpeg assembly và tạo rough cut. Chạy nền.' position='top' maxWidth={320}>
             <button onClick={() => setConfirmPipeline(true)} disabled={starting}
               className={`${BTN_PRIMARY} text-xs py-1.5`}>
@@ -759,18 +794,21 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
         {isRoughCut && (
           <>
             <Tooltip text={
-              qcBlock && !isAdmin ? 'QC chưa pass — tập đang bị CHẶN. Sửa các điểm critical và chạy lại QC.'
+              qcPending ? 'Đang chờ kết quả QC checklist tự động…'
+              : qcBlock && !isAdmin ? 'QC chưa pass — tập đang bị CHẶN. Sửa các điểm critical và chạy lại QC.'
               : qcBlock && isAdmin ? 'Admin: Force approve bỏ qua QC. Được ghi nhận vào Activity Trail. Chỉ dùng khi khẩn cấp.'
               : 'Xuất xưởng tập này — đã qua QC, chuyển sang Approved. Có thể thêm ghi chú.'
             } position='top' maxWidth={300}>
               <button
                 onClick={() => { if (qcBlock && isAdmin) setConfirmForce(true); else setShowApprove(p => !p) }}
-                disabled={qcBlock && !isAdmin}
-                className={`text-xs inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold transition-all
-                  ${qcBlock && !isAdmin ? 'opacity-40 cursor-not-allowed bg-gray-800 text-gray-500 border border-gray-700'
+                disabled={qcPending || (qcBlock && !isAdmin)}
+                className={`text-xs inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold min-h-[44px] transition-all
+                  ${qcPending ? 'opacity-40 cursor-not-allowed bg-gray-800 text-gray-500 border border-gray-700'
+                  : qcBlock && !isAdmin ? 'opacity-40 cursor-not-allowed bg-gray-800 text-gray-500 border border-gray-700'
                   : qcBlock && isAdmin  ? 'bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 border border-orange-500/30'
                                         : 'bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white'}`}>
-                {qcBlock && !isAdmin ? <><Shield size={12} /> QC Failed — Bị chặn</>
+                {qcPending ? <><Loader2 size={12} className='animate-spin' /> Đang chờ QC…</>
+                 : qcBlock && !isAdmin ? <><Shield size={12} /> QC Failed — Bị chặn</>
                  : qcBlock && isAdmin ? <><AlertTriangle size={12} /> Force Approve (Admin)</>
                  : <><CheckCircle2 size={12} /> Xuất xưởng</>}
               </button>
@@ -802,7 +840,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
         {ep.status === 'approved' && isAdmin && (
           <Tooltip text='Đánh dấu tập đã được đăng lên nền tảng. Sau đó nhớ nhập view/retention để hệ thống học.' position='top' maxWidth={300}>
             <button onClick={() => setConfirmPublish(true)}
-              className='text-xs inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-500/15 text-green-400 rounded-xl hover:bg-green-500/25 transition-colors font-semibold border border-green-500/30'>
+              className='text-xs inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] bg-green-500/15 text-green-400 rounded-xl hover:bg-green-500/25 transition-colors font-semibold border border-green-500/30'>
               <Zap size={11} /> Đánh dấu Đã đăng
             </button>
           </Tooltip>
@@ -831,7 +869,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
           <AlertCircle size={12} className='text-red-400 shrink-0 mt-0.5' />
           <div>
             <p className='text-red-400 font-semibold'>Job thất bại</p>
-            {latestJob.error_msg && <p className='text-red-300/70 mt-0.5'>{latestJob.error_msg}</p>}
+            {latestJob.error_msg && <p className='text-red-300/70 mt-0.5 break-words'>{latestJob.error_msg}</p>}
           </div>
         </div>
       )}
@@ -839,7 +877,7 @@ function EpisodeProductionCard({ ep, universes, isAdmin, onStartPipeline, onAppr
       {/* Review notes */}
       {ep.review_notes && (
         <Tooltip text='Ghi chú được lưu khi duyệt tập này.' position='top' maxWidth={280}>
-          <div className='text-xs text-gray-500 italic border-t border-gray-800 pt-2 cursor-default'>
+          <div className='text-xs text-gray-500 italic border-t border-gray-800 pt-2 cursor-default break-words'>
             <Info size={10} className='inline mr-1' /> {ep.review_notes}
           </div>
         </Tooltip>
@@ -911,13 +949,13 @@ function JobMonitorTab() {
         {JOB_FILTERS.map(f => (
           <Tooltip key={f.value} text={`Hiển thị các job: ${f.label.toLowerCase()}`} position='bottom' maxWidth={160}>
             <button onClick={() => setStatusFilter(f.value)}
-              className={`text-xs px-3 py-1.5 rounded-xl font-medium transition-colors ${statusFilter === f.value ? 'bg-violet-600 text-white' : BTN_GHOST}`}>
+              className={`text-xs px-3 py-1.5 min-h-[40px] rounded-xl font-medium border transition-colors ${statusFilter === f.value ? 'bg-violet-600 text-white border-violet-600' : 'text-gray-400 hover:text-white border-gray-700 hover:bg-gray-800'}`}>
               {f.label}
             </button>
           </Tooltip>
         ))}
         <Tooltip text='Tải lại danh sách jobs.' position='bottom'>
-          <button onClick={load} className={`${ICON_BTN} ml-auto`}>
+          <button onClick={load} className={`${ICON_BTN} ml-auto min-w-[40px] min-h-[40px] flex items-center justify-center`}>
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
         </Tooltip>
@@ -968,8 +1006,8 @@ function JobMonitorTab() {
                   </div>
                 )}
                 {j.error_msg && (
-                  <div className='text-[11px] text-red-400 flex items-center gap-1.5'>
-                    <AlertCircle size={10} /> {j.error_msg}
+                  <div className='text-[11px] text-red-400 flex items-start gap-1.5'>
+                    <AlertCircle size={10} className='shrink-0 mt-0.5' /> <span className='break-words min-w-0'>{j.error_msg}</span>
                   </div>
                 )}
                 <div className='flex gap-3 text-[10px] text-gray-600'>
@@ -979,7 +1017,7 @@ function JobMonitorTab() {
                 {j.log && (
                   <details className='text-[10px] text-gray-600 cursor-pointer'>
                     <summary className='hover:text-gray-400 transition-colors'>Xem log chi tiết</summary>
-                    <pre className='mt-1 text-gray-500 whitespace-pre-wrap max-h-24 overflow-y-auto font-mono bg-gray-950 rounded-lg p-2'>{j.log}</pre>
+                    <pre className='mt-1 text-gray-500 whitespace-pre-wrap break-all max-h-24 overflow-y-auto font-mono bg-gray-950 rounded-lg p-2'>{j.log}</pre>
                   </details>
                 )}
               </div>
@@ -1014,13 +1052,13 @@ function StaffReportPanel() {
         {[7, 14, 30, 90].map(d => (
           <Tooltip key={d} text={`Báo cáo hiệu suất duyệt tập trong ${d} ngày gần nhất.`} position='bottom' maxWidth={220}>
             <button onClick={() => setDays(d)}
-              className={`text-xs px-3 py-1.5 rounded-xl font-medium transition-colors ${days === d ? 'bg-violet-600 text-white' : BTN_GHOST}`}>
+              className={`text-xs px-3 py-1.5 min-h-[40px] rounded-xl font-medium border transition-colors ${days === d ? 'bg-violet-600 text-white border-violet-600' : 'text-gray-400 hover:text-white border-gray-700 hover:bg-gray-800'}`}>
               {d} ngày
             </button>
           </Tooltip>
         ))}
         <Tooltip text='Tải lại báo cáo nhân viên.' position='bottom'>
-          <button onClick={load} className={`${ICON_BTN} ml-auto`}>
+          <button onClick={load} className={`${ICON_BTN} ml-auto min-w-[40px] min-h-[40px] flex items-center justify-center`}>
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
         </Tooltip>
@@ -1040,7 +1078,7 @@ function StaffReportPanel() {
       ) : !report ? null : !report.staff?.length ? (
         <div className='text-center py-16 text-gray-600'>
           <Award size={40} className='mx-auto mb-3 opacity-20' />
-          <p className='text-sm'>{report.note || `Chưa có tập nào được duyệt trong ${days} ngày`}</p>
+          <p className='text-sm break-words'>{report.note || `Chưa có tập nào được duyệt trong ${days} ngày`}</p>
           <p className='text-xs mt-1 text-gray-700'>Dữ liệu sẽ xuất hiện sau khi nhân viên bắt đầu xuất xưởng</p>
         </div>
       ) : (
@@ -1058,7 +1096,7 @@ function StaffReportPanel() {
                     </span>
                     {s.full_name || s.username}
                   </p>
-                  <p className='text-xs text-gray-500 mt-0.5'>@{s.username} · <span className='text-violet-300'>{s.episodes_approved}</span> tập đã duyệt</p>
+                  <p className='text-xs text-gray-500 mt-0.5 break-words'>@{s.username} · <span className='text-violet-300'>{s.episodes_approved}</span> tập đã duyệt</p>
                 </div>
                 <div className='text-right'>
                   {s.avg_views != null ? (
@@ -1084,8 +1122,8 @@ function StaffReportPanel() {
                   <p className='text-[10px] font-bold text-red-400/70 uppercase tracking-wider'>Pattern lỗi phát hiện:</p>
                   {s.patterns.map((pt, i) => (
                     <Tooltip key={i} text='Hành vi lỗi lặp lại được phát hiện tự động từ dữ liệu duyệt.' position='right' maxWidth={280}>
-                      <div className={`text-xs flex items-center gap-1.5 cursor-default ${pt.severity === 'critical' ? 'text-red-400' : 'text-yellow-400'}`}>
-                        <AlertTriangle size={10} className='shrink-0' /> {pt.message}
+                      <div className={`text-xs flex items-start gap-1.5 cursor-default ${pt.severity === 'critical' ? 'text-red-400' : 'text-yellow-400'}`}>
+                        <AlertTriangle size={10} className='shrink-0 mt-0.5' /> <span className='break-words min-w-0'>{pt.message}</span>
                       </div>
                     </Tooltip>
                   ))}
@@ -1100,7 +1138,7 @@ function StaffReportPanel() {
               <div className='space-y-1 max-h-36 overflow-y-auto'>
                 {asArray(s.episodes).slice(0, 6).map(e => (
                   <div key={e.episode_id} className='flex items-center justify-between text-xs rounded-lg px-2 py-1 hover:bg-gray-800/40 transition-colors'>
-                    <span className='text-gray-500 truncate w-full sm:max-w-[180px]'>
+                    <span className='text-gray-500 truncate min-w-0 flex-1 sm:max-w-[180px]'>
                       Tập {e.episode_number} — {asString(e.title, '(chưa đặt tên)').slice(0, 24) || '(chưa đặt tên)'}
                     </span>
                     <div className='flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0 ml-2'>
@@ -1159,9 +1197,9 @@ export default function ProductionPage() {
 
   useEffect(() => { if (tab === 'queue') loadEpisodes() }, [loadEpisodes, tab])
 
-  const handleStartPipeline = async (episodeId) => {
+  const handleStartPipeline = async (episodeId, skipAssets = false) => {
     try {
-      await productionApi.startPipeline(episodeId, { skip_assets: false })
+      await productionApi.startPipeline(episodeId, { skip_assets: skipAssets })
       toast.success('Pipeline đã khởi động — chạy nền. Theo dõi trong tab Giám Sát Jobs.')
       setTimeout(loadEpisodes, 3000)
     } catch (e) { toast.error(e?.response?.data?.detail || 'Không thể khởi động pipeline') }
@@ -1219,7 +1257,7 @@ export default function ProductionPage() {
             </select>
           </Tooltip>
           <Tooltip text='Làm mới toàn bộ danh sách tập.' position='bottom' maxWidth={180}>
-            <button onClick={loadEpisodes} className={ICON_BTN}>
+            <button onClick={loadEpisodes} className={`${ICON_BTN} min-w-[40px] min-h-[40px] flex items-center justify-center`}>
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
@@ -1231,7 +1269,7 @@ export default function ProductionPage() {
 
       {/* ── Permission Banner ── */}
       {tab === 'queue' && (
-        <div className='mx-4 sm:mx-6 mt-3 rounded-xl border border-purple-500/20 bg-purple-500/5 p-3 text-xs text-purple-300 flex items-start gap-2 sm:gap-3 md:gap-4 flex-shrink-0'>
+        <div className='mx-4 sm:mx-6 mt-3 max-w-3xl rounded-xl border border-purple-500/20 bg-purple-500/5 p-3 text-xs text-purple-300 flex items-start gap-2 sm:gap-3 md:gap-4 flex-shrink-0'>
           <Shield size={13} className='shrink-0 mt-0.5 text-purple-400' />
           <span>
             <strong className='text-purple-200'>Quyền nhân viên (Layer 3):</strong> Chỉ được thêm transition, sửa lỗi chính tả text overlay, điều chỉnh màu nhẹ và bấm Xuất xưởng.
@@ -1241,10 +1279,10 @@ export default function ProductionPage() {
       )}
 
       {/* ── Tabs ── */}
-      <div className='flex gap-0 px-4 sm:px-6 pt-3 border-b border-gray-800 flex-shrink-0'>
+      <div className='flex gap-0 px-4 sm:px-6 pt-3 border-b border-gray-800 flex-shrink-0 overflow-x-auto'>
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`text-xs px-4 py-2.5 flex items-center gap-1.5 font-medium transition-colors border-b-2 -mb-px
+            className={`text-xs px-4 py-2.5 min-h-[44px] flex items-center gap-1.5 font-medium transition-colors border-b-2 -mb-px shrink-0 whitespace-nowrap
               ${tab === key ? 'border-violet-500 text-violet-400' : 'border-transparent text-gray-500 hover:text-white'}`}>
             <Icon size={12} /> {label}
           </button>
@@ -1262,7 +1300,7 @@ export default function ProductionPage() {
                 {STATUS_FILTERS.map(f => (
                   <Tooltip key={f.value} text={`Lọc: ${f.label}`} position='bottom' maxWidth={160}>
                     <button onClick={() => setStatusFilter(f.value)}
-                      className={`text-xs px-3 py-1.5 rounded-xl font-medium transition-colors ${statusFilter === f.value ? 'bg-violet-600 text-white shadow' : BTN_GHOST}`}>
+                      className={`text-xs px-3 py-1.5 min-h-[40px] rounded-xl font-medium border transition-colors ${statusFilter === f.value ? 'bg-violet-600 text-white border-violet-600 shadow' : 'text-gray-400 hover:text-white border-gray-700 hover:bg-gray-800'}`}>
                       {f.label}
                     </button>
                   </Tooltip>

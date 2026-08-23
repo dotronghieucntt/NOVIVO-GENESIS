@@ -31,9 +31,8 @@ from models.universe import (
 )
 from config import settings
 from services.gemini_service import generate_text
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -66,8 +65,8 @@ def _get_collection():
         return _lesson_collection
     try:
         import chromadb
-        _lesson_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _lesson_collection = _lessonget_collection_with_legacy_fallback(_client,
+        _lesson_client = get_chroma_client()
+        _lesson_collection = get_collection_with_legacy_fallback(_lesson_client,
             name=_LESSON_COLLECTION,
             legacy_name=_LESSON_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),

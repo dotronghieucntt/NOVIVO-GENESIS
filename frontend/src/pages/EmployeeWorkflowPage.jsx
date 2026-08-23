@@ -8,18 +8,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  UserCheck, Briefcase, Zap, Award, TrendingUp, Users,
+  UserCheck, Briefcase, TrendingUp, Users,
   PlayCircle, CheckCircle2, Loader2, RefreshCw, Plus,
-  Clock, ChevronDown, ChevronUp, Brain, Star, Trash2,
+  Clock, ChevronDown, ChevronUp, Brain, Trash2,
   Copy, Check, Link2, Eye, UploadCloud, HelpCircle,
   ListChecks, Edit2, X, Calendar, AlertTriangle,
-  ClipboardList, Settings, Target, Layers, Activity,
-  BarChart3, BookOpen, Flame, Trophy, ArrowRight,
-  FileText, Tag, Filter, TrendingDown, Info,
-  Wrench, ShieldCheck, Bell, ChevronRight, Hash,
+  ClipboardList, Settings, Target, Layers,
+  BarChart3, Flame, Trophy, ArrowRight,
+  Info,
+  Wrench, ShieldCheck, Bell, Hash,
 } from 'lucide-react'
 import { employeeApi, universeApi } from '@/lib/api'
 import { asArray, asObject, unwrapList } from '@/lib/normalize'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, SELECT, TEXTAREA, LABEL, BTN_PRIMARY, BTN_GHOST, ICON_BTN, cn } from '@/lib/uiTokens'
@@ -42,10 +43,10 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     return () => window.removeEventListener('keydown', h)
   }, [onCancel])
   return (
-    <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+    <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto'
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
+        className='bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto my-6' onClick={e => e.stopPropagation()}>
         <div className='flex flex-col items-center gap-3 mb-2 sm:mb-3 md:mb-4'>
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
@@ -69,14 +70,14 @@ function Section({ title, icon: Icon, color = 'text-emerald-400', badge, childre
   const [open, setOpen] = useState(defaultOpen)
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] overflow-hidden">
-      <button className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/[0.03]" onClick={() => setOpen(o => !o)}>
-        <div className={cn('flex items-center gap-2 sm:gap-3 md:gap-4 text-sm font-semibold', color)}>
-          <Icon size={16} />{title}
+      <button className="w-full flex items-center justify-between gap-2 px-4 py-3 hover:bg-white/[0.03]" onClick={() => setOpen(o => !o)}>
+        <div className={cn('flex items-center gap-2 sm:gap-3 md:gap-4 text-sm font-semibold min-w-0', color)}>
+          <Icon size={16} className="shrink-0" /><span className="truncate min-w-0">{title}</span>
           {badge != null && badge > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-violet-600 text-white font-bold">{badge}</span>
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-violet-600 text-white font-bold shrink-0">{badge}</span>
           )}
         </div>
-        {open ? <ChevronUp size={14} className="text-white/30" /> : <ChevronDown size={14} className="text-white/30" />}
+        {open ? <ChevronUp size={14} className="text-white/30 shrink-0" /> : <ChevronDown size={14} className="text-white/30 shrink-0" />}
       </button>
       <AnimatePresence>
         {open && (
@@ -152,11 +153,11 @@ function StepCard({ step, onComplete, isCompleted, isActive, assignmentId }) {
             : <StepIcon size={14} className={isActive ? 'text-violet-400' : 'text-white/30'} />}
         </div>
         <div className="flex-1 min-w-0">
-          <div className={cn('text-sm font-semibold', isCompleted ? 'text-emerald-300 line-through decoration-emerald-500/40' : isActive ? 'text-white' : 'text-white/60')}>
+          <div className={cn('text-sm font-semibold break-words', isCompleted ? 'text-emerald-300 line-through decoration-emerald-500/40' : isActive ? 'text-white' : 'text-white/60')}>
             {step.title}
           </div>
           {step.instruction && (
-            <div className="text-xs text-white/45 mt-1 leading-relaxed">{step.instruction}</div>
+            <div className="text-xs text-white/45 mt-1 leading-relaxed break-words">{step.instruction}</div>
           )}
         </div>
         <Tooltip text={`Loại bước: ${STEP_LABELS[step.step_type] ?? step.step_type}`} position="left" maxWidth={180}>
@@ -175,7 +176,7 @@ function StepCard({ step, onComplete, isCompleted, isActive, assignmentId }) {
                 <span className="text-[10px] text-white/30 font-mono">NỘI DUNG CẦN COPY</span>
                 <Tooltip text="Copy toàn bộ nội dung này vào clipboard." position="left" maxWidth={200}>
                   <button onClick={handleCopy}
-                    className={cn('flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] transition-all',
+                    className={cn('flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs transition-all min-h-[40px]',
                       copied ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/5 hover:bg-white/10 text-white/50 hover:text-white')}>
                     {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? 'Đã copy!' : 'Copy'}
                   </button>
@@ -204,7 +205,7 @@ function StepCard({ step, onComplete, isCompleted, isActive, assignmentId }) {
                           ? 'border-violet-500/60 bg-violet-500/15 text-white shadow-md shadow-violet-900/20'
                           : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:border-white/20 hover:text-white/85 hover:bg-white/[0.05]')}>
                       {opt.emoji && <span className="text-lg leading-none">{opt.emoji}</span>}
-                      <span className="flex-1">{opt.label}</span>
+                      <span className="flex-1 min-w-0 break-words">{opt.label}</span>
                       {selectedOption === (opt.value ?? opt.label) && (
                         <CheckCircle2 size={14} className="text-violet-400 shrink-0" />
                       )}
@@ -227,7 +228,7 @@ function StepCard({ step, onComplete, isCompleted, isActive, assignmentId }) {
                     item.auto_check ? 'bg-emerald-500/20' : 'bg-white/5 border border-white/10')}>
                     {item.auto_check && <CheckCircle2 size={10} className="text-emerald-400" />}
                   </div>
-                  <span className="text-xs text-white/70 flex-1">{item.label}</span>
+                  <span className="text-xs text-white/70 flex-1 min-w-0 break-words">{item.label}</span>
                   {item.auto_check && (
                     <Tooltip text="Máy tự kiểm tra — không cần làm thủ công." position="left" maxWidth={200}>
                       <span className="text-[10px] text-emerald-400/60 bg-emerald-500/10 px-1.5 py-0.5 rounded">auto</span>
@@ -254,7 +255,7 @@ function StepCard({ step, onComplete, isCompleted, isActive, assignmentId }) {
               <p className="text-xs text-amber-400/70 font-medium mb-1.5 flex items-center gap-1">
                 <Eye size={11} /> Nội dung cần xem lại:
               </p>
-              <div className="text-xs text-white/65 leading-relaxed whitespace-pre-wrap">{step.content}</div>
+              <div className="text-xs text-white/65 leading-relaxed whitespace-pre-wrap break-words">{step.content}</div>
             </div>
           )}
 
@@ -335,8 +336,10 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
     setCompleting(true)
     try {
       const r = await employeeApi.completeAssignment(assignment.id)
-      const newStreak = r?.data?.new_streak
-      const newBadges = r?.data?.new_badges ?? []
+      // Backend (employee_workflow_service.complete_assignment) returns
+      // {streak: {current_streak, ...}, newly_awarded_badges: [...]} — not new_streak/new_badges.
+      const newStreak = r?.data?.streak?.current_streak
+      const newBadges = r?.data?.newly_awarded_badges ?? []
       if (newBadges.length > 0) {
         toast.success(`🏆 Nhận ${newBadges.length} huy hiệu mới!`, { duration: 4000 })
       } else {
@@ -362,24 +365,24 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-white/[0.06]">
+        <div className="flex items-start justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.06]">
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
               <Briefcase size={16} className="text-violet-400 shrink-0" />
-              {assignment?.template_title ?? 'Chi tiết nhiệm vụ'}
+              <span className="truncate min-w-0">{assignment?.template_title ?? 'Chi tiết nhiệm vụ'}</span>
             </h2>
             {assignment?.assigned_date && (
               <p className="text-xs text-white/35 mt-0.5 flex items-center gap-1"><Calendar size={10} /> {assignment.assigned_date}</p>
             )}
           </div>
           <Tooltip text="Đóng cửa sổ chi tiết (hoặc nhấn Esc)." position="left" maxWidth={200}>
-            <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+            <button onClick={onClose} className={cn(ICON_BTN, 'shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center')}><X size={16} /></button>
           </Tooltip>
         </div>
 
         {/* Progress bar */}
         {!loading && steps.length > 0 && (
-          <div className="px-5 pt-3.5 pb-1">
+          <div className="px-4 sm:px-5 pt-3.5 pb-1">
             <div className="flex items-center justify-between text-xs text-white/35 mb-2">
               <span className="flex flex-row items-center gap-1.5"><Layers size={11} /> {completedSteps.length}/{steps.length} bước đã xong</span>
               <span className="font-semibold">{progress}%</span>
@@ -392,7 +395,7 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
         )}
 
         {/* Steps */}
-        <div className="flex-1 overflow-auto p-5 space-y-3">
+        <div className="flex-1 overflow-auto p-4 sm:p-5 space-y-3">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-white/30" /></div>
           ) : steps.length === 0 ? (
@@ -406,7 +409,7 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
 
         {/* Footer */}
         {!loading && allDone && assignment?.status !== 'COMPLETED' && (
-          <div className="p-5 border-t border-white/[0.06] bg-emerald-500/5">
+          <div className="p-4 sm:p-5 border-t border-white/[0.06] bg-emerald-500/5">
             <Tooltip text="Tất cả bước đã xong. Nhấn để xác nhận hoàn thành và nhận điểm streak + huy hiệu." position="top" maxWidth={320} className="w-full">
               <button onClick={handleCompleteAssignment} disabled={completing} className={`w-full ${BTN_PRIMARY} py-3 text-sm`}>
                 {completing ? <Loader2 size={14} className="animate-spin" /> : <Trophy size={14} />}
@@ -416,7 +419,7 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
           </div>
         )}
         {!loading && assignment?.status === 'COMPLETED' && (
-          <div className="p-5 border-t border-white/[0.06]">
+          <div className="p-4 sm:p-5 border-t border-white/[0.06]">
             <div className="flex items-center justify-center gap-2 sm:gap-3 md:gap-4 py-2 text-sm text-emerald-400 font-medium">
               <CheckCircle2 size={16} /> Nhiệm vụ đã hoàn thành!
             </div>
@@ -428,21 +431,22 @@ function AssignmentDetailModal({ assignId, onClose, onRefresh }) {
 }
 
 // ─── Morning Greeting ─────────────────────────────────────────────────────────
-function MorningGreeting({ dashboard, onStart }) {
+function MorningGreeting({ dashboard, badges, onStart }) {
   if (!dashboard) return null
-  const name     = dashboard.name ?? dashboard.greeting_name ?? dashboard.username ?? 'bạn'
-  const taskCount = dashboard.tasks_today ?? dashboard.task_count ?? 0
-  const streakDays = dashboard.current_streak ?? 0
+  const greeting    = dashboard.greeting ?? 'Chào bạn!'
+  const taskCount   = dashboard.has_task ? 1 : 0
+  const streakDays  = dashboard.streak?.current ?? 0
+  const badgesCount = badges?.length ?? 0
 
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/10 to-cyan-500/10 p-5 relative overflow-hidden">
+      className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-500/10 to-cyan-500/10 p-4 sm:p-5 relative overflow-hidden">
       {/* Deco */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-violet-500/10 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
       <div className="relative">
-        <div className="text-lg font-bold text-white mb-1">
-          Chào {name}! 👋
+        <div className="text-lg font-bold text-white mb-1 break-words">
+          {greeting} 👋
         </div>
         <div className="text-sm text-white/60 mb-3">
           {taskCount > 0
@@ -458,10 +462,10 @@ function MorningGreeting({ dashboard, onStart }) {
               </div>
             </Tooltip>
           )}
-          {dashboard.badges_count > 0 && (
-            <Tooltip text={`Bạn đang có ${dashboard.badges_count} huy hiệu. Tiếp tục phấn đấu!`} position="bottom" maxWidth={200}>
+          {badgesCount > 0 && (
+            <Tooltip text={`Bạn đang có ${badgesCount} huy hiệu. Tiếp tục phấn đấu!`} position="bottom" maxWidth={200}>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-yellow-500/15 border border-yellow-500/25 text-yellow-300 text-xs cursor-default">
-                <Trophy size={13} /> {dashboard.badges_count} huy hiệu
+                <Trophy size={13} /> {badgesCount} huy hiệu
               </div>
             </Tooltip>
           )}
@@ -530,7 +534,7 @@ function TaskCard({ task, onStart, onOpenDetail, startingId }) {
         {!isStarted && (
           <Tooltip text="Bắt đầu thực hiện nhiệm vụ này — chuyển trạng thái sang 'Đang làm'." position="top" maxWidth={240}>
             <button onClick={() => onStart(task.id)} disabled={startingId === task.id}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 transition-colors disabled:opacity-50">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 transition-colors disabled:opacity-50 min-h-[40px]">
               {startingId === task.id ? <Loader2 size={10} className="animate-spin" /> : <PlayCircle size={10} />}
               Bắt đầu
             </button>
@@ -539,7 +543,7 @@ function TaskCard({ task, onStart, onOpenDetail, startingId }) {
         {isStarted && task.status !== 'COMPLETED' && task.id && (
           <Tooltip text="Mở chi tiết từng bước và thực hiện lần lượt theo hướng dẫn." position="top" maxWidth={240}>
             <button onClick={() => onOpenDetail(task.id)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 transition-colors min-h-[40px]">
               <Layers size={10} /> Làm từng bước
             </button>
           </Tooltip>
@@ -547,7 +551,7 @@ function TaskCard({ task, onStart, onOpenDetail, startingId }) {
         {task.id && (
           <Tooltip text="Xem toàn bộ chi tiết và tiến độ của nhiệm vụ này." position="top" maxWidth={200}>
             <button onClick={() => onOpenDetail(task.id)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-white/[0.06] hover:bg-white/[0.12] text-white/45 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-white/[0.06] hover:bg-white/[0.12] text-white/45 transition-colors min-h-[40px]">
               <Eye size={10} /> Chi tiết
             </button>
           </Tooltip>
@@ -590,7 +594,7 @@ function PendingReviewsSection({ onRefresh }) {
                 <div className="text-xs font-medium text-white/80 truncate">
                   {ep.title ?? ep.name ?? `Tập #${ep.id}`}
                 </div>
-                {ep.universe_name && <div className="text-[10px] text-white/35">{ep.universe_name}</div>}
+                {ep.universe_name && <div className="text-[10px] text-white/35 truncate">{ep.universe_name}</div>}
               </div>
               <Tooltip text="Xem QC và duyệt tập này." position="left" maxWidth={180}>
                 <span className="text-[10px] text-amber-300 flex items-center gap-1">
@@ -609,42 +613,36 @@ function PendingReviewsSection({ onRefresh }) {
 function StaffStatsSection({ stats }) {
   if (!stats) return null
 
-  const STAT_CFG = {
-    total_completed:      { label: 'Task hoàn thành',    color: 'text-emerald-400', icon: CheckCircle2 },
-    current_streak:       { label: 'Streak hiện tại',    color: 'text-amber-400',   icon: Flame },
-    longest_streak:       { label: 'Streak dài nhất',    color: 'text-yellow-400',  icon: Trophy },
-    accuracy_rate:        { label: 'Độ chính xác',       color: 'text-blue-400',    icon: Target },
-    avg_completion_time:  { label: 'TB thời gian (min)', color: 'text-violet-400',  icon: Clock },
-    total_tasks:          { label: 'Tổng nhiệm vụ',      color: 'text-white/60',    icon: Briefcase },
-    steps_completed:      { label: 'Bước đã xong',       color: 'text-cyan-400',    icon: Layers },
-    behavior_score:       { label: 'Điểm hành vi',       color: 'text-pink-400',    icon: Activity },
-  }
+  // employee_workflow_service.get_my_stats() returns nested objects
+  // ({streak: {...}, recent_30_days: {...}}), not flat top-level fields —
+  // read the actual shape explicitly instead of flattening Object.entries()
+  // (which silently dropped every nested value here before).
+  const streak = stats.streak ?? {}
+  const recent = stats.recent_30_days ?? {}
 
-  const entries = Object.entries(stats)
-    .filter(([, v]) => v != null && typeof v !== 'object')
-    .map(([k, v]) => ({
-      key: k, value: v,
-      ...(STAT_CFG[k] ?? { label: k.replace(/_/g, ' '), color: 'text-white/50', icon: BarChart3 }),
-    }))
+  const STAT_ITEMS = [
+    { key: 'total_completed', label: 'Task hoàn thành',    color: 'text-emerald-400', icon: CheckCircle2, value: streak.total_tasks_completed },
+    { key: 'current_streak',  label: 'Streak hiện tại',    color: 'text-amber-400',   icon: Flame,        value: streak.current_streak },
+    { key: 'longest_streak',  label: 'Streak dài nhất',    color: 'text-yellow-400',  icon: Trophy,       value: streak.longest_streak },
+    // accuracy_rate is already a 0-100 percent from _streak_to_dict() — don't re-multiply.
+    { key: 'accuracy_rate',   label: 'Độ chính xác',       color: 'text-blue-400',    icon: Target,       value: streak.accuracy_rate != null ? `${streak.accuracy_rate}%` : null },
+    { key: 'avg_time',        label: 'TB thời gian (min)', color: 'text-violet-400',  icon: Clock,        value: stats.avg_completion_minutes != null ? `${Math.round(stats.avg_completion_minutes)}min` : null },
+    { key: 'completion_rate', label: 'Tỷ lệ hoàn thành 30 ngày', color: 'text-cyan-400', icon: BarChart3, value: recent.completion_rate != null ? `${recent.completion_rate}%` : null },
+  ].filter(s => s.value != null)
 
-  if (!entries.length) return null
+  if (!STAT_ITEMS.length) return null
 
   return (
     <Section title="Thống Kê Cá Nhân" icon={BarChart3} color="text-emerald-400" defaultOpen={false}>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
-        {entries.map(s => {
+        {STAT_ITEMS.map(s => {
           const Icon = s.icon
-          const displayVal = typeof s.value === 'number' && s.key.includes('rate')
-            ? `${Math.round(s.value * 100)}%`
-            : typeof s.value === 'number' && s.key.includes('time')
-            ? `${Math.round(s.value)}min`
-            : String(s.value)
           return (
             <Tooltip key={s.key} text={s.label} position="top" maxWidth={180} className="w-full h-full">
               <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-3 text-center cursor-default w-full h-full">
                 <Icon size={14} className={cn('mx-auto mb-1.5', s.color)} />
-                <div className={cn('text-xl font-bold', s.color)}>{displayVal}</div>
-                <div className="text-[10px] text-white/30 mt-0.5 leading-tight">{s.label}</div>
+                <div className={cn('text-xl font-bold', s.color)}>{s.value}</div>
+                <div className="text-[10px] text-white/30 mt-0.5 leading-snug">{s.label}</div>
               </div>
             </Tooltip>
           )
@@ -673,7 +671,7 @@ function StaffView({ dashboard, todayTask, streak, badges, stats, onRefresh }) {
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       {/* Morning greeting */}
-      <MorningGreeting dashboard={dashboard} />
+      <MorningGreeting dashboard={dashboard} badges={badges} />
 
       {/* Streak + Badges stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
@@ -700,7 +698,9 @@ function StaffView({ dashboard, todayTask, streak, badges, stats, onRefresh }) {
               <div className="text-xl sm:text-2xl font-bold text-yellow-400">{badges?.length ?? 0}</div>
               <div className="text-xs text-white/40">Huy hiệu</div>
               {streak?.accuracy_rate > 0 && (
-                <div className="text-[10px] text-white/25 mt-0.5">Chính xác: {Math.round(streak.accuracy_rate * 100)}%</div>
+                // employee_workflow_service._streak_to_dict() already returns accuracy_rate
+                // as a 0-100 percent (round(streak.accuracy_rate * 100, 1)) — don't re-multiply.
+                <div className="text-[10px] text-white/25 mt-0.5">Chính xác: {Math.round(streak.accuracy_rate)}%</div>
               )}
             </div>
           </div>
@@ -713,7 +713,7 @@ function StaffView({ dashboard, todayTask, streak, badges, stats, onRefresh }) {
           <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4">
             {badges.map((b, i) => (
               <Tooltip key={i} text={typeof b === 'string' ? b : (b.description ?? b.criteria ?? '')} position="top" maxWidth={220}>
-                <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-yellow-500/10 text-yellow-300 border border-yellow-500/20 cursor-default">
+                <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-yellow-500/10 text-yellow-300 border border-yellow-500/20 cursor-default max-w-full break-words">
                   {b.emoji && <span>{b.emoji}</span>}
                   {typeof b === 'string' ? b : (b.name ?? b.label ?? b.title ?? '(huy hiệu)')}
                 </span>
@@ -829,15 +829,15 @@ function TemplateModal({ template, universes, onSave, onClose }) {
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
         className='bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl max-h-[92vh] flex flex-col shadow-2xl my-6'
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <ClipboardList size={15} className="text-violet-400" />
-            {editing ? 'Sửa Template Quy Trình' : 'Tạo Template Mới'}
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.06]">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
+            <ClipboardList size={15} className="text-violet-400 shrink-0" />
+            <span className="truncate min-w-0">{editing ? 'Sửa Template Quy Trình' : 'Tạo Template Mới'}</span>
           </h2>
-          <Tooltip text="Đóng (Esc)." position="left"><button onClick={onClose} className={ICON_BTN}><X size={16} /></button></Tooltip>
+          <Tooltip text="Đóng (Esc)." position="left"><button onClick={onClose} className={cn(ICON_BTN, 'shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center')}><X size={16} /></button></Tooltip>
         </div>
 
-        <div className="flex-1 overflow-auto p-5 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="flex-1 overflow-auto p-4 sm:p-5 space-y-2 sm:space-y-3 md:space-y-4">
           {/* Basic info */}
           <div className="space-y-3">
             <div>
@@ -907,12 +907,12 @@ function TemplateModal({ template, universes, onSave, onClose }) {
                     <span className="text-[10px] font-bold text-white/25 w-5 text-center">#{idx + 1}</span>
                     <Tooltip text={STEP_TYPES.find(t => t.value === step.step_type)?.tip ?? ''} position="top" maxWidth={220} className="w-full">
                       <select value={step.step_type} onChange={e => updateStep(idx, 'step_type', e.target.value)}
-                        className={`${SELECT} text-xs py-1.5`} style={{ maxWidth: 150 }}>
+                        className={`${SELECT} text-xs py-1.5 min-h-[40px]`} style={{ maxWidth: 150 }}>
                         {STEP_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                       </select>
                     </Tooltip>
                     <Tooltip text="Xóa bước này khỏi quy trình." position="top" maxWidth={160}>
-                      <button onClick={() => removeStep(idx)} className="ml-auto p-1.5 rounded-lg text-red-400/50 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                      <button onClick={() => removeStep(idx)} className="ml-auto p-1.5 rounded-lg text-red-400/50 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center">
                         <Trash2 size={12} />
                       </button>
                     </Tooltip>
@@ -958,7 +958,7 @@ function TemplateModal({ template, universes, onSave, onClose }) {
           </div>
         </div>
 
-        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
+        <div className="p-4 sm:p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
           <Tooltip text={editing ? 'Lưu thay đổi cho template.' : 'Tạo template mới với các bước đã cấu hình.'} position="top" maxWidth={240}>
             <button onClick={handleSave} disabled={saving} className={`flex-1 ${BTN_PRIMARY}`}>
@@ -1000,17 +1000,17 @@ function AssignModal({ templates, team, onSave, onClose }) {
   const selectedTemplate = templates.find(t => String(t.id) === String(templateId))
 
   return (
-    <div className='fixed inset-0 z-[9990] flex items-center justify-center p-4'
+    <div className='fixed inset-0 z-[9990] flex items-center justify-center p-4 overflow-y-auto'
       style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className='bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
+        className='bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto my-6' onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.06]">
           <h2 className="text-sm font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <UserCheck size={15} className="text-violet-400" /> Giao Việc Cho Nhân Viên
+            <UserCheck size={15} className="text-violet-400 shrink-0" /> Giao Việc Cho Nhân Viên
           </h2>
-          <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+          <button onClick={onClose} className={cn(ICON_BTN, 'shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center')}><X size={16} /></button>
         </div>
-        <div className="p-5 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="p-4 sm:p-5 space-y-2 sm:space-y-3 md:space-y-4">
           <div>
             <label className={LABEL}>Template quy trình *</label>
             <Tooltip text="Chọn quy trình chuẩn sẽ giao cho nhân viên." position="right" maxWidth={240} className="w-full">
@@ -1020,7 +1020,7 @@ function AssignModal({ templates, team, onSave, onClose }) {
               </select>
             </Tooltip>
             {selectedTemplate && (
-              <div className="mt-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/20 text-xs text-white/60">
+              <div className="mt-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/20 text-xs text-white/60 break-words">
                 📋 {selectedTemplate.description ?? 'Không có mô tả.'} · Cấp {selectedTemplate.complexity_level}
               </div>
             )}
@@ -1030,7 +1030,7 @@ function AssignModal({ templates, team, onSave, onClose }) {
             <Tooltip text="Chọn nhân viên sẽ thực hiện quy trình này." position="right" maxWidth={220} className="w-full">
               <select value={userId} onChange={e => setUserId(e.target.value)} className={SELECT}>
                 <option value="">— Chọn nhân viên —</option>
-                {team.map(m => <option key={m.id} value={m.id}>{m.name ?? m.username ?? `User #${m.id}`} {m.current_streak > 0 ? `🔥${m.current_streak}` : ''}</option>)}
+                {team.map(m => <option key={m.user_id} value={m.user_id}>{m.full_name ?? m.username ?? `User #${m.user_id}`} {m.current_streak > 0 ? `🔥${m.current_streak}` : ''}</option>)}
               </select>
             </Tooltip>
           </div>
@@ -1041,7 +1041,7 @@ function AssignModal({ templates, team, onSave, onClose }) {
             </Tooltip>
           </div>
         </div>
-        <div className="p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
+        <div className="p-4 sm:p-5 border-t border-white/[0.06] flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
           <Tooltip text="Xác nhận giao việc. Nhân viên sẽ thấy nhiệm vụ này trong dashboard." position="top" maxWidth={280}>
             <button onClick={handleSave} disabled={saving} className={`flex-1 ${BTN_PRIMARY}`}>
@@ -1060,14 +1060,14 @@ function BehaviorInsights({ insights }) {
   if (!insights) return <div className="text-xs text-white/30 py-2">Chưa có dữ liệu phân tích.</div>
 
   if (typeof insights === 'string') {
-    return <div className="text-xs text-white/65 whitespace-pre-wrap leading-relaxed font-mono bg-gray-950 rounded-xl p-3 border border-white/[0.06]">{insights}</div>
+    return <div className="text-xs text-white/65 whitespace-pre-wrap break-words leading-relaxed font-mono bg-gray-950 rounded-xl p-3 border border-white/[0.06]">{insights}</div>
   }
 
-  // Structured rendering
-  const stuck      = insights.stuck_steps ?? []
-  const fastUsers  = insights.fast_users ?? []
+  // Structured rendering — field names must match employee_workflow_service.get_behavior_insights():
+  // {problem_steps: [...], fastest_employees: [...]}. Backend has no "suggestions" field.
+  const stuck      = insights.problem_steps ?? []
+  const fastUsers  = insights.fastest_employees ?? []
   const suggestions = insights.suggestions ?? []
-  const topRetry   = insights.high_retry_steps ?? insights.most_retried ?? []
 
   return (
     <div className="space-y-3">
@@ -1078,7 +1078,7 @@ function BehaviorInsights({ insights }) {
             {stuck.map((s, i) => (
               <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 text-xs text-white/60">
                 <Hash size={10} className="text-red-400/50" />
-                <span className="flex-1 truncate">{s.step_title ?? s.title ?? `Step #${s.step_id ?? i}`}</span>
+                <span className="flex-1 min-w-0 truncate">{s.step_title ?? s.title ?? `Step #${s.step_id ?? i}`}</span>
                 <span className="text-red-400/70 shrink-0">{s.avg_retries ?? s.retry_count ?? '?'} retry TB</span>
               </div>
             ))}
@@ -1092,8 +1092,8 @@ function BehaviorInsights({ insights }) {
             {fastUsers.map((u, i) => (
               <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 text-xs text-white/60">
                 <div className="w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center text-[9px] font-bold text-emerald-400">{i + 1}</div>
-                <span className="flex-1 truncate">{u.name ?? u.username ?? `User #${u.id}`}</span>
-                <span className="text-emerald-400/70">{u.avg_time_minutes ?? '?'}min TB</span>
+                <span className="flex-1 min-w-0 truncate">{u.full_name ?? u.username ?? `User #${u.user_id}`}</span>
+                <span className="text-emerald-400/70">{u.avg_minutes ?? '?'}min TB</span>
               </div>
             ))}
           </div>
@@ -1106,14 +1106,14 @@ function BehaviorInsights({ insights }) {
             {suggestions.map((s, i) => (
               <div key={i} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs text-white/60">
                 <ArrowRight size={10} className="text-blue-400/50 mt-0.5 shrink-0" />
-                <span>{typeof s === 'string' ? s : s.text ?? s.suggestion ?? JSON.stringify(s)}</span>
+                <span className="flex-1 min-w-0 break-words">{typeof s === 'string' ? s : s.text ?? s.suggestion ?? JSON.stringify(s)}</span>
               </div>
             ))}
           </div>
         </div>
       )}
       {(!stuck.length && !fastUsers.length && !suggestions.length) && (
-        <div className="text-xs text-white/65 whitespace-pre-wrap leading-relaxed bg-gray-950 rounded-xl p-3 border border-white/[0.06] font-mono">
+        <div className="text-xs text-white/65 whitespace-pre-wrap break-words leading-relaxed bg-gray-950 rounded-xl p-3 border border-white/[0.06] font-mono">
           {JSON.stringify(insights, null, 2)}
         </div>
       )}
@@ -1191,10 +1191,10 @@ function AdminView({ team, insights, onRefresh }) {
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       {/* ── Templates ── */}
       <Section title={`Templates (${templates.length})`} icon={ClipboardList} color="text-violet-400">
-        <div className="flex justify-between items-center mb-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
           <p className="text-xs text-white/30">Quy trình chuẩn dùng để giao việc cho nhân viên.</p>
           <Tooltip text="Tạo template quy trình mới với các bước tùy chỉnh." position="left" maxWidth={240}>
-            <button onClick={() => { setEditingTpl(null); setShowTplModal(true) }} className={`${BTN_GHOST} text-xs py-1`}>
+            <button onClick={() => { setEditingTpl(null); setShowTplModal(true) }} className={`${BTN_GHOST} text-xs py-1 shrink-0`}>
               <Plus size={12} /> Tạo template
             </button>
           </Tooltip>
@@ -1212,7 +1212,7 @@ function AdminView({ team, insights, onRefresh }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-                    <span className="text-xs font-semibold text-white/85 truncate">{t.title}</span>
+                    <span className="text-xs font-semibold text-white/85 truncate min-w-0">{t.title}</span>
                     {!t.is_active && (
                       <Tooltip text="Template này đang tắt, không thể giao việc." position="top" maxWidth={200}>
                         <span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-500">Tắt</span>
@@ -1227,10 +1227,10 @@ function AdminView({ team, insights, onRefresh }) {
                 </div>
                 <div className="flex flex-row items-center gap-1">
                   <Tooltip text="Sửa nội dung và các bước của template này." position="left" maxWidth={200}>
-                    <button onClick={() => { setEditingTpl(t); setShowTplModal(true) }} className={ICON_BTN}><Edit2 size={13} /></button>
+                    <button onClick={() => { setEditingTpl(t); setShowTplModal(true) }} className={cn(ICON_BTN, 'min-h-[40px] min-w-[40px] flex items-center justify-center')}><Edit2 size={13} /></button>
                   </Tooltip>
                   <Tooltip text="Xóa vĩnh viễn template này." position="left" maxWidth={160}>
-                    <button onClick={() => setConfirmDelete(t)} className="p-1.5 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                    <button onClick={() => setConfirmDelete(t)} className="p-1.5 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center">
                       <Trash2 size={13} />
                     </button>
                   </Tooltip>
@@ -1252,7 +1252,7 @@ function AdminView({ team, insights, onRefresh }) {
             ].map(s => (
               <Tooltip key={s.v} text={`Lọc trạng thái: ${s.l}.`} position="top" maxWidth={140}>
                 <button onClick={() => setFilterStatus(s.v)}
-                  className={cn('px-2.5 py-1 rounded-lg text-xs transition-all',
+                  className={cn('px-2.5 py-1 rounded-lg text-xs transition-all min-h-[40px]',
                     filterStatus === s.v ? 'bg-blue-600 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10')}>
                   {s.l}
                 </button>
@@ -1261,9 +1261,9 @@ function AdminView({ team, insights, onRefresh }) {
           </div>
           <Tooltip text="Lọc theo nhân viên cụ thể." position="top" maxWidth={180} className="w-full">
             <select value={filterUser} onChange={e => setFilterUser(e.target.value)}
-              className="px-2.5 py-1 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 cursor-pointer">
+              className="px-2.5 py-1 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 focus:outline-none focus:border-violet-500/50 cursor-pointer min-h-[40px]">
               <option value="">Tất cả NV</option>
-              {team.map(m => <option key={m.id} value={m.id}>{m.name ?? m.username ?? `User #${m.id}`}</option>)}
+              {team.map(m => <option key={m.user_id} value={m.user_id}>{m.full_name ?? m.username ?? `User #${m.user_id}`}</option>)}
             </select>
           </Tooltip>
           <Tooltip text="Giao nhiệm vụ mới cho nhân viên từ template có sẵn." position="left" maxWidth={240}>
@@ -1281,13 +1281,16 @@ function AdminView({ team, insights, onRefresh }) {
           <div className="space-y-2 sm:space-y-3 md:space-y-4">
             {allAssignments.map((a, i) => {
               const cfg = STATUS_CFG[a.status] ?? STATUS_CFG.PENDING
+              // _assignment_to_dict() only returns assigned_to_id (no name) — resolve
+              // the display name from the already-loaded team roster.
+              const assignee = team.find(m => m.user_id === a.assigned_to_id)
               return (
                 <div key={a.id ?? i} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 flex items-center gap-2 sm:gap-3 md:gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-medium text-white/80 truncate">{a.template_title ?? a.title ?? `Assignment #${a.id}`}</div>
-                    <div className="flex items-center gap-3 text-[10px] text-white/30 mt-0.5">
-                      <span className="flex flex-row items-center gap-1"><Users size={9} />{a.user_name ?? a.username ?? `User #${a.user_id}`}</span>
-                      {a.assigned_date && <span className="flex flex-row items-center gap-1"><Calendar size={9} />{a.assigned_date}</span>}
+                    <div className="flex items-center flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                      <span className="flex flex-row items-center gap-1 text-[10px] text-white/30 min-w-0"><Users size={9} className="shrink-0" /><span className="truncate">{assignee?.full_name ?? assignee?.username ?? `User #${a.assigned_to_id}`}</span></span>
+                      {a.assigned_date && <span className="flex flex-row items-center gap-1 text-[10px] text-white/30 shrink-0"><Calendar size={9} />{a.assigned_date}</span>}
                     </div>
                   </div>
                   <div className="flex flex-row items-center gap-2">
@@ -1297,7 +1300,7 @@ function AdminView({ team, insights, onRefresh }) {
                       </span>
                     </Tooltip>
                     <Tooltip text="Xem chi tiết từng bước của assignment." position="left" maxWidth={200}>
-                      <button onClick={() => setDetailId(a.id)} className={ICON_BTN}><Eye size={13} /></button>
+                      <button onClick={() => setDetailId(a.id)} className={cn(ICON_BTN, 'min-h-[40px] min-w-[40px] flex items-center justify-center')}><Eye size={13} /></button>
                     </Tooltip>
                   </div>
                 </div>
@@ -1314,20 +1317,20 @@ function AdminView({ team, insights, onRefresh }) {
         ) : (
           <div className="space-y-2 sm:space-y-3 md:space-y-4">
             {team.map((member, i) => (
-              <div key={member.id ?? i} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 flex items-center gap-2 sm:gap-3 md:gap-4">
+              <div key={member.user_id ?? i} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 flex items-center gap-2 sm:gap-3 md:gap-4">
                 <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center text-xs font-bold text-purple-400 shrink-0">
-                  {(member.name ?? member.username ?? '?')[0].toUpperCase()}
+                  {(member.full_name ?? member.username ?? '?')[0].toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-medium text-white/80 truncate">
-                    {member.name ?? member.username ?? member.email ?? `User #${member.id}`}
+                    {member.full_name ?? member.username ?? `User #${member.user_id}`}
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3 md:gap-4 text-[10px] text-white/30 mt-0.5">
                     {member.role && <span>{member.role}</span>}
-                    {member.completed_tasks != null && (
-                      <Tooltip text={`Đã hoàn thành ${member.completed_tasks} task.`} position="top" maxWidth={160}>
+                    {member.total_completed != null && (
+                      <Tooltip text={`Đã hoàn thành ${member.total_completed} task.`} position="top" maxWidth={160}>
                         <span className="text-emerald-400/70 flex items-center gap-0.5">
-                          <CheckCircle2 size={9} /> {member.completed_tasks} done
+                          <CheckCircle2 size={9} /> {member.total_completed} done
                         </span>
                       </Tooltip>
                     )}
@@ -1341,9 +1344,9 @@ function AdminView({ team, insights, onRefresh }) {
                       </span>
                     </Tooltip>
                   )}
-                  {member.accuracy_rate > 0 && (
-                    <Tooltip text={`Độ chính xác: ${Math.round(member.accuracy_rate * 100)}%.`} position="left" maxWidth={160}>
-                      <span className="text-[10px] text-blue-400/70">{Math.round(member.accuracy_rate * 100)}%</span>
+                  {member.accuracy_pct > 0 && (
+                    <Tooltip text={`Độ chính xác: ${member.accuracy_pct}%.`} position="left" maxWidth={160}>
+                      <span className="text-[10px] text-blue-400/70">{member.accuracy_pct}%</span>
                     </Tooltip>
                   )}
                 </div>
@@ -1355,12 +1358,12 @@ function AdminView({ team, insights, onRefresh }) {
 
       {/* ── Behavior Insights ── */}
       <Section title="Phân Tích Hành Vi Nhân Viên" icon={Brain} color="text-indigo-400" defaultOpen={false}>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <p className="text-xs text-white/30">Bước nào hay bị stuck, ai làm nhanh nhất, gợi ý cải thiện.</p>
           <Tooltip text="Áp dụng gợi ý vào templates — tự động thêm hints vào bước hay bị stuck." position="left" maxWidth={280}>
             <button onClick={() => runUtil('apply', employeeApi.applyBehaviorSuggestions, 'Đã áp dụng gợi ý!')}
               disabled={!!utilLoading.apply}
-              className={`${BTN_GHOST} text-xs py-1`}>
+              className={`${BTN_GHOST} text-xs py-1 shrink-0`}>
               {utilLoading.apply ? <Loader2 size={11} className="animate-spin" /> : <Brain size={11} />} Áp dụng gợi ý
             </button>
           </Tooltip>
@@ -1437,6 +1440,9 @@ function AdminView({ team, insights, onRefresh }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function EmployeeWorkflowPage() {
+  const { user } = useAuth()
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
+
   const [view,       setView]     = useState('staff')
   const [loading,    setLoading]  = useState(false)
   const [dashboard,  setDashboard] = useState(null)
@@ -1499,11 +1505,12 @@ export default function EmployeeWorkflowPage() {
       {/* ── Header ── */}
       <div className="flex-shrink-0 px-4 sm:px-6 pt-4 sm:pt-6 pb-3 sm:pb-4 border-b border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 md:gap-4 lg:gap-5">
-          <div>
-            <h1 className="text-xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-2 sm:gap-3 md:gap-4">
-              <UserCheck size={22} className="text-emerald-400" /> Workflow Nhân Viên
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
+              <UserCheck size={22} className="text-emerald-400 shrink-0" />
+              <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent truncate min-w-0">Workflow Nhân Viên</span>
             </h1>
-            <p className="text-xs text-white/40 mt-1">Dashboard · Streak · Huy hiệu · Giao việc · Templates · Phân tích hành vi</p>
+            <p className="text-xs text-white/40 mt-1 mobile-hide">Dashboard · Streak · Huy hiệu · Giao việc · Templates · Phân tích hành vi</p>
           </div>
 
           <div className="flex flex-row flex-wrap items-center gap-2">
@@ -1511,22 +1518,24 @@ export default function EmployeeWorkflowPage() {
             <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
               <Tooltip text="Dashboard cá nhân: nhiệm vụ hôm nay, streak, huy hiệu và tiến độ từng bước." position="bottom" maxWidth={280}>
                 <button onClick={() => setView('staff')}
-                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-[40px]',
                     view === 'staff' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30' : 'text-white/50 hover:text-white/80')}>
                   <UserCheck size={11} /> Nhân Viên
                 </button>
               </Tooltip>
-              <Tooltip text="Quản lý đội ngũ, tạo template quy trình và giao việc (chỉ Admin)." position="bottom" maxWidth={280}>
-                <button onClick={() => setView('admin')}
-                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-                    view === 'admin' ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/30' : 'text-white/50 hover:text-white/80')}>
-                  <Settings size={11} /> Admin
-                </button>
-              </Tooltip>
+              {isAdmin && (
+                <Tooltip text="Quản lý đội ngũ, tạo template quy trình và giao việc (chỉ Admin)." position="bottom" maxWidth={280}>
+                  <button onClick={() => setView('admin')}
+                    className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-[40px]',
+                      view === 'admin' ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/30' : 'text-white/50 hover:text-white/80')}>
+                    <Settings size={11} /> Admin
+                  </button>
+                </Tooltip>
+              )}
             </div>
 
             <Tooltip text="Làm mới dữ liệu từ server." position="bottom" maxWidth={160}>
-              <button onClick={load} disabled={loading} className={ICON_BTN}>
+              <button onClick={load} disabled={loading} className={cn(ICON_BTN, 'min-h-[40px] min-w-[40px] flex items-center justify-center')}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>

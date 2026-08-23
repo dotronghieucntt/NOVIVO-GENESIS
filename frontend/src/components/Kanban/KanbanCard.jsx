@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Trash2, Clock, Tag, X, FileText, Hash, Loader2, Mic, Eye, Wand2, Music, Copy, ClipboardList } from 'lucide-react'
-import { cn, formatDate, formatDuration, STATUS_COLORS } from '@/lib/utils'
+import { Trash2, Clock, Tag, X, FileText, Hash, Loader2, Mic, Wand2, Music, Copy, ClipboardList } from 'lucide-react'
+import { cn, formatDate, formatDuration } from '@/lib/utils'
 import { contentApi, orchestratorApi } from '@/lib/api'
 import { asArray, asObject, asString, asStringArray } from '@/lib/normalize'
 import toast from 'react-hot-toast'
@@ -122,7 +122,7 @@ function ScriptDetailModal({ scriptId, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}
     >
@@ -131,24 +131,24 @@ function ScriptDetailModal({ scriptId, onClose }) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
         transition={{ duration: 0.18 }}
-        className="glass-card w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col"
+        className="glass-card w-full max-w-2xl max-h-[85vh] sm:max-h-[80vh] overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border)' }}>
-          <div className="flex items-center gap-2">
-            <FileText size={16} className="text-brand-400" />
-            <span className="font-semibold text-primary text-sm">Chi tiết kịch bản</span>
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 border-b flex-shrink-0" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <FileText size={16} className="text-brand-400 flex-shrink-0" />
+            <span className="font-semibold text-primary text-sm truncate">Chi tiết kịch bản</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-shrink-0">
             {data && (
               <button
                 onClick={() => copy(buildFullText(data))}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg font-medium text-brand-300 hover:text-brand-200 hover:bg-brand-600/15 transition-colors"
+                className="flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg font-medium text-brand-300 hover:text-brand-200 hover:bg-brand-600/15 transition-colors"
                 title="Copy toàn bộ kịch bản"
               >
                 <ClipboardList size={13} />
-                Copy All
+                <span className="hidden sm:inline">Copy All</span>
               </button>
             )}
             <button onClick={onClose} className="btn-icon text-secondary hover:text-primary">
@@ -158,7 +158,7 @@ function ScriptDetailModal({ scriptId, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {loading ? (
             <div className="flex items-center justify-center py-12 gap-2 text-secondary">
               <Loader2 size={18} className="animate-spin text-brand-400" />

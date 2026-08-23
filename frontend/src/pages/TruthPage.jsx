@@ -19,17 +19,17 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-5">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-amber-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-amber-400'} />
           </div>
           <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
       <div className="flex gap-2">
-          <button onClick={onCancel} className={BTN_GHOST + ' flex-1'}>Hủy</button>
-          <button onClick={onConfirm} className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}>{confirmLabel}</button>
+          <button onClick={onCancel} className={BTN_GHOST + ' flex-1 min-h-[40px]'}>Hủy</button>
+          <button onClick={onConfirm} className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all min-h-[40px] ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}`}>{confirmLabel}</button>
         </div>
       </motion.div>
     </div>
@@ -224,26 +224,26 @@ export default function TruthPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white p-4">
-      <div className="flex items-center gap-2 mb-1 sm:mb-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 flex items-center justify-center">
+    <div className="min-h-screen bg-gray-950 text-white px-4 sm:px-6 py-4 sm:py-6">
+      <div className="flex items-center gap-2 mb-1 sm:mb-2 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 flex items-center justify-center shrink-0">
             <Gem size={18} className="sm:size-[22px] text-white" />
           </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-white">Giá Trị & Chân Lý</h1>
-            <p className="text-xs sm:text-sm text-gray-400">Tầng lương tâm — nội dung không có giá trị thực sẽ bị từ chối</p>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold text-white truncate">Giá Trị & Chân Lý</h1>
+            <p className="text-xs sm:text-sm text-gray-400 truncate">Tầng lương tâm — nội dung không có giá trị thực sẽ bị từ chối</p>
           </div>
         </div>
 
         {/* Universe selector */}
         {universes.length > 0 && (
-          <div className="flex items-center gap-3 mt-4">
-            <span className="text-sm text-gray-400">Vũ Trụ:</span>
-            <Tooltip text="Chọn vũ trụ để xem và chỉnh sửa giá trị, chân lý, kiểm tra kịch bản" position="bottom" maxWidth={260} className="w-full">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-4">
+            <span className="text-sm text-gray-400 shrink-0">Vũ Trụ:</span>
+            <Tooltip text="Chọn vũ trụ để xem và chỉnh sửa giá trị, chân lý, kiểm tra kịch bản" position="bottom" maxWidth={260} className="w-full sm:w-auto">
               <select
                 value={selectedUniverseId || ''}
                 onChange={e => setSelectedUniverseId(Number(e.target.value))}
-                className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full sm:w-auto bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500 min-h-[40px]"
               >
               {universes.map(u => (
                 <option key={u.id} value={u.id}>{u.name}</option>
@@ -259,9 +259,9 @@ export default function TruthPage() {
           <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">3 Câu Hỏi Bắt Buộc Trước Khi Xuất Kịch Bản</p>
           <div className="flex flex-col sm:flex-row gap-2">
             {(reference.mandatory_questions || []).map((q, i) => (
-              <div key={i} className="flex-1 flex items-start gap-2">
+              <div key={i} className="flex-1 min-w-0 flex items-start gap-2">
                 <span className="w-5 h-5 rounded-full bg-amber-500/30 text-amber-300 text-xs flex items-center justify-center font-bold flex-shrink-0 mt-0.5">{i + 1}</span>
-                <p className="text-xs text-amber-200">{q}</p>
+                <p className="text-xs text-amber-200 break-words">{q}</p>
               </div>
             ))}
           </div>
@@ -274,7 +274,7 @@ export default function TruthPage() {
           <Tooltip key={tab.id} text={`Chuyển sang tab: ${tab.label}`} position="bottom" maxWidth={200}>
             <button
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === tab.id
                   ? 'bg-gradient-to-r from-amber-600 to-rose-600 text-white shadow'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800'
@@ -414,7 +414,7 @@ function BiblicalPatternsTab() {
                     <Tooltip text="Sao chép ví dụ này để dùng tham khảo" position="left">
                       <button
                         onClick={() => copyToClipboard(pattern.example)}
-                        className="flex-shrink-0 p-1.5 rounded-lg hover:bg-white/10 text-gray-500 hover:text-gray-300 transition-colors"
+                        className="flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white/10 text-gray-500 hover:text-gray-300 transition-colors"
                       >
                         <Copy size={12} />
                       </button>
@@ -423,10 +423,10 @@ function BiblicalPatternsTab() {
                 </div>
 
                 {/* Expected metrics */}
-                <div className="flex items-center gap-2 text-xs text-gray-400 bg-gray-900 rounded-lg px-3 py-2">
-                  <span className="text-green-400">📊</span>
-                  <span className="font-medium text-gray-300">Metrics kỳ vọng:</span>
-                  <span>{pattern.expected_metrics}</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400 bg-gray-900 rounded-lg px-3 py-2">
+                  <span className="text-green-400 shrink-0">📊</span>
+                  <span className="font-medium text-gray-300 shrink-0">Metrics kỳ vọng:</span>
+                  <span className="min-w-0">{pattern.expected_metrics}</span>
                 </div>
               </div>
             )}
@@ -505,7 +505,7 @@ function TruthsTab() {
             />
           </div>
         </Tooltip>
-        <Tooltip text="Lọc chân lý theo một trong 7 danh mục chân lý phổ quát" position="bottom" maxWidth={240} className="w-full">
+        <Tooltip text="Lọc chân lý theo một trong 7 danh mục chân lý phổ quát" position="bottom" maxWidth={240}>
           <select
             value={filterCat}
             onChange={e => setFilterCat(e.target.value)}
@@ -520,7 +520,7 @@ function TruthsTab() {
         <Tooltip text="Thêm chân lý mới vào kho — AI sẽ tham chiếu khi validate kịch bản" position="bottom" maxWidth={240}>
           <button
             onClick={() => setAdding(!adding)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors"
           >
             <Plus size={14} /> Thêm
           </button>
@@ -573,12 +573,12 @@ function TruthsTab() {
             <button
               onClick={handleAdd}
               disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors disabled:opacity-50"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               Lưu
             </button>
-            <button onClick={() => setAdding(false)} className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
+            <button onClick={() => setAdding(false)} className="px-4 py-2 min-h-[40px] bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
               Hủy
             </button>
           </div>
@@ -682,7 +682,7 @@ function TruthCard({ truth, expanded, onToggle, onDelete, onUpdate }) {
               <span key={p} className="text-xs px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">{PHASE_LABELS[p] || p}</span>
             ))}
           </div>
-          <p className="text-sm text-gray-100 leading-relaxed">{truth.statement}</p>
+          <p className="text-sm text-gray-100 leading-relaxed break-words">{truth.statement}</p>
           {truth.emotion_created && (
             <p className="text-xs text-amber-400 mt-1">✦ {truth.emotion_created}</p>
           )}
@@ -691,7 +691,7 @@ function TruthCard({ truth, expanded, onToggle, onDelete, onUpdate }) {
           <Tooltip text="Chỉnh sửa chân lý này" position="left">
             <button
               onClick={e => { e.stopPropagation(); setEditing(v => !v) }}
-              className={`p-1.5 rounded-lg hover:bg-white/10 transition-colors ${editing ? 'text-amber-400 bg-amber-500/10' : 'text-gray-500 hover:text-amber-300'}`}
+              className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors ${editing ? 'text-amber-400 bg-amber-500/10' : 'text-gray-500 hover:text-amber-300'}`}
             >
               <Pencil size={13} />
             </button>
@@ -700,14 +700,14 @@ function TruthCard({ truth, expanded, onToggle, onDelete, onUpdate }) {
             <button
               onClick={e => { e.stopPropagation(); setConfirm(true) }}
               disabled={deleting}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-gray-500 hover:text-rose-400 transition-colors disabled:opacity-40"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white/10 text-gray-500 hover:text-rose-400 transition-colors disabled:opacity-40"
             >
               <Trash2 size={13} />
             </button>
           </Tooltip>
           <button
             onClick={e => { e.stopPropagation(); if (!editing) onToggle() }}
-            className="p-1.5 text-gray-500 hover:text-gray-300 transition-colors"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-gray-500 hover:text-gray-300 transition-colors"
           >
             {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
@@ -766,12 +766,12 @@ function TruthCard({ truth, expanded, onToggle, onDelete, onUpdate }) {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 min-h-[40px] bg-amber-600 hover:bg-amber-500 text-white text-sm rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Lưu
                 </button>
-                <button onClick={() => setEditing(false)} className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
+                <button onClick={() => setEditing(false)} className="px-4 py-2 min-h-[40px] bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
                   Hủy
                 </button>
               </div>
@@ -892,7 +892,7 @@ function ValuesTab({ universeId }) {
               <button
                 key={v}
                 onClick={() => removeValue(v)}
-                className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/30 transition-colors"
+                className="px-2.5 py-1 min-h-[40px] rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/30 transition-colors"
               >
                 {v} ×
               </button>
@@ -908,7 +908,7 @@ function ValuesTab({ universeId }) {
             />
             <button
               onClick={addValue}
-              className="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-colors"
+              className="px-3 py-2 min-w-[40px] min-h-[40px] flex items-center justify-center bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-colors"
             >
               <Plus size={14} />
             </button>
@@ -971,7 +971,7 @@ function ValuesTab({ universeId }) {
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-white">Preview Prompt Block</h3>
           <Tooltip text="Tải lại preview block — block này sẽ được inject vào Orchestrator" position="left" maxWidth={240}>
-            <button onClick={loadBlock} className="text-gray-400 hover:text-white p-1 rounded transition-colors">
+            <button onClick={loadBlock} className="text-gray-400 hover:text-white min-w-[40px] min-h-[40px] flex items-center justify-center rounded transition-colors">
               <RefreshCw size={14} />
             </button>
           </Tooltip>
@@ -1003,9 +1003,9 @@ function MatrixTab({ reference }) {
       <div className="mb-3 sm:mb-4 md:mb-5 p-4 bg-gray-900 rounded-xl border border-gray-800">
         <h3 className="text-sm font-semibold text-white mb-1">Ma Trận Giá Trị × Giai Đoạn</h3>
         <p className="text-xs text-gray-400">Mức độ phù hợp của từng giá trị với từng giai đoạn Dòng Thời Gian</p>
-        <div className="flex gap-4 mt-2 text-xs text-gray-400">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-400">
           {Object.entries(SCORE_LABEL).sort((a, b) => b[0] - a[0]).map(([s, l]) => (
-            <span key={s} className={SCORE_COLOR[parseInt(s)]}>
+            <span key={s} className={`whitespace-nowrap ${SCORE_COLOR[parseInt(s)]}`}>
               {l} — {s === '3' ? 'Mạnh nhất' : s === '2' ? 'Tốt' : s === '1' ? 'Trung bình' : 'Không phù hợp'}
             </span>
           ))}
@@ -1025,7 +1025,7 @@ function MatrixTab({ reference }) {
           <tbody className="divide-y divide-gray-800">
             {values.map(value => (
               <tr key={value} className="hover:bg-gray-800/30 transition-colors">
-                <td className="px-4 py-3 text-sm font-medium text-white">{value}</td>
+                <td className="px-4 py-3 text-sm font-medium text-white break-words">{value}</td>
                 {PHASES.map(phase => {
                   const score = matrix[value]?.[phase] ?? 0
                   return (
@@ -1047,8 +1047,8 @@ function MatrixTab({ reference }) {
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {Object.entries(reference.categories).map(([cat, desc]) => (
             <div key={cat} className={`p-3 rounded-xl border ${CATEGORY_COLORS[cat]}`}>
-              <p className="text-xs font-semibold mb-1">{CATEGORY_LABELS[cat]}</p>
-              <p className="text-xs opacity-80">{desc}</p>
+              <p className="text-xs font-semibold mb-1 break-words">{CATEGORY_LABELS[cat]}</p>
+              <p className="text-xs opacity-80 break-words">{desc}</p>
             </div>
           ))}
         </div>
@@ -1086,13 +1086,13 @@ function ValidateTab({ universeId }) {
           placeholder="Dán kịch bản, tập phim, hoặc mô tả ý tưởng tập vào đây..."
           className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-amber-500 resize-none font-mono"
         />
-        <div className="flex justify-between items-center mt-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 mt-3">
           <p className="text-xs text-gray-500">{script.length.toLocaleString()} ký tự</p>
           <Tooltip text="Gửi kịch bản để AI kiểm tra 3 câu hỏi bắt buộc: người xem mang về điều gì, chân lý được thể hiện qua gì, và khoảnh khắc im lặng quan trọng nhất" maxWidth={320} position="top">
           <button
             onClick={handleValidate}
             disabled={loading || !script.trim()}
-            className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-sm rounded-lg font-semibold transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-sm rounded-lg font-semibold transition-all disabled:opacity-50 min-h-[40px] whitespace-nowrap"
           >
             {loading ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />}
             Kiểm Tra 3 Câu Hỏi
@@ -1126,9 +1126,9 @@ function ValidationResult({ result }) {
             <p className="text-xs text-gray-400">Điểm tổng: {overall}/100</p>
           </div>
         </div>
-        <p className="text-sm text-gray-300">{result.feedback}</p>
+        <p className="text-sm text-gray-300 break-words">{result.feedback}</p>
         {result.suggestion && (
-          <p className="text-sm text-amber-300 mt-2">💡 {result.suggestion}</p>
+          <p className="text-sm text-amber-300 mt-2 break-words">💡 {result.suggestion}</p>
         )}
         {result.violates_forbidden && (
           <div className="flex items-center gap-2 mt-2 text-rose-400 text-sm">
@@ -1145,16 +1145,16 @@ function ValidationResult({ result }) {
         { key: 'q3', label: 'Q3. Khoảnh khắc im lặng?', answer: result.q3_answer, score: result.q3_score },
       ].map(q => (
         <div key={q.key} className="bg-gray-900 rounded-xl border border-gray-800 p-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <p className="text-sm font-semibold text-white">{q.label}</p>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <div className="h-1.5 w-20 bg-gray-700 rounded-full overflow-hidden">
                 <div className="h-full bg-gradient-to-r from-amber-500 to-rose-500 rounded-full" style={{ width: `${q.score}%` }} />
               </div>
               <span className={`text-xs font-bold ${q.score >= 70 ? 'text-emerald-400' : q.score >= 40 ? 'text-yellow-400' : 'text-rose-400'}`}>{q.score}</span>
             </div>
           </div>
-          <p className="text-sm text-gray-300">{q.answer}</p>
+          <p className="text-sm text-gray-300 break-words">{q.answer}</p>
         </div>
       ))}
     </motion.div>
@@ -1252,16 +1252,16 @@ function AnalyzeTab({ universeId }) {
             <div>
               <p className="text-xs font-semibold text-gray-400 mb-2">Chỉ số giá trị</p>
               <ul className="space-y-1">
-                {result.value_indicators.map((v, i) => <li key={i} className="text-xs text-gray-300">• {v}</li>)}
+                {result.value_indicators.map((v, i) => <li key={i} className="text-xs text-gray-300 break-words">• {v}</li>)}
               </ul>
             </div>
           )}
-          {result.insights && <p className="text-sm text-gray-300">{result.insights}</p>}
+          {result.insights && <p className="text-sm text-gray-300 break-words">{result.insights}</p>}
           {(result.recommendations || []).length > 0 && (
             <div>
               <p className="text-xs font-semibold text-amber-400 mb-2">Đề xuất cho tập tiếp theo</p>
               <ul className="space-y-1">
-                {result.recommendations.map((r, i) => <li key={i} className="text-xs text-amber-200">• {r}</li>)}
+                {result.recommendations.map((r, i) => <li key={i} className="text-xs text-amber-200 break-words">• {r}</li>)}
               </ul>
             </div>
           )}

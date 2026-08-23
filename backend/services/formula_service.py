@@ -40,9 +40,8 @@ from models.universe import (
     Universe, Episode, ViralFormula, FormulaType, FormulaSaturation,
 )
 from config import settings
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +61,8 @@ def _get_formula_collection():
         return _formula_collection
     try:
         import chromadb
-        _formula_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _formula_collection = _formulaget_collection_with_legacy_fallback(_client,
+        _formula_client = get_chroma_client()
+        _formula_collection = get_collection_with_legacy_fallback(_formula_client,
             name=_FORMULA_COLLECTION_NAME,
             legacy_name=_FORMULA_LEGACY_COLLECTION_NAME,
             embedding_function=get_embedding_function(),
@@ -172,7 +171,7 @@ def create_formula(db: Session, data: dict) -> ViralFormula:
         from models.universe import ChangeType
         log_change(db, module="formula", change_type=ChangeType.added,
                    entity_type="ViralFormula", entity_id=f.id,
-                   entity_title=f.title or f.name, reason="Thêm mới", author="system")
+                   entity_title=f.name, reason="Thêm mới", author="system")
     except Exception:
         pass
     return f
@@ -196,7 +195,7 @@ def update_formula(db: Session, formula_id: int, data: dict) -> Optional[ViralFo
         from models.universe import ChangeType
         log_change(db, module="formula", change_type=ChangeType.updated,
                    entity_type="ViralFormula", entity_id=f.id,
-                   entity_title=f.title or f.name,
+                   entity_title=f.name,
                    old_value=old_vals, new_value=data, reason="Cập nhật", author="system")
     except Exception:
         pass
@@ -208,7 +207,7 @@ def delete_formula(db: Session, formula_id: int) -> bool:
     f = db.query(ViralFormula).filter(ViralFormula.id == formula_id).first()
     if not f:
         return False
-    title = f.title or f.name
+    title = f.name
     f.is_active = False
     f.updated_at = datetime.now(timezone.utc)
     db.commit()

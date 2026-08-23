@@ -6,8 +6,17 @@ import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { useLocation } from 'react-router-dom'
 
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
 function MarkdownText({ text }) {
-  const html = text
+  // Escape raw HTML first — `text` can contain AI output (including scraped web
+  // content from trend search) that must never be injected as live markup.
+  const html = escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code class="bg-gray-800 px-1 rounded text-violet-300 text-[11px]">$1</code>')
@@ -55,8 +64,12 @@ export default function FloatingChat() {
 
     try {
       for await (const chunk of streamChat({ message: text, history })) {
+        // Backend JSON-encodes each chunk so embedded newlines survive the SSE
+        // line-based framing intact (see routers/chat.py) — decode it back here.
+        let piece
+        try { piece = JSON.parse(chunk) } catch { piece = chunk }
         setMessages(prev =>
-          prev.map((m, i) => i === prev.length - 1 ? { ...m, content: m.content + chunk } : m)
+          prev.map((m, i) => i === prev.length - 1 ? { ...m, content: m.content + piece } : m)
         )
       }
       setMessages(prev => prev.map((m, i) => i === prev.length - 1 ? { ...m, streaming: false } : m))
@@ -93,7 +106,9 @@ export default function FloatingChat() {
     ? 'h-[70vh] sm:h-[600px] max-h-[600px]'
     : 'h-[60vh] sm:h-[480px] max-h-[480px]'
 
-  if (['/technique', '/thumbnail'].includes(pathname)) return null
+  // Workspace page already embeds a full AI Content Agent chat (the "AI Agent" tab) —
+  // showing the floating bubble there too duplicates it and covers the Kanban board on mobile.
+  if (['/technique', '/thumbnail', '/workspace'].includes(pathname)) return null
 
   return (
     <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end gap-3">

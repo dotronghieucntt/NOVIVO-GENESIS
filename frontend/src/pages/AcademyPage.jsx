@@ -50,7 +50,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
@@ -58,7 +58,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
           <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
@@ -139,7 +139,7 @@ function SkillBar({ skill }) {
   return (
     <div className="flex items-center gap-2 sm:gap-3 md:gap-4 py-1">
       <span className="text-sm w-5 text-center flex-shrink-0">{skill.emoji || SKILL_EMOJIS[skill.key] || '📌'}</span>
-      <span className="text-xs text-gray-500 w-40 flex-shrink-0">{skill.label}</span>
+      <span className="text-xs text-gray-500 w-20 sm:w-40 flex-shrink-0 truncate" title={skill.label}>{skill.label}</span>
       <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
         <motion.div
           className={`h-full rounded-full ${color}`}
@@ -196,7 +196,7 @@ function ProfileTab({ profile, onRefresh, loading }) {
           <div className="flex items-center justify-between w-full mb-1">
             <span className="text-[10px] text-gray-600 uppercase tracking-wider">Overall Score</span>
             <Tooltip text="Tải lại hồ sơ kỹ năng." position="left" maxWidth={180}>
-              <button onClick={onRefresh} className="p-1 rounded-lg text-gray-600 hover:text-white hover:bg-gray-800 transition-colors">
+              <button onClick={onRefresh} className="p-1.5 rounded-lg text-gray-600 hover:text-white hover:bg-gray-800 transition-colors">
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
@@ -368,14 +368,14 @@ function ExerciseCard({ ex, onSubmitDone, isAdmin = false }) {
                 </span>
               )}
             </div>
-            <p className="font-semibold text-gray-100 text-sm leading-tight">{ex.title}</p>
+            <p className="font-semibold text-gray-100 text-sm leading-snug break-words">{ex.title}</p>
             {ex.deadline && (
               <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 <Clock size={10} /> Hạn: {new Date(ex.deadline).toLocaleDateString('vi-VN')}
               </p>
             )}
           </div>
-          <div className="ml-2 text-gray-600">
+          <div className="ml-2 text-gray-600 flex-shrink-0">
             {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           </div>
         </div>
@@ -401,12 +401,12 @@ function ExerciseCard({ ex, onSubmitDone, isAdmin = false }) {
             <div className="px-4 pb-4 pt-0 border-t border-gray-800 space-y-2 sm:space-y-3 md:space-y-4">
               <div className="pt-4">
                 <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1.5">Nhiệm vụ</p>
-                <p className="text-sm text-gray-300 leading-relaxed">{ex.instruction}</p>
+                <p className="text-sm text-gray-300 leading-relaxed break-words">{ex.instruction}</p>
               </div>
               {ex.hint && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
                   <p className="text-[10px] text-amber-400 uppercase tracking-wider mb-1">Gợi ý</p>
-                  <p className="text-xs text-amber-200/80">{ex.hint}</p>
+                  <p className="text-xs text-amber-200/80 break-words">{ex.hint}</p>
                 </div>
               )}
               {sub?.score != null && (
@@ -415,17 +415,17 @@ function ExerciseCard({ ex, onSubmitDone, isAdmin = false }) {
                     <p className="text-xs font-semibold text-green-300">Kết quả chấm điểm</p>
                     <span className="text-lg font-bold text-green-300">{sub.score}/10</span>
                   </div>
-                  <p className="text-xs text-gray-300">{sub.feedback}</p>
+                  <p className="text-xs text-gray-300 break-words">{sub.feedback}</p>
                   {correctElements.length > 0 && (
                     <div>
                       <p className="text-[10px] text-green-400 mb-0.5">Làm tốt:</p>
-                      {correctElements.map((c, i) => <p key={i} className="text-[11px] text-gray-400">• {c}</p>)}
+                      {correctElements.map((c, i) => <p key={i} className="text-xs text-gray-400 break-words">• {c}</p>)}
                     </div>
                   )}
                   {improvementAreas.length > 0 && (
                     <div>
                       <p className="text-[10px] text-amber-400 mb-0.5">Cải thiện:</p>
-                      {improvementAreas.map((c, i) => <p key={i} className="text-[11px] text-gray-400">• {c}</p>)}
+                      {improvementAreas.map((c, i) => <p key={i} className="text-xs text-gray-400 break-words">• {c}</p>)}
                     </div>
                   )}
                 </div>
@@ -503,8 +503,8 @@ function ExercisesTab({ exercises, onRefresh, loading, isAdmin = false }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-6 pt-4 pb-3 flex items-center gap-3 border-b border-gray-800 shrink-0">
-        <Tooltip text="Lọc bài tập theo trạng thái." position="bottom" maxWidth={200} className="w-full">
+      <div className="px-4 sm:px-6 pt-4 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 shrink-0">
+        <Tooltip text="Lọc bài tập theo trạng thái." position="bottom" maxWidth={200}>
           <select
             value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
             className="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-violet-500/50 cursor-pointer"
@@ -515,21 +515,22 @@ function ExercisesTab({ exercises, onRefresh, loading, isAdmin = false }) {
             ))}
           </select>
         </Tooltip>
-        <div className="flex-1" />
-        <Tooltip text="AI phân tích điểm yếu của bạn và tạo bài tập phù hợp." position="bottom" maxWidth={260}>
-          <button
-            onClick={() => setConfirmGen(true)} disabled={generating}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-violet-300 text-xs font-medium transition-all disabled:opacity-50"
-          >
-            {generating ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
-            Tạo bài tập mới
-          </button>
-        </Tooltip>
-        <Tooltip text="Tải lại danh sách bài tập." position="bottom">
-          <button onClick={onRefresh} className="p-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-500 border border-gray-700 transition-all">
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </Tooltip>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Tooltip text="AI phân tích điểm yếu của bạn và tạo bài tập phù hợp." position="bottom" maxWidth={260}>
+            <button
+              onClick={() => setConfirmGen(true)} disabled={generating}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-violet-300 text-xs font-medium transition-all disabled:opacity-50 whitespace-nowrap"
+            >
+              {generating ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+              Tạo bài tập mới
+            </button>
+          </Tooltip>
+          <Tooltip text="Tải lại danh sách bài tập." position="bottom">
+            <button onClick={onRefresh} className="p-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-500 border border-gray-700 transition-all shrink-0">
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            </button>
+          </Tooltip>
+        </div>
       </div>
       {/* Status summary chips */}
       <div className="px-4 sm:px-6 pb-3 flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
@@ -555,7 +556,7 @@ function ExercisesTab({ exercises, onRefresh, loading, isAdmin = false }) {
           </Tooltip>
         ))}
       </div>
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">
         {loading && filtered.length === 0 && (
           <div className="flex justify-center py-12">
             <Loader2 size={20} className="animate-spin text-violet-400" />
@@ -568,7 +569,11 @@ function ExercisesTab({ exercises, onRefresh, loading, isAdmin = false }) {
             <p className="text-xs mt-1">Bấm &ldquo;Tạo bài tập mới&rdquo; để hệ thống phân tích điểm yếu và giao bài</p>
           </div>
         )}
-        {filtered.map(ex => <ExerciseCard key={ex.id} ex={ex} onSubmitDone={onRefresh} isAdmin={isAdmin} />)}
+        {filtered.length > 0 && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            {filtered.map(ex => <ExerciseCard key={ex.id} ex={ex} onSubmitDone={onRefresh} isAdmin={isAdmin} />)}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
@@ -616,7 +621,7 @@ function LeaderboardTab({ data, loading }) {
             {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-gray-100">{p.full_name || p.username}</p>
+            <p className="font-semibold text-gray-100 truncate">{p.full_name || p.username}</p>
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-0.5">
               {p.can_mentor_others && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">🏆 Mentor</span>
@@ -699,7 +704,7 @@ function SOPCard({ assignment, onAction }) {
               <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${st.bg} ${st.color}`}>{st.label}</span>
               {isOverdue && <span className="text-[10px] text-red-400">Quá hạn</span>}
             </div>
-            <p className="font-semibold text-gray-100 text-sm">{assignment.sop_title}</p>
+            <p className="font-semibold text-gray-100 text-sm break-words">{assignment.sop_title}</p>
             <div className="flex items-center gap-3 mt-1">
               <span className="text-[10px] text-gray-600">{steps.length} bước</span>
               {assignment.due_at && (
@@ -732,12 +737,12 @@ function SOPCard({ assignment, onAction }) {
                         <div className="w-5 h-5 rounded-full bg-violet-500/20 border border-violet-500/30 flex items-center justify-center text-[10px] font-bold text-violet-400 flex-shrink-0 mt-0.5">
                           {step.step_num || i + 1}
                         </div>
-                        <div className="flex-1">
-                          <p className="text-xs font-medium text-gray-200">{step.what}</p>
-                          <p className="text-[11px] text-gray-500 mt-0.5">{step.how}</p>
-                          {step.standard && <p className="text-[10px] text-green-400/70 mt-0.5">Tiêu chuẩn: {step.standard}</p>}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-200 break-words">{step.what}</p>
+                          <p className="text-xs text-gray-500 mt-0.5 break-words">{step.how}</p>
+                          {step.standard && <p className="text-[10px] text-green-400/70 mt-0.5 break-words">Tiêu chuẩn: {step.standard}</p>}
                           {step.duration_minutes && <p className="text-[10px] text-gray-700 mt-0.5">~{step.duration_minutes}p</p>}
-                          {step.tips && <p className="text-[10px] text-amber-400/70 mt-0.5">{step.tips}</p>}
+                          {step.tips && <p className="text-[10px] text-amber-400/70 mt-0.5 break-words">{step.tips}</p>}
                         </div>
                       </div>
                     ))}
@@ -747,7 +752,7 @@ function SOPCard({ assignment, onAction }) {
               {assignment.status === 'completed' && assignment.notes && (
                 <div className="p-3 rounded-xl bg-green-500/10 border border-green-500/20">
                   <p className="text-[10px] text-green-400 mb-1">Ghi chú khi hoàn thành:</p>
-                  <p className="text-xs text-gray-400">{assignment.notes}</p>
+                  <p className="text-xs text-gray-400 break-words">{assignment.notes}</p>
                 </div>
               )}
               {assignment.status === 'pending' && (
@@ -768,7 +773,7 @@ function SOPCard({ assignment, onAction }) {
                       {[1, 2, 3, 4, 5].map(n => (
                         <button
                           key={n} onClick={() => setRating(n)}
-                          className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                          className={`flex-1 py-3 rounded-lg text-xs font-medium transition-all border ${
                             rating === n ? 'bg-amber-500/30 border-amber-500/50 text-amber-300' : 'bg-gray-900 border-gray-700 text-gray-500'
                           }`}
                         >{'⭐'.repeat(n)}</button>
@@ -837,7 +842,7 @@ function SOPTab({ assignments, loading, onRefresh }) {
           { label: 'Đang làm',   count: in_progress.length, color: 'text-blue-400' },
           { label: 'Hoàn thành', count: completed.length,   color: 'text-green-400' },
         ].map(s => (
-          <div key={s.label} className="rounded-xl bg-gray-900 border border-gray-800 px-3 sm:px-4 py-2 flex items-center justify-center gap-2 sm:gap-3 md:gap-4">
+          <div key={s.label} className="rounded-xl bg-gray-900 border border-gray-800 px-2 sm:px-4 py-2.5 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-3 md:gap-4 text-center">
             <span className={`text-lg font-bold ${s.color}`}>{s.count}</span>
             <span className="text-xs text-gray-500">{s.label}</span>
           </div>
@@ -846,19 +851,19 @@ function SOPTab({ assignments, loading, onRefresh }) {
       {in_progress.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-3">Đang thực hiện</p>
-          <div className="space-y-3">{in_progress.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">{in_progress.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
         </div>
       )}
       {pending.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Chờ làm</p>
-          <div className="space-y-3">{pending.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">{pending.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
         </div>
       )}
       {completed.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-green-400 uppercase tracking-wider mb-3">Đã hoàn thành</p>
-          <div className="space-y-3">{completed.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">{completed.map(a => <SOPCard key={a.id} assignment={a} onAction={onRefresh} />)}</div>
         </div>
       )}
     </div>
@@ -918,7 +923,7 @@ function AdminTab({ stats, leaderboard, onRefresh }) {
   const obsColor = obsValue > 0.05 ? 'text-green-400' : obsValue < -0.05 ? 'text-red-400' : 'text-gray-400'
 
   return (
-    <div className="h-full overflow-y-auto p-6 space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6">
+    <div className="h-full overflow-y-auto p-4 sm:p-6 space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6">
       {/* Stats cards */}
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
@@ -939,7 +944,7 @@ function AdminTab({ stats, leaderboard, onRefresh }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Expire overdue */}
         <div className="p-5 rounded-2xl bg-gray-900 border border-gray-800 space-y-3">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -1016,7 +1021,7 @@ function AdminTab({ stats, leaderboard, onRefresh }) {
                   <Tooltip key={p.user_id} text={`Overall: ${p.overall_score?.toFixed(0)} | ${p.exercises_completed} bài hoàn thành`} position="top" maxWidth={220}>
                     <button
                       onClick={() => setObsUserId(String(p.user_id))}
-                      className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+                      className={`text-xs px-3 py-1.5 rounded-lg border transition-colors max-w-[160px] truncate ${
                         obsUserId === String(p.user_id)
                           ? 'bg-violet-500/30 border-violet-500/50 text-violet-200'
                           : 'bg-gray-800 border-gray-700 text-gray-500 hover:text-gray-300'
@@ -1087,7 +1092,7 @@ function AdminTab({ stats, leaderboard, onRefresh }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function AcademyPage() {
   const { user } = useAuth()
-  const isAdmin  = user?.role === 'admin' || user?.role === 'superadmin' || user?.role === 'manager'
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
 
   const [activeTab, setActiveTab]           = useState('profile')
   const [profile, setProfile]               = useState(null)
@@ -1147,25 +1152,25 @@ export default function AcademyPage() {
     <div className="flex flex-col h-full overflow-hidden bg-gray-950">
       {/* Header */}
       <div className="px-4 sm:px-6 pt-4 pb-0 border-b border-gray-800 shrink-0">
-        <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-            <GraduationCap size={18} className="text-amber-400" />
-            <h1 className="text-base font-bold text-white">Học Viện Đào Tạo</h1>
-            <span className="text-xs text-gray-600">— Con người và AI cùng tiến hóa</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
+            <GraduationCap size={18} className="text-amber-400 shrink-0" />
+            <h1 className="text-base font-bold text-white truncate">Học Viện Đào Tạo</h1>
+            <span className="text-xs text-gray-600 mobile-hide">— Con người và AI cùng tiến hóa</span>
           </div>
           {stats && (
-            <div className="flex items-center gap-3 text-xs text-gray-600">
-              <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
-                <Zap size={10} className="text-amber-400" />
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-gray-600">
+              <span className="flex items-center gap-1">
+                <Zap size={10} className="text-amber-400 shrink-0" />
                 {stats.total_exercises} bài tập
               </span>
-              <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
-                <TrendingUp size={10} className="text-green-400" />
+              <span className="flex items-center gap-1">
+                <TrendingUp size={10} className="text-green-400 shrink-0" />
                 {stats.completion_rate_pct}% hoàn thành
               </span>
               {stats.staff_can_mentor > 0 && (
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
-                  <Shield size={10} className="text-amber-400" />
+                <span className="flex items-center gap-1">
+                  <Shield size={10} className="text-amber-400 shrink-0" />
                   {stats.staff_can_mentor} mentor
                 </span>
               )}
@@ -1173,14 +1178,14 @@ export default function AcademyPage() {
           )}
         </div>
         {/* Tabs */}
-        <div className="flex gap-0">
+        <div className="flex gap-0 overflow-x-auto">
           {tabs.map(tab => {
             const Icon = tab.icon
             return (
               <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={240}>
                 <button
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${
+                  className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-all shrink-0 whitespace-nowrap ${
                     activeTab === tab.id
                       ? 'border-amber-400 text-white'
                       : 'border-transparent text-gray-500 hover:text-gray-300'

@@ -74,8 +74,11 @@ async def trigger_review(
 
     Chạy thủ công hoặc được gọi bởi scheduler mỗi 6 giờ.
     """
-    if not settings.REVIEW_ENABLED:
-        raise HTTPException(400, "Review system disabled (REVIEW_ENABLED=false)")
+    from routers.settings import get_setting
+    _enabled_raw = get_setting(db, "review_enabled")
+    _enabled = (_enabled_raw.lower() not in ("false", "0", "")) if _enabled_raw else settings.REVIEW_ENABLED
+    if not _enabled:
+        raise HTTPException(400, "Review system disabled (review_enabled=false)")
 
     # Worker chạy trực tiếp (trả về cycle_id)
     cycle_id = await worker.run_worker_cycle(db)
@@ -97,14 +100,26 @@ async def trigger_review(
 @router.get("/status")
 def review_status(db: Session = Depends(get_db), _=Depends(get_current_user)):
     """Trạng thái tổng quan của hệ thống review."""
+    from routers.settings import get_setting
+
     latest = db.query(ReviewCycle).order_by(ReviewCycle.cycle_number.desc()).first()
     total_cycles = db.query(ReviewCycle).count()
 
+    # Đọc từ DB trước (Settings UI có thể override runtime) — khớp với cách
+    # _async_review_scheduler() và các *_service.py _get_*_model() đọc, để trạng thái
+    # hiển thị đúng với những gì scheduler/worker thực sự đang dùng.
+    _enabled_raw = get_setting(db, "review_enabled")
+    enabled = (_enabled_raw.lower() not in ("false", "0", "")) if _enabled_raw else settings.REVIEW_ENABLED
+    _cycle_hours_raw = get_setting(db, "review_cycle_hours")
+    cycle_hours = float(_cycle_hours_raw) if _cycle_hours_raw else settings.REVIEW_CYCLE_HOURS
+    worker_model = get_setting(db, "review_worker_model") or settings.REVIEW_WORKER_MODEL
+    judge_model = get_setting(db, "review_judge_model") or settings.REVIEW_JUDGE_MODEL
+
     return {
-        "enabled": settings.REVIEW_ENABLED,
-        "cycle_hours": settings.REVIEW_CYCLE_HOURS,
-        "worker_model": settings.REVIEW_WORKER_MODEL,
-        "judge_model": settings.REVIEW_JUDGE_MODEL,
+        "enabled": enabled,
+        "cycle_hours": cycle_hours,
+        "worker_model": worker_model,
+        "judge_model": judge_model,
         "telegram_configured": telegram_service.is_configured(),
         "total_cycles": total_cycles,
         "latest_cycle": {
@@ -142,6 +157,7 @@ def list_cycles(
             "started_at": c.started_at.isoformat() if c.started_at else None,
             "completed_at": c.completed_at.isoformat() if c.completed_at else None,
             "telegram_sent": c.telegram_sent,
+            "error_msg": c.error_msg,
         }
         for c in cycles
     ]

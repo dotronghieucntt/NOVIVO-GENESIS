@@ -55,7 +55,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
           <h3 className='text-sm font-semibold text-white text-center'>{title}</h3>
-          <p className='text-xs text-gray-500 text-center leading-relaxed'>{message}</p>
+          <p className='text-xs text-gray-500 text-center leading-relaxed break-words'>{message}</p>
         </div>
         <div className='flex gap-2'>
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
@@ -79,7 +79,7 @@ function CopyBtn({ text, label = 'Copy' }) {
     } catch { toast.error('Không thể sao chép') }
   }
   return (
-    <button onClick={doCopy} className='flex items-center gap-1 text-xs px-2 py-1 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 rounded-lg border border-violet-500/30 transition-colors flex-shrink-0'>
+    <button onClick={doCopy} className='relative flex items-center gap-1 text-xs px-2 py-1 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 rounded-lg border border-violet-500/30 transition-colors flex-shrink-0 before:content-[""] before:absolute before:-inset-2.5'>
       {copied ? <Check size={11} /> : <Copy size={11} />} {label}
     </button>
   )
@@ -103,7 +103,7 @@ function ScriptPanel({ script, onClose }) {
           </Tooltip>
         )}
         <Tooltip text='Đóng kịch bản.' position='left' maxWidth={120}>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={ICON_BTN + ' min-h-[40px] min-w-[40px]'}><X size={14} /></button>
         </Tooltip>
       </div>
 
@@ -122,14 +122,14 @@ function ScriptPanel({ script, onClose }) {
             <p className='text-xs font-semibold text-violet-300 flex items-center gap-1.5 flex-1'><Wand2 size={11} /> Prompt cho {script.target_model || 'AI Video'} (copy & dán vào tool)</p>
             <CopyBtn text={script.video_prompt} label='Copy prompt' />
           </div>
-          <pre className='text-xs text-emerald-100 whitespace-pre-wrap font-mono leading-relaxed bg-gray-900 rounded-lg p-2.5 border border-gray-800 max-h-60 overflow-y-auto'>{script.video_prompt}</pre>
+          <pre className='text-xs text-emerald-100 whitespace-pre-wrap break-words font-mono leading-relaxed bg-gray-900 rounded-lg p-2.5 border border-gray-800 max-h-60 overflow-y-auto'>{script.video_prompt}</pre>
         </div>
       )}
 
       {/* NEW FORMAT — Shot list */}
       {isNew && shots.length > 0 && (
         <div className='space-y-2'>
-          <p className='text-[11px] font-semibold text-gray-500 uppercase tracking-wide'>{shots.length} shot</p>
+          <p className='text-xs font-semibold text-gray-500 uppercase tracking-wide'>{shots.length} shot</p>
           <div className='space-y-2 max-h-56 overflow-y-auto pr-1'>
             {shots.map((sh, i) => (
               <div key={i} className='bg-gray-950 rounded-xl p-3.5 space-y-1 border border-gray-800'>
@@ -181,7 +181,7 @@ function ScriptPanel({ script, onClose }) {
       )}
       {!isNew && segments.length > 0 && (
         <div className='space-y-2'>
-          <p className='text-[11px] font-semibold text-gray-500 uppercase tracking-wide'>{segments.length} phân đoạn</p>
+          <p className='text-xs font-semibold text-gray-500 uppercase tracking-wide'>{segments.length} phân đoạn</p>
           <div className='space-y-2 max-h-72 overflow-y-auto pr-1'>
             {segments.map((seg, i) => (
               <div key={i} className='bg-gray-950 rounded-xl p-3.5 space-y-2 border border-gray-800'>
@@ -191,13 +191,13 @@ function ScriptPanel({ script, onClose }) {
                 </div>
                 {seg.voiceover && (
                   <p className='text-sm'>
-                    <span className='text-violet-400 text-[11px] flex items-center gap-1 mb-0.5'><Mic size={10} /> Lời thoại AI</span>
+                    <span className='text-violet-400 text-xs flex items-center gap-1 mb-0.5'><Mic size={10} /> Lời thoại AI</span>
                     <span className='text-gray-200'>"{seg.voiceover}"</span>
                   </p>
                 )}
                 {seg.on_screen_text && (
                   <p className='text-sm'>
-                    <span className='text-emerald-400 text-[11px] flex items-center gap-1 mb-0.5'><Eye size={10} /> Text màn hình</span>
+                    <span className='text-emerald-400 text-xs flex items-center gap-1 mb-0.5'><Eye size={10} /> Text màn hình</span>
                     <span className='text-emerald-200'>{seg.on_screen_text}</span>
                   </p>
                 )}
@@ -206,7 +206,7 @@ function ScriptPanel({ script, onClose }) {
                     <Wand2 size={10} className='mt-0.5 flex-shrink-0 text-amber-400' />{seg.visual_prompt}
                   </p>
                 )}
-                {seg.transition && <p className='text-[10px] text-gray-600'>Chuyển cảnh: {seg.transition}</p>}
+                {seg.transition && <p className='text-xs text-gray-600'>Chuyển cảnh: {seg.transition}</p>}
               </div>
             ))}
           </div>
@@ -224,7 +224,7 @@ function ScriptPanel({ script, onClose }) {
           <div className='bg-gray-950 rounded-xl p-3 border border-gray-800'>
             <p className='text-xs text-gray-500 mb-1 flex items-center gap-1.5'><Hash size={11} /> Hashtags</p>
             <div className='flex flex-wrap gap-1'>
-              {asStringArray(script.hashtags).map(h => <span key={h} className='text-xs text-violet-300'>{h}</span>)}
+              {asStringArray(script.hashtags).map(h => <span key={h} className='text-xs text-violet-300 break-all'>{h}</span>)}
             </div>
           </div>
         )}
@@ -252,7 +252,7 @@ function AiTopicCard({ topic, index, onGenScript, loading }) {
       <div className='flex items-start justify-between gap-2'>
         <div className='flex items-center gap-2 flex-1 min-w-0'>
           <div
-            className='w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0'
+            className='w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white flex-shrink-0'
             style={{ background: `hsl(${260 + index * 30}, 70%, 55%)` }}
           >
             {index + 1}
@@ -282,21 +282,21 @@ function AiTopicCard({ topic, index, onGenScript, loading }) {
         </div>
       )}
       {topic.knowledge_source && topic.knowledge_source !== 'Giáo dục ISO chung' && (
-        <p className='text-[10px] text-gray-500 flex items-center gap-1'>
+        <p className='text-xs text-gray-500 flex items-center gap-1'>
           <BookOpen size={9} className='text-violet-400' />{topic.knowledge_source}
         </p>
       )}
       <div className='flex items-center gap-2 flex-wrap'>
         {topic.estimated_duration && (
           <Tooltip text='Thời lượng video dự kiến.' position='bottom' maxWidth={160}>
-            <span className='text-[10px] text-gray-500 flex items-center gap-1 cursor-default'>
+            <span className='text-xs text-gray-500 flex items-center gap-1 cursor-default'>
               <Clock size={9} />{topic.estimated_duration}s
             </span>
           </Tooltip>
         )}
         {asStringArray(topic.tags).slice(0, 3).map(t => (
           <Tooltip key={t} text={`Tag: ${t}`} position='bottom' maxWidth={140}>
-            <span className='text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/12 text-violet-300 border border-violet-500/20 cursor-default'>{t}</span>
+            <span className='text-xs px-1.5 py-0.5 rounded-full bg-violet-500/12 text-violet-300 border border-violet-500/20 cursor-default max-w-[140px] truncate inline-block'>{t}</span>
           </Tooltip>
         ))}
       </div>
@@ -337,7 +337,7 @@ function IdeaRow({ idea, onUpdate, onDelete, onGenScript }) {
           <Tooltip text='Nhấn để đổi trạng thái ý tưởng.' position='right' maxWidth={200}>
             <button
               onClick={() => setStatusOpen(v => !v)}
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border cursor-pointer transition-opacity hover:opacity-80 ${color}`}
+              className={`relative text-xs font-semibold px-2 py-0.5 rounded-full border cursor-pointer transition-opacity hover:opacity-80 before:content-[""] before:absolute before:-inset-2.5 ${color}`}
             >
               {idea.status}
             </button>
@@ -376,10 +376,10 @@ function IdeaRow({ idea, onUpdate, onDelete, onGenScript }) {
                 onChange={e => setDraftTopic(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') commitTopic(); if (e.key === 'Escape') setEditingTopic(false) }}
                 onBlur={commitTopic}
-                className={INPUT + ' text-sm py-1 h-7'}
+                className={INPUT + ' text-sm py-1 h-9'}
               />
               <Tooltip text='Lưu tiêu đề.' position='top' maxWidth={120}>
-                <button onClick={commitTopic} className='p-1 text-emerald-400 hover:text-emerald-300'><Check size={12} /></button>
+                <button onClick={commitTopic} className='relative p-1 text-emerald-400 hover:text-emerald-300 before:content-[""] before:absolute before:-inset-2.5'><Check size={12} /></button>
               </Tooltip>
             </div>
           ) : (
@@ -402,10 +402,10 @@ function IdeaRow({ idea, onUpdate, onDelete, onGenScript }) {
                 onKeyDown={e => { if (e.key === 'Enter') commitAngle(); if (e.key === 'Escape') setEditingAngle(false) }}
                 onBlur={commitAngle}
                 placeholder='Góc tiếp cận...'
-                className={INPUT + ' text-xs py-1 h-6'}
+                className={INPUT + ' text-xs py-1 h-8'}
               />
               <Tooltip text='Lưu góc tiếp cận.' position='top' maxWidth={120}>
-                <button onClick={commitAngle} className='p-1 text-emerald-400 hover:text-emerald-300'><Check size={12} /></button>
+                <button onClick={commitAngle} className='relative p-1 text-emerald-400 hover:text-emerald-300 before:content-[""] before:absolute before:-inset-2.5'><Check size={12} /></button>
               </Tooltip>
             </div>
           ) : (
@@ -422,10 +422,10 @@ function IdeaRow({ idea, onUpdate, onDelete, onGenScript }) {
           <div className='flex items-center gap-2'>
             {idea.channel && (
               <Tooltip text={`Kênh: ${idea.channel}`} position='bottom' maxWidth={160}>
-                <span className='text-[10px] text-gray-600 flex items-center gap-1 cursor-default'><Tag size={9} />{idea.channel}</span>
+                <span className='text-xs text-gray-600 flex items-center gap-1 cursor-default'><Tag size={9} />{idea.channel}</span>
               </Tooltip>
             )}
-            <span className='text-[10px] text-gray-700 flex items-center gap-1'>
+            <span className='text-xs text-gray-700 flex items-center gap-1'>
               <Clock size={9} />
               {idea.created_at ? new Date(idea.created_at).toLocaleDateString('vi-VN') : ''}
             </span>
@@ -528,12 +528,14 @@ export default function PlanningPage() {
       setAiTopics(topics)
       const saved = []
       let duplicates = 0
+      let failures = 0
       for (const t of topics) {
         try {
           const r = await planningApi.createIdea({ topic: t.title, angle: t.angle || '', channel, universe_id: universeId ? parseInt(universeId) : undefined })
           saved.push(r.data)
         } catch (e) {
           if (e.response?.status === 409) duplicates += 1
+          else failures += 1
         }
       }
       if (saved.length > 0) {
@@ -541,6 +543,10 @@ export default function PlanningPage() {
         toast.success(`Đã lưu ${saved.length} ý tưởng vào danh sách!`)
       }
       if (duplicates > 0) toast(`Bỏ qua ${duplicates} ý tưởng bị trùng lịch sử.`)
+      // Previously silent: a non-409 failure (network blip, 500) here just vanished the
+      // topic — no error shown — while the success toast above still fired for the rest,
+      // making it look like everything generated was saved.
+      if (failures > 0) toast.error(`Không thể lưu ${failures} ý tưởng do lỗi kết nối.`)
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Không thể tạo chủ đề. Kiểm tra API key.')
     } finally { setLoadingTopics(false) }
@@ -613,37 +619,37 @@ export default function PlanningPage() {
         </div>
 
         <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto'>
-          <div className='flex flex-col sm:flex-row gap-2 flex-1'>
-            <Tooltip text='Vũ trụ context — canvas gap sẽ được inject vào kịch bản AI tạo.' position='bottom' maxWidth={260}>
-              <select className={`${SELECT} w-full sm:w-[140px] text-xs py-2`} value={universeId} onChange={e => setUniverseId(e.target.value)}>
+          <div className='grid grid-cols-2 sm:flex sm:flex-row gap-2 flex-1'>
+            <Tooltip text='Vũ trụ context — canvas gap sẽ được inject vào kịch bản AI tạo.' position='bottom' maxWidth={260} className='min-w-0'>
+              <select className={`${SELECT} w-full sm:w-[140px] text-xs py-2 truncate`} value={universeId} onChange={e => setUniverseId(e.target.value)}>
                 <option value=''>Không có Universe</option>
                 {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </Tooltip>
-            <Tooltip text='Kênh ảnh hưởng đến style AI tạo chủ đề và kịch bản.' position='bottom' maxWidth={240}>
-              <select className={`${SELECT} w-full sm:w-[130px] text-xs py-2`} value={channel} onChange={e => setChannel(e.target.value)}>
+            <Tooltip text='Kênh ảnh hưởng đến style AI tạo chủ đề và kịch bản.' position='bottom' maxWidth={240} className='min-w-0'>
+              <select className={`${SELECT} w-full sm:w-[130px] text-xs py-2 truncate`} value={channel} onChange={e => setChannel(e.target.value)}>
                 {CHANNELS.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </Tooltip>
-            <Tooltip text='Số lượng ý tưởng AI tạo ra mỗi lần nhấn Generate.' position='bottom' maxWidth={220}>
-              <select className={`${SELECT} w-full sm:w-[120px] text-xs py-2`} value={numTopics} onChange={e => setNumTopics(Number(e.target.value))}>
+            <Tooltip text='Số lượng ý tưởng AI tạo ra mỗi lần nhấn Generate.' position='bottom' maxWidth={220} className='min-w-0'>
+              <select className={`${SELECT} w-full sm:w-[120px] text-xs py-2 truncate`} value={numTopics} onChange={e => setNumTopics(Number(e.target.value))}>
                 {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} ý tưởng</option>)}
               </select>
             </Tooltip>
-            <Tooltip text='Thời lượng video mặc định khi AI viết kịch bản.' position='bottom' maxWidth={220}>
-              <select className={`${SELECT} w-full sm:w-[100px] text-xs py-2`} value={duration} onChange={e => setDuration(Number(e.target.value))}>
+            <Tooltip text='Thời lượng video mặc định khi AI viết kịch bản.' position='bottom' maxWidth={220} className='min-w-0'>
+              <select className={`${SELECT} w-full sm:w-[100px] text-xs py-2 truncate`} value={duration} onChange={e => setDuration(Number(e.target.value))}>
                 {[30, 45, 60, 90, 120, 180].map(d => <option key={d} value={d}>{d}s</option>)}
               </select>
             </Tooltip>
           </div>
-          <div className='flex gap-2 flex-wrap'>
-            <Tooltip text='Thêm ý tưởng thủ công (không cần AI).' position='bottom' maxWidth={200}>
-              <button onClick={() => setShowAddForm(v => !v)} className={BTN_GHOST + ' text-xs py-2'}>
+          <div className='grid grid-cols-2 sm:flex gap-2'>
+            <Tooltip text='Thêm ý tưởng thủ công (không cần AI).' position='bottom' maxWidth={200} className='w-full sm:w-auto'>
+              <button onClick={() => setShowAddForm(v => !v)} className={BTN_GHOST + ' w-full sm:w-auto text-xs py-2'}>
                 <Plus size={13} /> Thêm thủ công
               </button>
             </Tooltip>
-            <Tooltip text={`AI tạo ${numTopics} ý tưởng mới cho kênh "${channel}" — tránh trùng với 30 ngày gần nhất.`} position='bottom' maxWidth={280}>
-              <button onClick={handleGenerate} disabled={loadingTopics} className={BTN_PRIMARY + ' text-xs py-2'}>
+            <Tooltip text={`AI tạo ${numTopics} ý tưởng mới cho kênh "${channel}" — tránh trùng với 30 ngày gần nhất.`} position='bottom' maxWidth={280} className='w-full sm:w-auto'>
+              <button onClick={handleGenerate} disabled={loadingTopics} className={BTN_PRIMARY + ' w-full sm:w-auto text-xs py-2'}>
                 {loadingTopics ? <Loader2 size={13} className='animate-spin' /> : <CalendarPlus size={13} />}
                 {loadingTopics ? 'Đang tạo...' : 'Tạo ý tưởng AI'}
               </button>
@@ -665,7 +671,7 @@ export default function PlanningPage() {
               <div className='flex items-center justify-between'>
                 <p className='text-xs font-semibold text-violet-300 uppercase tracking-wide'>Thêm ý tưởng thủ công</p>
                 <Tooltip text='Đóng form.' position='left' maxWidth={100}>
-                  <button onClick={() => setShowAddForm(false)} className={ICON_BTN}><X size={14} /></button>
+                  <button onClick={() => setShowAddForm(false)} className={ICON_BTN + ' min-h-[40px] min-w-[40px]'}><X size={14} /></button>
                 </Tooltip>
               </div>
               <Tooltip text='Nhập tiêu đề / chủ đề của video.' position='top' maxWidth={200} className="w-full">
@@ -708,10 +714,10 @@ export default function PlanningPage() {
         <AnimatePresence>
           {loadingScript && !script && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className='flex items-center gap-3 py-6 text-gray-500 justify-center'
+              className='flex items-center gap-3 py-6 text-gray-500 justify-center px-4'
             >
-              <Loader2 size={18} className='animate-spin text-violet-400' />
-              <span className='text-sm'>Đang viết kịch bản cho "{scriptingFor}"...</span>
+              <Loader2 size={18} className='animate-spin text-violet-400 flex-shrink-0' />
+              <span className='text-sm min-w-0 break-words'>Đang viết kịch bản cho "{scriptingFor}"...</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -777,27 +783,29 @@ export default function PlanningPage() {
 
         {/* Ideas List */}
         <div>
-          <div className='flex items-center gap-2 flex-wrap mb-3'>
-            <Tooltip text='Xem tất cả ý tưởng.' position='bottom' maxWidth={160}>
-              <button
-                onClick={() => setFilterStatus('all')}
-                className={`text-xs px-3 py-2 rounded-xl font-medium transition-colors ${filterStatus === 'all' ? 'bg-violet-600 text-white' : BTN_GHOST}`}
-              >
-                Tất cả ({ideas.length})
-              </button>
-            </Tooltip>
-            {KANBAN_STATUSES.map(s => (
-              <Tooltip key={s} text={`Lọc: chỉ xem ý tưởng "${s}".`} position='bottom' maxWidth={160}>
+          <div className='flex items-center gap-2 mb-3'>
+            <div className='flex items-center gap-2 flex-1 min-w-0 overflow-x-auto scrollbar-hide -mx-0.5 px-0.5 py-0.5'>
+              <Tooltip text='Xem tất cả ý tưởng.' position='bottom' maxWidth={160}>
                 <button
-                  onClick={() => setFilterStatus(s)}
-                  className={`text-xs px-3 py-2 rounded-xl font-medium transition-colors ${filterStatus === s ? 'bg-violet-600 text-white' : BTN_GHOST}`}
+                  onClick={() => setFilterStatus('all')}
+                  className={`flex-shrink-0 whitespace-nowrap text-xs px-3 py-2 min-h-[40px] rounded-xl font-medium border transition-colors ${filterStatus === 'all' ? 'bg-violet-600 text-white border-violet-600' : 'text-gray-400 hover:text-white border-gray-700 hover:bg-gray-800'}`}
                 >
-                  {s} ({statusCounts[s] || 0})
+                  Tất cả ({ideas.length})
                 </button>
               </Tooltip>
-            ))}
+              {KANBAN_STATUSES.map(s => (
+                <Tooltip key={s} text={`Lọc: chỉ xem ý tưởng "${s}".`} position='bottom' maxWidth={160}>
+                  <button
+                    onClick={() => setFilterStatus(s)}
+                    className={`flex-shrink-0 whitespace-nowrap text-xs px-3 py-2 min-h-[40px] rounded-xl font-medium border transition-colors ${filterStatus === s ? 'bg-violet-600 text-white border-violet-600' : 'text-gray-400 hover:text-white border-gray-700 hover:bg-gray-800'}`}
+                  >
+                    {s} ({statusCounts[s] || 0})
+                  </button>
+                </Tooltip>
+              ))}
+            </div>
             <Tooltip text='Tải lại danh sách ý tưởng từ server.' position='bottom' maxWidth={200}>
-              <button onClick={loadIdeas} className={ICON_BTN + ' ml-auto'}>
+              <button onClick={() => loadIdeas(universeId)} className={ICON_BTN + ' flex-shrink-0 min-h-[40px] min-w-[40px]'}>
                 <RefreshCw size={13} className={loadingIdeas ? 'animate-spin' : ''} />
               </button>
             </Tooltip>

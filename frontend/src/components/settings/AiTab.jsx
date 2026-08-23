@@ -35,6 +35,7 @@ export default function AiTab() {
               value={local.gemini_temperature ?? '0.8'}
               onChange={v => set('gemini_temperature', v)}
               min={0} max={2} step={0.1}
+              disabled={!isAdmin}
             />
             <NumberField
               label='Thinking Budget'
@@ -43,6 +44,7 @@ export default function AiTab() {
               onChange={v => set('gemini_thinking_budget', v)}
               min={0} max={32768} step={256}
               suffix='token'
+              disabled={!isAdmin}
             />
           </div>
         </motion.div>
@@ -60,6 +62,7 @@ export default function AiTab() {
               value={local.claude_temperature ?? '0.5'}
               onChange={v => set('claude_temperature', v)}
               min={0} max={2} step={0.1}
+              disabled={!isAdmin}
             />
             <NumberField
               label='Max Tokens'
@@ -68,6 +71,7 @@ export default function AiTab() {
               onChange={v => set('claude_max_tokens', v)}
               min={256} max={32768} step={256}
               suffix='token'
+              disabled={!isAdmin}
             />
           </div>
         </motion.div>
@@ -86,6 +90,7 @@ export default function AiTab() {
               onChange={v => set('max_duplication_rate', (parseFloat(v) / 100).toString())}
               min={0} max={100} step={5}
               suffix='%'
+              disabled={!isAdmin}
             />
             <NumberField
               label='Chủ đề / ngày'
@@ -93,6 +98,7 @@ export default function AiTab() {
               value={local.default_topics_per_day ?? '3'}
               onChange={v => set('default_topics_per_day', v)}
               min={1} max={20} step={1}
+              disabled={!isAdmin}
             />
             <NumberField
               label='Lưu lịch sử'
@@ -101,6 +107,7 @@ export default function AiTab() {
               onChange={v => set('history_days', v)}
               min={7} max={365} step={1}
               suffix='ngày'
+              disabled={!isAdmin}
             />
           </div>
         </motion.div>

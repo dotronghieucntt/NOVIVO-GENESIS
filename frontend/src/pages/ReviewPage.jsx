@@ -28,12 +28,21 @@ const SEV_CFG = {
   ok:       { label: 'OK',       cls: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' },
 }
 
+// overall_health is a string enum from the Judge LLM (healthy|warning|critical),
+// NOT a numeric score — see review_judge_service.py's _JUDGE_SYSTEM schema.
+const HEALTH_CFG = {
+  healthy:  { label: 'Khoẻ mạnh', cls: 'text-emerald-400' },
+  warning:  { label: 'Cảnh báo',  cls: 'text-yellow-400' },
+  critical: { label: 'Nguy cấp',  cls: 'text-red-400' },
+}
+
+// Keys must match backend CycleStatus enum values (models/review.py): running, aggregating, judging, done, failed.
 const CYCLE_STATUS = {
   running:     { label: 'Đang chạy', cls: 'text-blue-400 border-blue-500/30 bg-blue-500/10' },
   aggregating: { label: 'Tổng hợp',  cls: 'text-yellow-400 border-yellow-500/30 bg-yellow-500/10' },
   judging:     { label: 'Phán xét',  cls: 'text-violet-400 border-violet-500/30 bg-violet-500/10' },
-  completed:   { label: 'Hoàn tất',  cls: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' },
-  error:       { label: 'Lỗi',       cls: 'text-red-400 border-red-500/30 bg-red-500/10' },
+  done:        { label: 'Hoàn tất',  cls: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' },
+  failed:      { label: 'Lỗi',       cls: 'text-red-400 border-red-500/30 bg-red-500/10' },
 }
 
 function SeverityBadge({ sev }) {
@@ -56,17 +65,17 @@ function timeAgo(iso) {
 }
 
 // ─── StatusCard ───────────────────────────────────────────────────────────────
-function StatusCard({ status, onRun, running }) {
+function StatusCard({ status, onRun, running, isAdmin }) {
   const latest = status?.latest_cycle
   return (
     <div className="rounded-2xl border border-gray-800 bg-gray-900/60 p-5 space-y-2 sm:space-y-3 md:space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-          <ShieldCheck size={18} className="text-violet-400" />
-          <h2 className="text-sm font-bold text-white">Trạng Thái Hệ Thống Review</h2>
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <ShieldCheck size={18} className="text-violet-400 shrink-0" />
+          <h2 className="text-sm font-bold text-white truncate">Trạng Thái Hệ Thống Review</h2>
         </div>
-        <Tooltip text="Kích hoạt 1 chu trình review toàn bộ code, log và metrics (Worker → Aggregator → Judge)" position="left" maxWidth={260}>
-          <button onClick={onRun} disabled={running || !status?.enabled} className={BTN_PRIMARY}>
+        <Tooltip text={!isAdmin ? 'Chỉ Admin mới có quyền chạy review thủ công.' : 'Kích hoạt 1 chu trình review toàn bộ code, log và metrics (Worker → Aggregator → Judge)'} position="left" maxWidth={260}>
+          <button onClick={onRun} disabled={running || !status?.enabled || !isAdmin} className={`${BTN_PRIMARY} shrink-0`}>
             {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
             {running ? 'Đang chạy...' : 'Chạy Review'}
           </button>
@@ -109,8 +118,8 @@ function StatusCard({ status, onRun, running }) {
       )}
 
       <div className="flex gap-4 text-xs text-gray-600 flex-wrap">
-        <span>Worker: <span className="text-gray-400">{status?.worker_model ?? '—'}</span></span>
-        <span>Judge: <span className="text-gray-400">{status?.judge_model ?? '—'}</span></span>
+        <span>Worker: <span className="text-gray-400 break-words">{status?.worker_model ?? '—'}</span></span>
+        <span>Judge: <span className="text-gray-400 break-words">{status?.judge_model ?? '—'}</span></span>
         <span>Tự động mỗi: <span className="text-gray-400">{status?.cycle_hours ?? '—'}h</span></span>
         <span>
           Telegram:{' '}
@@ -134,7 +143,7 @@ function CycleRow({ cycle, selected, onSelect }) {
       <div className="flex items-center gap-3 flex-wrap">
         <span className="text-xs font-bold text-gray-400">#{cycle.cycle_number}</span>
         <CycleStatusBadge status={cycle.status} />
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 ml-auto">
+        <div className="flex items-center flex-wrap gap-y-1 gap-2 sm:gap-3 md:gap-4 ml-auto">
           {cycle.critical_count > 0 && (
             <span className="text-xs text-red-400 flex items-center gap-1">
               <AlertTriangle size={10} />{cycle.critical_count}
@@ -153,6 +162,9 @@ function CycleRow({ cycle, selected, onSelect }) {
           }
         </div>
       </div>
+      {cycle.status === 'failed' && cycle.error_msg && (
+        <div className="text-xs text-red-400/70 mt-1.5 break-words">{cycle.error_msg}</div>
+      )}
     </button>
   )
 }
@@ -211,17 +223,17 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
   return (
     <div className="rounded-2xl border border-gray-800 bg-gray-900/60 mt-2 overflow-hidden">
       {/* Tab bar */}
-      <div className="flex border-b border-gray-800 px-4 pt-3 gap-1">
+      <div className="flex overflow-x-auto border-b border-gray-800 px-4 pt-3 gap-1">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-xs font-medium transition-all ${tab === id ? 'text-violet-300 border-b-2 border-violet-500 bg-violet-500/10' : 'text-gray-500 hover:text-gray-300'}`}
+            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-t-lg text-xs font-medium transition-all shrink-0 ${tab === id ? 'text-violet-300 border-b-2 border-violet-500 bg-violet-500/10' : 'text-gray-500 hover:text-gray-300'}`}
           >
             <Icon size={12} /> {label}
           </button>
         ))}
-        {loading && <Loader2 size={12} className="text-gray-600 animate-spin self-center ml-auto" />}
+        {loading && <Loader2 size={12} className="text-gray-600 animate-spin self-center ml-auto shrink-0" />}
       </div>
 
       <div className="p-4">
@@ -232,16 +244,16 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
             <motion.div key="verdict" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2 sm:space-y-3 md:space-y-4">
               {!verdict && !loading && (
                 <div className="text-xs text-gray-600 py-6 text-center">
-                  {cycle.status !== 'completed' ? 'Chu trình chưa hoàn tất — Judge chưa chạy xong.' : 'Không có verdict.'}
+                  {cycle.status !== 'done' ? 'Chu trình chưa hoàn tất — Judge chưa chạy xong.' : 'Không có verdict.'}
                 </div>
               )}
               {verdict && (
                 <>
                   <div className="flex items-center gap-3 flex-wrap">
-                    <div className={`text-xl sm:text-2xl font-black ${(verdict.overall_health ?? 0) >= 80 ? 'text-emerald-400' : (verdict.overall_health ?? 0) >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
-                      {verdict.overall_health ?? '—'}<span className="text-sm font-normal text-gray-500">/100</span>
+                    <div className={`text-xl sm:text-2xl font-black ${(HEALTH_CFG[verdict.overall_health] ?? HEALTH_CFG.warning).cls}`}>
+                      {HEALTH_CFG[verdict.overall_health]?.label ?? verdict.overall_health ?? '—'}
                     </div>
-                    <div className="text-xs text-gray-500">Điểm sức khoẻ hệ thống</div>
+                    <div className="text-xs text-gray-500">Sức khoẻ hệ thống</div>
                     <div className="ml-auto flex gap-2 sm:gap-3 md:gap-4 text-xs">
                       <span className="text-red-400">{verdict.critical_count ?? 0} critical</span>
                       <span className="text-yellow-400">{verdict.warning_count ?? 0} warning</span>
@@ -250,7 +262,7 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                   </div>
 
                   {verdict.executive_summary && (
-                    <div className="rounded-xl border border-gray-800 bg-gray-950 p-3 sm:p-4 md:p-5 text-sm text-gray-300 whitespace-pre-wrap leading-relaxed">
+                    <div className="rounded-xl border border-gray-800 bg-gray-950 p-3 sm:p-4 md:p-5 text-sm text-gray-300 whitespace-pre-wrap break-words leading-relaxed">
                       {verdict.executive_summary}
                     </div>
                   )}
@@ -267,9 +279,9 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                         <div className="space-y-2 sm:space-y-3 md:space-y-4">
                           {items.map((item, i) => (
                             <div key={i} className="rounded-lg border border-gray-800 bg-gray-950/60 px-3 py-2">
-                              <div className="text-xs text-white font-medium">{item.title ?? item.issue ?? String(item)}</div>
-                              {item.description && <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>}
-                              {item.effort && <div className="text-xs text-violet-400 mt-0.5">Effort: {item.effort}</div>}
+                              <div className="text-xs text-white font-medium break-words">{item.title ?? item.issue ?? String(item)}</div>
+                              {item.description && <div className="text-xs text-gray-500 mt-0.5 break-words">{item.description}</div>}
+                              {item.effort && <div className="text-xs text-violet-400 mt-0.5 break-words">Effort: {item.effort}</div>}
                             </div>
                           ))}
                         </div>
@@ -297,7 +309,7 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                                   <button
                                     onClick={() => handleLearn(p.id, 'approved_fixed')}
                                     disabled={learnLoading}
-                                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 disabled:opacity-40"
+                                    className="flex items-center gap-1 px-2.5 py-2.5 rounded-lg text-xs bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 disabled:opacity-40"
                                   >
                                     <ThumbsUp size={10} /> Đã sửa
                                   </button>
@@ -306,7 +318,7 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                                   <button
                                     onClick={() => handleLearn(p.id, 'rejected')}
                                     disabled={learnLoading}
-                                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 disabled:opacity-40"
+                                    className="flex items-center gap-1 px-2.5 py-2.5 rounded-lg text-xs bg-red-600/20 hover:bg-red-600/40 text-red-300 disabled:opacity-40"
                                   >
                                     <ThumbsDown size={10} /> Bỏ qua
                                   </button>
@@ -349,7 +361,7 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                       <div className="space-y-2 sm:space-y-3 md:space-y-4">
                         {asArray(summary.top_patterns).map((p, i) => (
                           <div key={i} className="rounded-lg border border-gray-800 bg-gray-950/60 px-3 py-2">
-                            <div className="text-xs text-white">
+                            <div className="text-xs text-white break-words">
                               {typeof p === 'string' ? p : p.pattern ?? p.title ?? p.description ?? '—'}
                             </div>
                             {p.count && <div className="text-xs text-gray-600 mt-0.5">Xuất hiện {p.count} lần</div>}
@@ -371,7 +383,7 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                   <Tooltip key={s} text={s ? `Lọc: ${s}` : 'Tất cả mức độ'} position="bottom">
                     <button
                       onClick={() => setSevFilter(s)}
-                      className={`text-xs px-2.5 py-1 rounded-full border transition-all ${sevFilter === s ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
+                      className={`text-xs px-2.5 py-1.5 rounded-full border transition-all ${sevFilter === s ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}
                     >
                       {s || 'Tất cả'}
                     </button>
@@ -399,11 +411,11 @@ function CycleDetail({ cycle, isAdmin, onLearn }) {
                           <span className="text-xs text-gray-500 font-mono truncate w-full sm:max-w-[200px]">{f.source_path}</span>
                           <span className="text-xs text-gray-700 ml-auto">{f.item_type}</span>
                         </div>
-                        {f.summary_text && <div className="text-xs text-gray-300">{f.summary_text}</div>}
+                        {f.summary_text && <div className="text-xs text-gray-300 break-words">{f.summary_text}</div>}
                         {asArray(f.findings).length > 0 && (
                           <div className="space-y-1 mt-1">
                             {f.findings.map((fi, i) => (
-                              <div key={i} className="text-xs text-gray-500 pl-2 border-l border-gray-800">
+                              <div key={i} className="text-xs text-gray-500 pl-2 border-l border-gray-800 break-words">
                                 {typeof fi === 'string' ? fi : fi.issue ?? fi.description ?? fi.text ?? '—'}
                               </div>
                             ))}
@@ -453,8 +465,12 @@ export default function ReviewPage() {
   async function handleRun() {
     setRunning(true)
     try {
-      await reviewApi.run()
-      toast.success('Đã kích hoạt chu trình review! Worker đang chạy...')
+      const res = await reviewApi.run()
+      if (res?.data?.status === 'skipped') {
+        toast.error(res?.data?.reason === 'Review disabled' ? 'Hệ thống review đang tắt.' : 'Chu trình đã bị bỏ qua.')
+      } else {
+        toast.success('Đã kích hoạt chu trình review! Worker đang chạy...')
+      }
       setTimeout(load, 3000)
     } catch (e) {
       toast.error(e?.response?.data?.detail ?? 'Không thể chạy review')
@@ -466,16 +482,18 @@ export default function ReviewPage() {
   return (
     <div className="flex flex-col h-full overflow-y-auto px-4 sm:px-6 py-6 space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-        <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center shrink-0">
-          <ShieldCheck size={18} className="text-violet-400" />
-        </div>
-        <div>
-          <h1 className="text-base font-bold text-white">Review Tự Động</h1>
-          <p className="text-xs text-gray-600">Kiến trúc 3 tầng: Worker → Aggregator → Judge LLM</p>
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center shrink-0">
+            <ShieldCheck size={18} className="text-violet-400" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold text-white truncate">Review Tự Động</h1>
+            <p className="text-xs text-gray-600 truncate">Kiến trúc 3 tầng: Worker → Aggregator → Judge LLM</p>
+          </div>
         </div>
         <Tooltip text="Làm mới dữ liệu" position="bottom">
-          <button onClick={load} disabled={loading} className={`${BTN_GHOST} ml-auto`}>
+          <button onClick={load} disabled={loading} className={`${BTN_GHOST} shrink-0`}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
         </Tooltip>
@@ -483,10 +501,16 @@ export default function ReviewPage() {
 
       {/* Status Card */}
       {status
-        ? <StatusCard status={status} onRun={handleRun} running={running} />
-        : loading && (
+        ? <StatusCard status={status} onRun={handleRun} running={running} isAdmin={isAdmin} />
+        : loading
+          ? (
             <div className="rounded-2xl border border-gray-800 bg-gray-900/40 h-40 flex items-center justify-center">
               <Loader2 size={18} className="text-gray-700 animate-spin" />
+            </div>
+          )
+          : (
+            <div className="text-xs text-gray-600 text-center py-10 rounded-2xl border border-gray-800 border-dashed">
+              Không tải được trạng thái hệ thống.
             </div>
           )
       }

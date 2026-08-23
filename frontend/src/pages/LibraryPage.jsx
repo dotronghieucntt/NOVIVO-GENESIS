@@ -70,8 +70,8 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
           <div className='w-10 h-10 rounded-xl flex items-center justify-center bg-red-500/15'>
             <AlertTriangle size={20} className='text-red-400' />
           </div>
-          <h3 className='text-sm font-semibold text-white text-center'>{title}</h3>
-          <p className='text-xs text-gray-500 text-center leading-relaxed'>{message}</p>
+          <h3 className='text-sm font-semibold text-white text-center break-words'>{title}</h3>
+          <p className='text-xs text-gray-500 text-center leading-relaxed break-words'>{message}</p>
         </div>
         <div className='flex gap-2'>
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
@@ -87,7 +87,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
 function TextInput({ value = '', onChange, placeholder, multiline, rows = 3 }) {
   const cls = 'w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-white/90 placeholder:text-white/30 outline-none focus:border-white/25 transition-colors resize-none'
   if (multiline) return <textarea className={cn(cls, `h-${rows * 8}`)} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} />
-  return <input className={cls} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+  return <input className={cn(cls, 'min-h-[44px]')} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
 }
 
 function Field({ label, children }) {
@@ -100,16 +100,16 @@ function Field({ label, children }) {
 }
 
 function Badge({ children, color = 'text-white/40', bg = 'bg-white/5' }) {
-  return <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded-full', color, bg)}>{children}</span>
+  return <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full max-w-full truncate', color, bg)}>{children}</span>
 }
 
 function StatCard({ icon: Icon, label, value, color }) {
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 flex items-center gap-2 w-full">
       <div className={cn('p-2 rounded-lg bg-white/[0.06]', color)}><Icon size={16} /></div>
-      <div>
-        <div className="text-lg font-bold text-white leading-none">{value ?? '—'}</div>
-        <div className="text-[10px] text-white/40 mt-0.5">{label}</div>
+      <div className="min-w-0">
+        <div className="text-lg font-bold text-white leading-none truncate">{value ?? '—'}</div>
+        <div className="text-xs text-white/40 mt-0.5 truncate">{label}</div>
       </div>
     </div>
   )
@@ -184,7 +184,7 @@ function ExtItemRow({ item, universeId, onDeleted }) {
           <div className="text-xs font-medium text-white/90 truncate">{item.title}</div>
           {item.source_url && (
             <a href={item.source_url} target="_blank" rel="noopener noreferrer"
-              className="text-[10px] text-violet-400/60 hover:text-violet-400 truncate mt-0.5 block transition-colors"
+              className="text-xs text-violet-400/60 hover:text-violet-400 truncate mt-0.5 block transition-colors"
               title={item.source_url}>
               {item.source_url}
             </a>
@@ -196,7 +196,7 @@ function ExtItemRow({ item, universeId, onDeleted }) {
           </div>
         </div>
         <Tooltip text="Xóa tài liệu này." position="left">
-          <button onClick={() => setConfirmDel(true)} disabled={deleting} className="shrink-0 text-white/20 hover:text-rose-400 transition-colors mt-0.5">
+          <button onClick={() => setConfirmDel(true)} disabled={deleting} className="shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-white/20 hover:text-rose-400 hover:bg-white/5 transition-colors">
             {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
           </button>
         </Tooltip>
@@ -244,7 +244,7 @@ function ExtTypePanel({ universeId, type }) {
   async function doCrawl() {
     setCrawling(true)
     try {
-      await extLibraryApi.triggerCrawl(universeId, { doc_types: [type.id] })
+      await extLibraryApi.triggerCrawl(universeId, { doc_types: type.id })
       toast.success(`Đã bắt đầu crawl ${type.label}…`)
     } catch { toast.error('Crawl thất bại.') }
     finally { setCrawling(false) }
@@ -302,7 +302,7 @@ function ExtTypePanel({ universeId, type }) {
       <div className="relative">
         <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
         <input
-          className="w-full pl-8 pr-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-xs text-white/90 placeholder:text-white/30 outline-none focus:border-white/25"
+          className="w-full pl-8 pr-3 py-2 min-h-[44px] rounded-lg border border-white/10 bg-white/[0.04] text-xs text-white/90 placeholder:text-white/30 outline-none focus:border-white/25"
           placeholder={`Tìm trong ${type.label}…`}
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -310,7 +310,7 @@ function ExtTypePanel({ universeId, type }) {
       </div>
 
       {/* Count */}
-      <div className="text-[10px] text-white/30">{total} tài liệu{search ? ` (lọc: ${filtered.length})` : ''}</div>
+      <div className="text-xs text-white/30">{total} tài liệu{search ? ` (lọc: ${filtered.length})` : ''}</div>
 
       {/* List */}
       {loading && items.length === 0 ? (
@@ -406,7 +406,7 @@ function IntSectionPanel({ universeId, section }) {
     } catch { toast.error('Xóa thất bại.') }
   }
 
-  const getName = item => item.title ?? item.name ?? item.law_text ?? item.signal_text ?? '(không có tên)'
+  const getName = item => item.title ?? item.name ?? item.law ?? item.signal_type ?? item.law_text ?? item.signal_text ?? '(không có tên)'
   const getDesc = item => item.description ?? item.content ?? item.summary ?? item.significance ?? ''
 
   const filtered = search
@@ -415,7 +415,7 @@ function IntSectionPanel({ universeId, section }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Tooltip text="Tải lại dữ liệu mới nhất từ server." position="bottom">
           <button onClick={load} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs bg-white/[0.07] hover:bg-white/[0.12] text-white/80 transition-colors">
             <RefreshCw size={12} /> Tải lại
@@ -428,7 +428,7 @@ function IntSectionPanel({ universeId, section }) {
             </button>
           </Tooltip>
         )}
-        {section.readonly && <span className="text-[10px] text-white/25 ml-auto">Chỉ đọc — dữ liệu từ Universe</span>}
+        {section.readonly && <span className="text-xs text-white/25 ml-auto">Chỉ đọc — dữ liệu từ Universe</span>}
       </div>
 
       <AnimatePresence>
@@ -451,14 +451,14 @@ function IntSectionPanel({ universeId, section }) {
       <div className="relative">
         <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
         <input
-          className="w-full pl-8 pr-3 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-xs text-white/90 placeholder:text-white/30 outline-none focus:border-white/25"
+          className="w-full pl-8 pr-3 py-2 min-h-[44px] rounded-lg border border-white/10 bg-white/[0.04] text-xs text-white/90 placeholder:text-white/30 outline-none focus:border-white/25"
           placeholder={`Tìm trong ${section.label}…`}
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
       </div>
 
-      <div className="text-[10px] text-white/30">{items.length} mục</div>
+      <div className="text-xs text-white/30">{items.length} mục</div>
 
       {loading ? (
         <div className="flex justify-center py-6"><Loader2 size={20} className="animate-spin text-white/30" /></div>
@@ -471,11 +471,11 @@ function IntSectionPanel({ universeId, section }) {
               <section.icon size={14} className={cn('mt-0.5 shrink-0', section.color)} />
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-medium text-white/90 truncate">{getName(item)}</div>
-                {getDesc(item) && <div className="text-[10px] text-white/40 mt-0.5 line-clamp-2">{getDesc(item)}</div>}
+                {getDesc(item) && <div className="text-xs text-white/40 mt-0.5 line-clamp-2">{getDesc(item)}</div>}
               </div>
               {!section.readonly && (
                 <Tooltip text="Xóa mục này." position="left">
-                  <button onClick={() => setConfirmDeleteId(item.id)} className="shrink-0 text-white/20 hover:text-rose-400 transition-colors mt-0.5">
+                  <button onClick={() => setConfirmDeleteId(item.id)} className="shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-white/20 hover:text-rose-400 hover:bg-white/5 transition-colors">
                     <Trash2 size={12} />
                   </button>
                 </Tooltip>
@@ -545,7 +545,7 @@ export default function LibraryPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex-shrink-0 px-4 pt-4 sm:pt-6 pb-3 sm:pb-4 border-b border-white/[0.06]">
+      <div className="flex-shrink-0 px-4 sm:px-6 pt-4 sm:pt-6 pb-3 sm:pb-4 border-b border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-2">
@@ -559,7 +559,7 @@ export default function LibraryPage() {
           {universes.length > 0 && (
             <Tooltip text="Chọn Universe để xem và quản lý thư viện tương ứng." position="bottom">
               <select
-                className="w-full sm:w-auto sm:min-w-[200px] px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-violet-500/50 transition-colors cursor-pointer"
+                className="w-full sm:w-auto sm:min-w-[200px] px-3 py-2 min-h-[44px] bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-violet-500/50 transition-colors cursor-pointer"
                 value={universeId}
                 onChange={e => setUniverseId(e.target.value)}
               >
@@ -595,8 +595,9 @@ export default function LibraryPage() {
             </div>
           )}
           {!statsLoading && mainTab === 'ext' && extStats?.pending_ai_processing > 0 && (
-            <div className="flex items-center gap-2 text-[11px] text-amber-400/80 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-              <Zap size={12} /> {extStats.pending_ai_processing} tài liệu thô chờ AI xử lý — nhấn <strong className="font-semibold">"AI Xử lý"</strong> để phân tích.
+            <div className="flex items-start gap-2 text-xs text-amber-400/80 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+              <Zap size={12} className="shrink-0 mt-0.5" />
+              <span className="min-w-0 break-words">{extStats.pending_ai_processing} tài liệu thô chờ AI xử lý — nhấn <strong className="font-semibold">"AI Xử lý"</strong> để phân tích.</span>
             </div>
           )}
           {!statsLoading && mainTab === 'int' && intStats && (
@@ -612,7 +613,7 @@ export default function LibraryPage() {
           )}
 
           {/* Main tab switcher */}
-          <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 w-fit">
+          <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 w-fit max-w-full overflow-x-auto">
             {[
               { id: 'ext', label: 'Kho Tư Liệu Thực Tế', icon: Globe, tooltip: 'Tài liệu thu thập từ bên ngoài: khoa học, đối thủ, trend, hình ảnh, âm thanh, tâm lý.' },
               { id: 'int', label: 'Kho Nội Bộ', icon: BookOpen, tooltip: 'Lore nội bộ Universe: biên niên sử, nhân vật, địa điểm, vật phẩm, luật lệ, bí ẩn, ký ức cộng đồng.' },
@@ -622,7 +623,7 @@ export default function LibraryPage() {
               return (
                 <Tooltip key={tab.id} text={tab.tooltip} position="bottom">
                   <button onClick={() => setMainTab(tab.id)}
-                    className={cn('flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all',
+                    className={cn('flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all shrink-0 whitespace-nowrap',
                       active ? 'bg-violet-600 text-white shadow-lg' : 'text-white/50 hover:text-white/80')}>
                     <Icon size={14} /> {tab.label}
                   </button>
@@ -644,8 +645,8 @@ export default function LibraryPage() {
                       <button onClick={() => setExtType(t.id)}
                         className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all',
                           active ? cn('bg-white/[0.1]', t.border, 'border') : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]')}>
-                        <Icon size={14} className={active ? t.color : ''} />
-                        <span className={active ? 'text-white/90' : ''}>{t.label}</span>
+                        <Icon size={14} className={cn('shrink-0', active ? t.color : '')} />
+                        <span className={cn('min-w-0 truncate', active ? 'text-white/90' : '')}>{t.label}</span>
                       </button>
                     </Tooltip>
                   )
@@ -656,8 +657,8 @@ export default function LibraryPage() {
                 <AnimatePresence mode="wait">
                   <motion.div key={extType} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }}>
                     <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4 space-y-3">
-                      <div className={cn('flex items-center gap-2 text-sm font-semibold', selectedExtType.color)}>
-                        <selectedExtType.icon size={16} /> {selectedExtType.label}
+                      <div className={cn('flex items-center gap-2 text-sm font-semibold min-w-0', selectedExtType.color)}>
+                        <selectedExtType.icon size={16} className="shrink-0" /> <span className="min-w-0 truncate">{selectedExtType.label}</span>
                       </div>
                       <ExtTypePanel universeId={universeId} type={selectedExtType} />
                     </div>
@@ -681,8 +682,8 @@ export default function LibraryPage() {
                         className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all',
                           active ? 'bg-white/[0.1] border border-white/15' : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]')}>
                         <Icon size={14} className={active ? s.color : ''} />
-                        <span className={active ? 'text-white/90' : ''}>{s.label}</span>
-                        {s.readonly && <span className="ml-auto text-[9px] text-white/20">Chỉ đọc</span>}
+                        <span className={cn('min-w-0 truncate', active ? 'text-white/90' : '')}>{s.label}</span>
+                        {s.readonly && <span className="ml-auto shrink-0 text-xs text-white/20">Chỉ đọc</span>}
                       </button>
                     </Tooltip>
                   )
@@ -694,11 +695,11 @@ export default function LibraryPage() {
                   <motion.div key={intSection} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }}>
                     <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className={cn('flex items-center gap-2 text-sm font-semibold', selectedIntSection.color)}>
-                          <selectedIntSection.icon size={16} /> {selectedIntSection.label}
+                        <div className={cn('flex items-center gap-2 text-sm font-semibold min-w-0', selectedIntSection.color)}>
+                          <selectedIntSection.icon size={16} className="shrink-0" /> <span className="min-w-0 truncate">{selectedIntSection.label}</span>
                         </div>
-                        <Tooltip text="Xây lại toàn bộ ChromaDB vector index cho Kho Nội Bộ. Dùng khi dữ liệu bị lệch hoặc sau khi import hàng loạt." position="left" maxWidth={240}>
-                          <button onClick={doReindex} disabled={reindexing} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-40 text-white/40 hover:text-white/70 transition-colors border border-white/[0.06]">
+                        <Tooltip text="Xây lại toàn bộ ChromaDB vector index cho Kho Nội Bộ. Dùng khi dữ liệu bị lệch hoặc sau khi import hàng loạt." position="left" maxWidth={240} className="shrink-0">
+                          <button onClick={doReindex} disabled={reindexing} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-40 text-white/40 hover:text-white/70 transition-colors border border-white/[0.06] whitespace-nowrap">
                             {reindexing ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />} Reindex
                           </button>
                         </Tooltip>

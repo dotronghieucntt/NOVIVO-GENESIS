@@ -77,6 +77,8 @@ async def ingest_urls(
     clean_urls = [u.strip() for u in body.urls if u and u.strip().startswith("http")]
     if not clean_urls:
         raise HTTPException(400, "Không có link hợp lệ (cần bắt đầu bằng http)")
+    if len(clean_urls) > 20:
+        raise HTTPException(400, f"Tối đa 20 link mỗi lần (đã dán {len(clean_urls)}) — hãy chia nhỏ và thử lại")
 
     url_results = []
     total_comments = 0
@@ -98,13 +100,18 @@ async def ingest_urls(
             })
             continue
 
-        comm_svc.ingest_comments(
-            db,
-            universe_id=body.universe_id,
-            comments=comments,
-            episode_id=body.episode_id,
-            platform=platform,
-        )
+        try:
+            comm_svc.ingest_comments(
+                db,
+                universe_id=body.universe_id,
+                comments=comments,
+                episode_id=body.episode_id,
+                platform=platform,
+            )
+        except Exception as exc:
+            db.rollback()  # session có thể còn transaction dở dang — dọn sạch trước khi xử lý link tiếp theo
+            url_results.append({"url": url, "ok": False, "fetched_count": 0, "error": f"Lưu comment thất bại: {exc}", "platform": platform})
+            continue
         total_comments += len(comments)
         url_results.append({"url": url, "ok": True, "fetched_count": len(comments), "platform": platform})
 

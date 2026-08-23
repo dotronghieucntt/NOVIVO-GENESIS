@@ -141,7 +141,7 @@ ARC_CONFLICT_GUIDE = {
         "hint":  "Giai đoạn Phục Sinh: quyền lực được tái lập theo cách mới — không còn là quyền lực cũ. Xung đột ngang kết thúc khi một bên thay đổi hoặc liên minh mới hình thành.",
         "focus": "Cho thấy quyền lực có thể được tái định nghĩa — kẻ từng thua có thể vươn lên không phải bằng cách cũ.",
     },
-    "vuong_quoc": {
+    "cuc_thinh": {
         "hint":  "Giai đoạn Vương Quốc: quyền lực được củng cố — nhưng sức nặng của quyền lực ngày càng rõ. Nguy cơ xung đột mới khi kẻ muốn leo lên xuất hiện từ bên trong.",
         "focus": "Thể hiện gánh nặng của quyền lực — kẻ trên ngai luôn nhìn về phía sau.",
     },

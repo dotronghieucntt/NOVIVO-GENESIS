@@ -37,7 +37,7 @@ export default function LoginPage() {
       }
       navigate('/')
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Đăng nhập thất bại'
+      const msg = err.response?.data?.message || err.response?.data?.detail || 'Đăng nhập thất bại'
       toast.error(msg)
     } finally {
       setLoading(false)
@@ -46,7 +46,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center relative overflow-hidden"
+      className="min-h-screen flex items-center justify-center relative px-4 py-6 overflow-y-auto safe-area-top safe-area-bottom"
       style={{ background: 'var(--bg-primary)' }}
     >
       {/* Ambient glow */}
@@ -65,9 +65,9 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative z-10 w-full max-w-md mx-4"
+        className="relative z-10 w-full max-w-md"
       >
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 sm:p-8">
           <div className="flex flex-col items-center mb-7">
             <img src={logoIcon} alt="NOVIVO GENESIS" className="w-16 h-16 object-contain mb-3" />
             <p className="text-sm text-gray-400">Đăng nhập để bắt đầu sáng tạo</p>
@@ -94,7 +94,7 @@ export default function LoginPage() {
               </label>
               <div className="relative">
                 <input
-                  className="w-full px-3 py-2.5 bg-gray-950 border min-h-[44px] border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors pr-10"
+                  className="w-full px-3 py-2.5 bg-gray-950 border min-h-[44px] border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors pr-12"
                   type={showPw ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -105,7 +105,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 p-3 flex items-center justify-center text-gray-500 hover:text-white"
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -113,12 +113,12 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 cursor-pointer select-none w-fit">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none w-fit py-2.5 -my-2.5">
               <input
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="w-4 h-4 rounded accent-purple-500 cursor-pointer"
+                className="w-4 h-4 rounded accent-purple-500 cursor-pointer shrink-0"
               />
               <span className="text-sm text-gray-400">Ghi nhớ tài khoản</span>
             </label>
@@ -127,7 +127,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || !username || !password}
-                className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+                className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
                 {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                 {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}

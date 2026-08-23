@@ -10,13 +10,16 @@ Chiến lược theo platform:
 Trả về list[{text, author, likes, count}] — cùng shape với ingest_comments.
 """
 from __future__ import annotations
+import ipaddress
 import logging
 import re
+import socket
 from urllib.parse import urlparse
 
 log = logging.getLogger(__name__)
 
 MAX_COMMENTS_PER_URL = 50
+MAX_WEBPAGE_BYTES = 2 * 1024 * 1024  # 2MB — đủ cho HTML tĩnh, tránh tải file/video khổng lồ
 
 
 def detect_platform(url: str) -> str:
@@ -29,6 +32,28 @@ def detect_platform(url: str) -> str:
     if "facebook.com" in host or "fb.watch" in host or "fb.com" in host:
         return "facebook"
     return "webpage"
+
+
+def _is_public_url(url: str) -> bool:
+    """
+    Chặn SSRF: chỉ cho phép http(s) trỏ tới địa chỉ public.
+    Từ chối localhost / loopback / private / link-local (vd 169.254.169.254 metadata)
+    để URL do người dùng dán vào không thể khiến server tự gọi vào mạng nội bộ.
+    """
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            return False
+        host = parsed.hostname
+        if not host or host.lower() == "localhost":
+            return False
+        for info in socket.getaddrinfo(host, None):
+            ip = ipaddress.ip_address(info[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+                return False
+        return True
+    except Exception:
+        return False
 
 
 # ── yt-dlp (YouTube / TikTok) ────────────────────────────────────────────────
@@ -163,11 +188,23 @@ async def _fetch_webpage(url: str) -> list[dict]:
             timeout=httpx.Timeout(20.0, connect=8.0),
             follow_redirects=True, headers=headers,
         ) as client:
-            resp = await client.get(url)
-        if resp.status_code >= 400:
-            log.warning("webpage %s status %s", url, resp.status_code)
-            return []
-        html = resp.text
+            async with client.stream("GET", url) as resp:
+                if resp.status_code >= 400:
+                    log.warning("webpage %s status %s", url, resp.status_code)
+                    return []
+                content_type = resp.headers.get("content-type", "").lower()
+                if content_type and not any(t in content_type for t in ("text/html", "text/plain", "xml")):
+                    log.warning("webpage %s content-type không hỗ trợ: %s", url, content_type)
+                    return []
+                chunks: list[bytes] = []
+                total = 0
+                async for chunk in resp.aiter_bytes():
+                    total += len(chunk)
+                    if total > MAX_WEBPAGE_BYTES:
+                        log.warning("webpage %s vượt quá %d bytes — cắt bớt", url, MAX_WEBPAGE_BYTES)
+                        break
+                    chunks.append(chunk)
+                html = b"".join(chunks).decode("utf-8", errors="ignore")
     except Exception as exc:
         log.warning("webpage fetch fail %s: %s", url, exc)
         return []
@@ -204,6 +241,11 @@ async def fetch_from_url(url: str) -> tuple[list[dict], str, str | None]:
     error:    None nếu OK, str nếu lỗi
     """
     platform = detect_platform(url)
+
+    import asyncio
+    is_safe = await asyncio.to_thread(_is_public_url, url)
+    if not is_safe:
+        return [], platform, "Không thể truy cập link này — kiểm tra lại đường dẫn (không tồn tại hoặc bị chặn vì lý do bảo mật)"
 
     if platform in ("youtube", "tiktok"):
         comments = await _fetch_via_ytdlp(url)

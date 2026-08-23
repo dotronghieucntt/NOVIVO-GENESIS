@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
   Settings, Key, Bot, FlaskConical, CheckCircle, XCircle,
-  Eye, EyeOff, Loader2, Save, RefreshCw, Zap, Info, AlertTriangle,
+  Eye, EyeOff, Loader2, Save, RefreshCw, Zap, Info,
   Send, Shield, ToggleLeft, ToggleRight, Clock,
 } from 'lucide-react'
 import { settingsApi } from '@/lib/api'
@@ -376,7 +376,7 @@ export default function SettingsPage() {
   const clearDeadMarks = () => {
     const empty = new Set()
     setDeadModels(empty); persistDead(empty); setErroredModels(new Set())
-    toast.info('Đã xóa toàn bộ đánh dấu đỏ/vàng')
+    toast('Đã xóa toàn bộ đánh dấu đỏ/vàng', { icon: 'ℹ️' })
   }
 
   if (loading) {
@@ -417,7 +417,7 @@ export default function SettingsPage() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5',
+                  'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 min-h-[40px]',
                   tab === t.id ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-white',
                 )}
               >
@@ -467,8 +467,8 @@ export default function SettingsPage() {
                     }
                   }}
                   className={aiProvider === opt.id
-                    ? 'flex-1 px-3 py-2 rounded-xl text-sm font-medium bg-gradient-to-r from-violet-600 to-cyan-600 text-white'
-                    : 'flex-1 px-3 py-2 rounded-xl text-sm font-medium text-gray-400 border border-gray-700 hover:bg-gray-800 transition-colors'}
+                    ? 'flex-1 px-3 py-2 rounded-xl text-sm font-medium bg-gradient-to-r from-violet-600 to-cyan-600 text-white min-h-[40px]'
+                    : 'flex-1 px-3 py-2 rounded-xl text-sm font-medium text-gray-400 border border-gray-700 hover:bg-gray-800 transition-colors min-h-[40px]'}
                 >
                   {opt.label}
                 </button>
@@ -479,7 +479,7 @@ export default function SettingsPage() {
               <select
                 value={aiModel}
                 onChange={e => setAiModel(e.target.value)}
-                className={SELECT}
+                className={SELECT + ' min-h-[40px]'}
               >
                 {(aiProvider === 'claude'
                   ? filterModelsByProvider(CLAUDE_MODELS, anthropicProvider, genzMode)
@@ -494,8 +494,8 @@ export default function SettingsPage() {
 
           {/* ── Gemini AI ──────────────────────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-3 md:mb-4'>
-              <Bot size={18} className='text-violet-400' />
+            <div className='flex items-center gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Bot size={18} className='text-violet-400 shrink-0' />
               <h2 className='font-semibold text-white'>Google Gemini AI</h2>
               <Tooltip text='Mở trang lấy Gemini API Key.' position='bottom' maxWidth={200}>
                 <a
@@ -522,7 +522,7 @@ export default function SettingsPage() {
                 <Tooltip text={isAdmin ? 'Nhập Gemini API Key (bắt đầu bằng AIza...).' : 'Chỉ Admin có thể xem và sửa API key.'} position='top' maxWidth={240} className="w-full">
                   <input
                     type={showGemini ? 'text' : 'password'}
-                    className={INPUT + ' pr-10 disabled:opacity-50'}
+                    className={INPUT + ' pr-10 min-h-[40px] disabled:opacity-50'}
                     placeholder={isAdmin ? 'AIza...' : '(chỉ admin xem được)'}
                     value={geminiKey}
                     onChange={e => setGeminiKey(e.target.value)}
@@ -532,7 +532,7 @@ export default function SettingsPage() {
                 {isAdmin && (
                   <Tooltip text={showGemini ? 'Ẩn API key.' : 'Hiện API key.'} position='left'>
                     <button type='button' onClick={() => setShowGemini(v => !v)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors'>
+                      className='absolute inset-y-0 right-0 px-3 flex items-center justify-center text-gray-500 hover:text-white transition-colors'>
                       {showGemini ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </Tooltip>
@@ -577,7 +577,7 @@ export default function SettingsPage() {
                   ? <CheckCircle size={16} className='flex-shrink-0 mt-0.5' />
                   : <XCircle size={16} className='flex-shrink-0 mt-0.5' />
                 }
-                <div>
+                <div className='min-w-0 break-words'>
                   {testResult.ok
                     ? <><span className='font-semibold'>Kết nối thành công!</span> Model: <code>{testResult.model}</code> — phản hồi: "{testResult.response}"</>
                     : <><span className='font-semibold'>Thất bại:</span> {testResult.error}</>
@@ -588,7 +588,7 @@ export default function SettingsPage() {
 
             {/* Actions */}
             {isAdmin && (
-              <div className='flex gap-2'>
+              <div className='flex flex-wrap gap-2'>
                 <Tooltip text='Gửi request thử nghiệm để kiểm tra API key Gemini.' position='top' maxWidth={240}>
                   <button type='button' onClick={testGemini} disabled={testing}
                     className='flex items-center gap-2 sm:gap-3 md:gap-4 px-4 py-2.5 rounded-xl text-sm min-h-[44px] text-cyan-400 border border-cyan-400/30 hover:bg-cyan-400/10 transition-colors disabled:opacity-40'>
@@ -608,8 +608,8 @@ export default function SettingsPage() {
 
           {/* ── Tavily Search ──────────────────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-3 md:mb-4'>
-              <Zap size={18} className='text-yellow-400' />
+            <div className='flex items-center gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Zap size={18} className='text-yellow-400 shrink-0' />
               <h2 className='font-semibold text-white'>Tavily Search API</h2>
               <span className='text-xs text-gray-500 ml-1'>(tuỳ chọn — tìm kiếm xu hướng)</span>
               <Tooltip text='Mở trang app.tavily.com để lấy API key.' position='bottom' maxWidth={220}>
@@ -636,7 +636,7 @@ export default function SettingsPage() {
                 <Tooltip text={isAdmin ? 'Nhập Tavily API Key (bắt đầu bằng tvly-...).' : 'Chỉ Admin có thể xem và sửa API key.'} position='top' maxWidth={240} className="w-full">
                   <input
                     type={showTavily ? 'text' : 'password'}
-                    className={INPUT + ' pr-10 disabled:opacity-50'}
+                    className={INPUT + ' pr-10 min-h-[40px] disabled:opacity-50'}
                     placeholder={isAdmin ? 'tvly-...' : '(chỉ admin xem được)'}
                     value={tavilyKey}
                     onChange={e => setTavilyKey(e.target.value)}
@@ -646,7 +646,7 @@ export default function SettingsPage() {
                 {isAdmin && (
                   <Tooltip text={showTavily ? 'Ẩn API key.' : 'Hiện API key.'} position='left'>
                     <button type='button' onClick={() => setShowTavily(v => !v)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors'>
+                      className='absolute inset-y-0 right-0 px-3 flex items-center justify-center text-gray-500 hover:text-white transition-colors'>
                       {showTavily ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </Tooltip>
@@ -666,7 +666,7 @@ export default function SettingsPage() {
                   ? <CheckCircle size={16} className='flex-shrink-0 mt-0.5' />
                   : <XCircle size={16} className='flex-shrink-0 mt-0.5' />
                 }
-                <span>{tavilyTestResult.ok ? tavilyTestResult.message : <><span className='font-semibold'>Thất bại:</span> {tavilyTestResult.error}</>}</span>
+                <span className='min-w-0 break-words'>{tavilyTestResult.ok ? tavilyTestResult.message : <><span className='font-semibold'>Thất bại:</span> {tavilyTestResult.error}</>}</span>
               </div>
             )}
 
@@ -685,8 +685,8 @@ export default function SettingsPage() {
 
           {/* ── Anthropic (Claude) API Key ───────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4'>
-              <Key size={18} className='text-orange-400' />
+            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Key size={18} className='text-orange-400 shrink-0' />
               <h2 className='font-semibold text-white'>Anthropic — Claude API Key</h2>
               <span className='text-xs px-1.5 py-0.5 rounded-lg bg-gray-800 text-gray-400 ml-1'>Tùy chọn</span>
               {remote.anthropic_key_set
@@ -721,7 +721,7 @@ export default function SettingsPage() {
                     }}
                     className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${active ? accent : 'border-gray-700 bg-gray-950 hover:border-gray-600'} disabled:opacity-50`}>
                     <p className='text-xs font-medium text-white'>{p.label}</p>
-                    <span className={`text-[10px] ${subColor}`}>{p.sub}</span>
+                    <span className={`text-xs ${subColor}`}>{p.sub}</span>
                   </button>
                 </Tooltip>
                 )
@@ -745,7 +745,7 @@ export default function SettingsPage() {
               <Tooltip text={isAdmin ? (anthropicProvider === 'proxy' ? 'Nhập OpusMax key dạng sk-...' : anthropicProvider === 'genz' ? 'Nhập Genz key dạng sk-ant-api03-...' : 'Nhập Anthropic key dạng sk-ant-api03-...') : 'Chỉ Admin có thể xem.'} position='top' maxWidth={280} className='w-full'>
                 <input
                   type={showAnthropic ? 'text' : 'password'}
-                  className={INPUT + ' pr-10 disabled:opacity-50'}
+                  className={INPUT + ' pr-10 min-h-[40px] disabled:opacity-50'}
                   placeholder={isAdmin ? (anthropicProvider === 'proxy' ? 'sk-... (OpusMax)' : anthropicProvider === 'genz' ? 'sk-ant-api03-... (Genz)' : 'sk-ant-api03-...') : '(chỉ admin xem được)'}
                   value={anthropicKey}
                   onChange={e => setAnthropicKey(e.target.value)}
@@ -754,7 +754,7 @@ export default function SettingsPage() {
               </Tooltip>
               {isAdmin && (
                 <button type='button' onClick={() => setShowAnthropic(v => !v)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors'>
+                  className='absolute inset-y-0 right-0 px-3 flex items-center justify-center text-gray-500 hover:text-white transition-colors'>
                   {showAnthropic ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               )}
@@ -767,7 +767,7 @@ export default function SettingsPage() {
                 </Tooltip>
                 <input
                   type='text'
-                  className={INPUT + ' disabled:opacity-50'}
+                  className={INPUT + ' min-h-[40px] disabled:opacity-50'}
                   value={anthropicBaseUrl}
                   onChange={e => setAnthropicBaseUrl(e.target.value)}
                   disabled={!isAdmin}
@@ -789,7 +789,7 @@ export default function SettingsPage() {
                     <button key={m.value} type='button' disabled={!isAdmin} onClick={() => setGenzMode(m.value)}
                       className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${genzMode === m.value ? 'border-emerald-500 bg-emerald-500/10' : 'border-gray-700 bg-gray-950 hover:border-gray-600'} disabled:opacity-50`}>
                       <p className='text-xs font-medium text-white'>{m.label}</p>
-                      <span className='text-[10px] text-emerald-300/80'>{m.desc}</span>
+                      <span className='text-xs text-emerald-300/80'>{m.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -804,7 +804,7 @@ export default function SettingsPage() {
                   ? <CheckCircle size={16} className='flex-shrink-0 mt-0.5' />
                   : <XCircle size={16} className='flex-shrink-0 mt-0.5' />
                 }
-                <span>{claudeTestResult.ok ? `${claudeTestResult.message} (${claudeTestResult.provider || anthropicProvider})` : <><span className='font-semibold'>Thất bại:</span> {claudeTestResult.error}</>}</span>
+                <span className='min-w-0 break-words'>{claudeTestResult.ok ? `${claudeTestResult.message} (${claudeTestResult.provider || anthropicProvider})` : <><span className='font-semibold'>Thất bại:</span> {claudeTestResult.error}</>}</span>
               </div>
             )}
 
@@ -816,7 +816,7 @@ export default function SettingsPage() {
                   <>
                     <div className='font-semibold text-emerald-300 mb-1'>Models ({claudeModelsResult.count || 0}) — {claudeModelsResult.provider}</div>
                     <div className='flex flex-wrap gap-1'>
-                      {(claudeModelsResult.models || []).slice(0, 20).map(m => <code key={m.id} className='px-1.5 py-0.5 rounded bg-gray-800 text-xs'>{m.id}</code>)}
+                      {(claudeModelsResult.models || []).slice(0, 20).map(m => <code key={m.id} className='px-1.5 py-0.5 rounded bg-gray-800 text-xs break-all'>{m.id}</code>)}
                     </div>
                   </>
                 )}
@@ -841,7 +841,7 @@ export default function SettingsPage() {
                       <div className='mb-1'>
                         <span className='text-red-300'>Chết chắc (503/404): </span>
                         <span className='flex flex-wrap gap-1 mt-1'>
-                          {allModelsResult.dead.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-xs'>{m}</code>)}
+                          {allModelsResult.dead.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-xs break-all'>{m}</code>)}
                         </span>
                       </div>
                     )}
@@ -849,7 +849,7 @@ export default function SettingsPage() {
                       <div className='mb-1'>
                         <span className='text-amber-300'>Lỗi tạm thời (throttle/timeout — test lại): </span>
                         <span className='flex flex-wrap gap-1 mt-1'>
-                          {allModelsResult.errored.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs'>{m}</code>)}
+                          {allModelsResult.errored.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs break-all'>{m}</code>)}
                         </span>
                       </div>
                     )}
@@ -857,7 +857,7 @@ export default function SettingsPage() {
                       <div>
                         <span className='text-emerald-300'>Sống: </span>
                         <span className='flex flex-wrap gap-1 mt-1'>
-                          {allModelsResult.alive.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs'>{m}</code>)}
+                          {allModelsResult.alive.map(m => <code key={m} className='px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs break-all'>{m}</code>)}
                         </span>
                       </div>
                     )}
@@ -902,10 +902,10 @@ export default function SettingsPage() {
 
           {/* ── Telegram Notifications ──────────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4'>
-              <Send size={18} className='text-sky-400' />
+            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Send size={18} className='text-sky-400 shrink-0' />
               <h2 className='font-semibold text-white'>Telegram Notifications</h2>
-              <span className='text-[11px] text-gray-500 ml-1'>(thông báo cho Founder)</span>
+              <span className='text-xs text-gray-500 ml-1'>(thông báo cho Founder)</span>
               {remote.telegram_configured
                 ? <span className='ml-auto text-xs text-emerald-400 flex items-center gap-1'><CheckCircle size={11} /> Đã kết nối</span>
                 : <span className='ml-auto text-xs text-gray-500'>— Chưa cấu hình</span>
@@ -927,7 +927,7 @@ export default function SettingsPage() {
                   <Tooltip text={isAdmin ? 'Token từ @BotFather, dạng 123456:ABC-DEF...' : 'Chỉ Admin có thể xem.'} position='top' maxWidth={240} className="w-full">
                     <input
                       type={showTelegram ? 'text' : 'password'}
-                      className={INPUT + ' pr-10 disabled:opacity-50'}
+                      className={INPUT + ' pr-10 min-h-[40px] disabled:opacity-50'}
                       placeholder={isAdmin ? '123456:ABC-DEF...' : '(chỉ admin xem được)'}
                       value={telegramToken}
                       onChange={e => setTelegramToken(e.target.value)}
@@ -936,7 +936,7 @@ export default function SettingsPage() {
                   </Tooltip>
                   {isAdmin && (
                     <button type='button' onClick={() => setShowTelegram(v => !v)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors'>
+                      className='absolute inset-y-0 right-0 px-3 flex items-center justify-center text-gray-500 hover:text-white transition-colors'>
                       {showTelegram ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   )}
@@ -948,7 +948,7 @@ export default function SettingsPage() {
                 </Tooltip>
                 <input
                   type='text'
-                  className={INPUT + ' disabled:opacity-50'}
+                  className={INPUT + ' min-h-[40px] disabled:opacity-50'}
                   placeholder='-1001234567890'
                   value={telegramChatId}
                   onChange={e => setTelegramChatId(e.target.value)}
@@ -965,7 +965,7 @@ export default function SettingsPage() {
                   ? <CheckCircle size={16} className='flex-shrink-0 mt-0.5' />
                   : <XCircle size={16} className='flex-shrink-0 mt-0.5' />
                 }
-                <span>{telegramTestResult.ok ? telegramTestResult.message : <><span className='font-semibold'>Thất bại:</span> {telegramTestResult.error}</>}</span>
+                <span className='min-w-0 break-words'>{telegramTestResult.ok ? telegramTestResult.message : <><span className='font-semibold'>Thất bại:</span> {telegramTestResult.error}</>}</span>
               </div>
             )}
 
@@ -982,12 +982,12 @@ export default function SettingsPage() {
 
           {/* ── AI Code Review ──────────────────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4'>
-              <Shield size={18} className='text-violet-400' />
+            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Shield size={18} className='text-violet-400 shrink-0' />
               <h2 className='font-semibold text-white'>AI Code Review — 3 Tầng</h2>
               {isAdmin && (
                 <Tooltip text={reviewEnabled ? 'Nhấn để tắt hệ thống review' : 'Nhấn để bật hệ thống review'} position='bottom' maxWidth={220}>
-                  <button type='button' onClick={() => setReviewEnabled(v => !v)} className='ml-auto flex items-center gap-1.5 text-xs'>
+                  <button type='button' onClick={() => setReviewEnabled(v => !v)} className='ml-auto flex items-center gap-1.5 text-xs py-2.5 px-1.5 min-h-[40px]'>
                     {reviewEnabled
                       ? <><ToggleRight size={20} className='text-emerald-400' /><span className='text-emerald-400'>Đang bật</span></>
                       : <><ToggleLeft size={20} className='text-gray-500' /><span className='text-gray-500'>Đang tắt</span></>
@@ -1050,7 +1050,7 @@ export default function SettingsPage() {
               })()}
             </div>
 
-            <div className='flex items-center gap-3'>
+            <div className='flex items-center gap-3 flex-wrap gap-y-2'>
               <Tooltip text='Khoảng thời gian giữa các chu trình review tự động. Mặc định 6 giờ.' position='top' maxWidth={260}>
                 <label className={LABEL + ' mb-0 whitespace-nowrap'}>Chu kỳ tự động</label>
               </Tooltip>
@@ -1063,7 +1063,7 @@ export default function SettingsPage() {
                   value={reviewCycleHours}
                   onChange={e => setReviewCycleHours(e.target.value)}
                   disabled={!isAdmin}
-                  className={INPUT + ' w-20 text-center disabled:opacity-50'}
+                  className={INPUT + ' w-20 text-center min-h-[40px] disabled:opacity-50'}
                 />
                 <span className='text-sm text-gray-400'>giờ/lần</span>
               </div>
@@ -1072,12 +1072,12 @@ export default function SettingsPage() {
 
           {/* ── AI Department ──────────────────────────── */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className={CARD}>
-            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4'>
-              <Bot size={18} className='text-cyan-400' />
+            <div className='flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 md:mb-4 flex-wrap gap-y-1'>
+              <Bot size={18} className='text-cyan-400 shrink-0' />
               <h2 className='font-semibold text-white'>Phòng Ban AI (Multi-Agent)</h2>
               {isAdmin && (
                 <Tooltip text={deptEnabled ? 'Nhấn để tắt Phòng Ban AI' : 'Nhấn để bật Phòng Ban AI'} position='bottom' maxWidth={220}>
-                  <button type='button' onClick={() => setDeptEnabled(v => !v)} className='ml-auto flex items-center gap-1.5 text-xs'>
+                  <button type='button' onClick={() => setDeptEnabled(v => !v)} className='ml-auto flex items-center gap-1.5 text-xs py-2.5 px-1.5 min-h-[40px]'>
                     {deptEnabled
                       ? <><ToggleRight size={20} className='text-emerald-400' /><span className='text-emerald-400'>Đang bật</span></>
                       : <><ToggleLeft size={20} className='text-gray-500' /><span className='text-gray-500'>Đang tắt</span></>
@@ -1113,7 +1113,7 @@ export default function SettingsPage() {
                         value={val}
                         disabled={!isAdmin}
                         onChange={e => isAdmin && setDeptRoleModels(p => ({ ...p, [role.key]: e.target.value }))}
-                        className={INPUT + ' flex-1 disabled:opacity-50'}
+                        className={INPUT + ' flex-1 min-h-[40px] disabled:opacity-50'}
                       >
                         {filterModelsByProvider(REVIEW_MODELS, anthropicProvider, genzMode).map(m => {
                           const dead = isModelDead(m.value)
@@ -1138,7 +1138,7 @@ export default function SettingsPage() {
               })()}
             </div>
 
-            <div className='flex items-center gap-3'>
+            <div className='flex items-center gap-3 flex-wrap gap-y-2'>
               <Tooltip text='Trend Spotter tự động cập nhật xu hướng định kỳ theo giờ này. Mặc định 6 giờ.' position='top' maxWidth={280}>
                 <label className={LABEL + ' mb-0 whitespace-nowrap'}>Trend Spotter</label>
               </Tooltip>
@@ -1151,7 +1151,7 @@ export default function SettingsPage() {
                   value={deptTrendHours}
                   onChange={e => setDeptTrendHours(e.target.value)}
                   disabled={!isAdmin}
-                  className={INPUT + ' w-20 text-center disabled:opacity-50'}
+                  className={INPUT + ' w-20 text-center min-h-[40px] disabled:opacity-50'}
                 />
                 <span className='text-sm text-gray-400'>giờ/lần</span>
               </div>

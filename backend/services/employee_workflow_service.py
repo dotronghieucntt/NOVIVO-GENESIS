@@ -12,7 +12,7 @@ import logging
 from datetime import datetime, timezone, date as _date
 from typing import Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func
 
 from models.employee_workflow import (
@@ -702,7 +702,13 @@ def get_all_assignments(
     date_to: Optional[_date] = None,
     limit: int = 50,
 ) -> list:
-    q = db.query(TaskAssignment)
+    # _assignment_to_dict() always touches .template, .template.steps and
+    # .step_completions (even with include_steps=False) — eager-load them
+    # here to avoid an N+1 query per assignment in the list below.
+    q = db.query(TaskAssignment).options(
+        joinedload(TaskAssignment.template).selectinload(TaskTemplate.steps),
+        selectinload(TaskAssignment.step_completions),
+    )
     if user_id:
         q = q.filter(TaskAssignment.assigned_to_id == user_id)
     if status:
@@ -723,11 +729,49 @@ def get_team_overview(db: Session) -> list:
     Sorted by current_streak descending (leaderboard feel).
     """
     staff = db.query(User).filter(User.is_active == True).all()  # noqa: E712
+    if not staff:
+        return []
+    user_ids = [u.id for u in staff]
+
+    # Bulk-load streaks (avoid N+1 queries — one per staff member).
+    streaks_by_user = {
+        s.user_id: s
+        for s in db.query(EmployeeStreak).filter(EmployeeStreak.user_id.in_(user_ids)).all()
+    }
+    for uid in user_ids:
+        if uid not in streaks_by_user:
+            streaks_by_user[uid] = _get_or_create_streak(db, uid)
+
+    # Bulk-load today's assignments (avoid N+1) — keep earliest per user,
+    # same tie-break as _get_today_assignment_obj's order_by(created_at.asc()).
+    today = _date.today()
+    today_assignments = (
+        db.query(TaskAssignment)
+        .filter(
+            TaskAssignment.assigned_to_id.in_(user_ids),
+            TaskAssignment.assigned_date == today,
+            TaskAssignment.status != AssignmentStatus.completed,
+        )
+        .order_by(TaskAssignment.created_at.asc())
+        .all()
+    )
+    today_by_user: dict = {}
+    for a in today_assignments:
+        today_by_user.setdefault(a.assigned_to_id, a)
+
+    # Bulk-load badge counts (avoid N+1).
+    badge_counts = dict(
+        db.query(BadgeAward.user_id, func.count(BadgeAward.id))
+        .filter(BadgeAward.user_id.in_(user_ids))
+        .group_by(BadgeAward.user_id)
+        .all()
+    )
+
     result = []
     for user in staff:
-        streak = _get_or_create_streak(db, user.id)
-        today_assignment = _get_today_assignment_obj(db, user.id, _date.today())
-        badge_count = db.query(BadgeAward).filter(BadgeAward.user_id == user.id).count()
+        streak = streaks_by_user[user.id]
+        today_assignment = today_by_user.get(user.id)
+        badge_count = badge_counts.get(user.id, 0)
 
         result.append({
             "user_id":         user.id,
@@ -920,6 +964,7 @@ def auto_apply_behavior_suggestions(db: Session, min_sample: int = 5,
 
 async def ai_generate_question_options(
     db: Session,
+    user_id: int,
     assignment_id: int,
     step_id: int,
 ) -> list:
@@ -937,8 +982,11 @@ async def ai_generate_question_options(
     """
     from services.gemini_service import generate_text  # standard Gemini AI helper
 
+    # Scoped to the requesting employee's own assignment — same ownership rule
+    # as get_assignment_detail/start_assignment/complete_step/complete_assignment.
     assignment = db.query(TaskAssignment).filter(
-        TaskAssignment.id == assignment_id
+        TaskAssignment.id == assignment_id,
+        TaskAssignment.assigned_to_id == user_id,
     ).first()
     step = db.query(TaskStep).filter(TaskStep.id == step_id).first()
 

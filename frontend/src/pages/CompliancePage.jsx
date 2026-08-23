@@ -52,7 +52,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-5">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-emerald-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-emerald-400'} />
@@ -155,9 +155,9 @@ function RuleCard({ rule, isAdmin, onDelete, onEdit }) {
                   {sev.label}
                 </span>
               </TT>
-              {plat && plat.value && (
-                <TT text={`Áp dụng riêng cho: ${plat.label}`} pos="bottom" w={180}>
-                  <span className="text-[10px] text-blue-400 cursor-default">{plat.label}</span>
+              {rule.platform && (
+                <TT text={`Áp dụng riêng cho: ${plat ? plat.label : rule.platform}`} pos="bottom" w={180}>
+                  <span className="text-[10px] text-blue-400 cursor-default">{plat ? plat.label : rule.platform}</span>
                 </TT>
               )}
               {!rule.platform && (
@@ -167,27 +167,27 @@ function RuleCard({ rule, isAdmin, onDelete, onEdit }) {
               )}
               {rule.source && rule.source !== 'default' && (
                 <TT text={`Nguồn: ${rule.source} — thêm bởi người dùng`} pos="bottom" w={200}>
-                  <span className="text-[10px] text-gray-600 ml-auto cursor-default">{rule.source}</span>
+                  <span className="text-[10px] text-gray-600 ml-auto cursor-default break-all">{rule.source}</span>
                 </TT>
               )}
             </div>
-            <p className="text-sm font-semibold text-white leading-snug">{rule.title}</p>
+            <p className="text-sm font-semibold text-white leading-snug break-words">{rule.title}</p>
           </div>
           <div className="flex gap-0.5 flex-shrink-0">
             <TT text={expanded ? 'Thu gọn mô tả chi tiết' : 'Xem mô tả chi tiết và nguồn tham chiếu'} pos="left" w={200}>
-              <button onClick={() => setExpanded(p => !p)} className={ICON_BTN}>
+              <button onClick={() => setExpanded(p => !p)} className={`${ICON_BTN} min-w-[44px] min-h-[44px] flex items-center justify-center`}>
                 {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             </TT>
             {isAdmin && (
               <>
                 <TT text="Chỉnh sửa luật này (chỉ admin)" pos="left" w={180}>
-                  <button onClick={() => onEdit(rule)} className={`${ICON_BTN} text-blue-500/60 hover:text-blue-400 hover:bg-blue-500/10`}>
+                  <button onClick={() => onEdit(rule)} className={`${ICON_BTN} text-blue-500/60 hover:text-blue-400 hover:bg-blue-500/10 min-w-[44px] min-h-[44px] flex items-center justify-center`}>
                     <Edit2 size={12} />
                   </button>
                 </TT>
                 <TT text="Xóa luật vĩnh viễn khỏi hệ thống (chỉ admin)" pos="left" w={200}>
-                  <button onClick={() => onDelete(rule.id)} className={`${ICON_BTN} text-red-500/50 hover:text-red-400 hover:bg-red-500/10`}>
+                  <button onClick={() => onDelete(rule.id)} className={`${ICON_BTN} text-red-500/50 hover:text-red-400 hover:bg-red-500/10 min-w-[44px] min-h-[44px] flex items-center justify-center`}>
                     <Trash2 size={12} />
                   </button>
                 </TT>
@@ -201,10 +201,10 @@ function RuleCard({ rule, isAdmin, onDelete, onEdit }) {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="px-4 pb-3.5 border-t border-gray-800 pt-3 space-y-2 sm:space-y-3 md:space-y-4">
-              <p className="text-xs text-gray-400 leading-relaxed">{rule.description}</p>
-              <div className="flex gap-3 text-[10px] text-gray-600">
-                {rule.source && <span>Nguồn: {rule.source}</span>}
-                {rule.created_at && <span>Thêm: {new Date(rule.created_at).toLocaleDateString('vi-VN')}</span>}
+              <p className="text-xs text-gray-400 leading-relaxed break-words">{rule.description}</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-600">
+                {rule.source && <span className="break-all">Nguồn: {rule.source}</span>}
+                {rule.created_at && <span className="flex-shrink-0">Thêm: {new Date(rule.created_at).toLocaleDateString('vi-VN')}</span>}
               </div>
             </div>
           </motion.div>
@@ -269,7 +269,7 @@ function RuleModal({ rule, platform, onClose, onSaved }) {
       onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-3 sm:p-4 md:p-5 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
           <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4">
@@ -277,7 +277,7 @@ function RuleModal({ rule, platform, onClose, onSaved }) {
               ? <><Edit2 size={14} className="text-blue-400" /> Chỉnh sửa Luật Compliance</>
               : <><Plus size={14} className="text-emerald-400" /> Thêm Luật Compliance</>}
           </h3>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={`${ICON_BTN} min-w-[44px] min-h-[44px] flex items-center justify-center`}><X size={14} /></button>
         </div>
         <div className="space-y-3">
           <div>
@@ -387,7 +387,7 @@ function RulesTab({ isAdmin }) {
         complianceApi.listRules(filterPlatform ? { platform: filterPlatform } : {}),
         complianceApi.getStats(),
       ])
-      setRules(unwrapList(r.data))
+      setRules(unwrapList(rRes.data))
       setStats(asObject(sRes.data))
     } catch { toast.error('Không thể tải luật compliance') }
     setLoading(false)
@@ -451,7 +451,7 @@ function RulesTab({ isAdmin }) {
           </select>
         </TT>
         <TT text="Làm mới danh sách luật từ server" pos="bottom" w={200}>
-          <button onClick={reload} className={ICON_BTN}><RefreshCw size={14} /></button>
+          <button onClick={reload} className={`${ICON_BTN} min-w-[44px] min-h-[44px] flex items-center justify-center`}><RefreshCw size={14} /></button>
         </TT>
         {isAdmin && (
           <TT text="Thêm luật compliance mới vào hệ thống (chỉ admin)" pos="bottom" w={230}>
@@ -473,7 +473,7 @@ function RulesTab({ isAdmin }) {
               <TT key={k} text={`${v.label}: ${count} luật. Nhấn để lọc theo danh mục này.`} pos="bottom" w={200}>
                 <button
                   onClick={() => setFCat(filterCategory === k ? '' : k)}
-                  className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${filterCategory === k ? `${v.bg} ${v.color}` : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}
+                  className={`text-[10px] px-2.5 py-1.5 rounded-full border transition-all ${filterCategory === k ? `${v.bg} ${v.color}` : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}
                 >
                   {v.icon} {v.label} ({count})
                 </button>
@@ -582,10 +582,10 @@ function ChecklistTab() {
   const platLabel = PLATFORMS.find(p => p.value === platform)?.label || 'Platform'
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-5 h-full">
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-3 sm:gap-4 md:gap-5 lg:h-full">
       {/* Left — Form */}
       <div className="space-y-2 sm:space-y-3 md:space-y-4">
-        <div className="rounded-2xl border border-gray-800 p-5 bg-gray-900/50">
+        <div className="rounded-2xl border border-gray-800 p-3 sm:p-4 md:p-5 bg-gray-900/50">
           <h2 className="text-sm font-semibold text-white mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
             <ClipboardList size={15} className="text-emerald-400" /> Thông Tin Tập Phim
           </h2>
@@ -638,14 +638,14 @@ function ChecklistTab() {
       </div>
 
       {/* Right — Checklist results */}
-      <div className="rounded-2xl border border-gray-800 p-5 bg-gray-900/50 flex flex-col gap-3 overflow-hidden">
-        <div className="flex items-center justify-between flex-shrink-0">
-          <h2 className="text-sm font-semibold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
-            <CheckCircle2 size={15} className="text-emerald-400" />
+      <div className="rounded-2xl border border-gray-800 p-3 sm:p-4 md:p-5 bg-gray-900/50 flex flex-col gap-3 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+          <h2 className="text-sm font-semibold text-white flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 truncate">
+            <CheckCircle2 size={15} className="text-emerald-400 flex-shrink-0" />
             Checklist {checklist.length > 0 && `— ${platLabel}`}
           </h2>
           {checklist.length > 0 && (
-            <div className="flex flex-row flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <TT text="Bỏ tick tất cả mục để làm lại từ đầu" pos="bottom" w={180}>
                 <button onClick={resetChecks} className={`${BTN_GHOST} text-xs py-1 px-2`}>
                   <RefreshCw size={11} /> Reset
@@ -697,7 +697,7 @@ function ChecklistTab() {
         {/* Checklist items */}
         <div className="flex-1 overflow-y-auto space-y-2 sm:space-y-3 md:space-y-4 min-h-0">
           {generating && (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
+            <div className="flex flex-col items-center justify-center py-16 gap-2 sm:gap-3 md:gap-4">
               <div className="w-10 h-10 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
               <p className="text-xs text-gray-500">AI đang phân tích và tạo checklist pháp lý…</p>
             </div>
@@ -725,8 +725,8 @@ function ChecklistTab() {
               }`}>
                 {checked[index] && <Check size={11} className="text-white" />}
               </div>
-              <div className="flex-1">
-                <p className={`text-xs leading-relaxed transition-colors ${checked[index] ? 'text-gray-500 line-through' : 'text-gray-300'}`}>
+              <div className="flex-1 min-w-0">
+                <p className={`text-xs leading-relaxed transition-colors break-words ${checked[index] ? 'text-gray-500 line-through' : 'text-gray-300'}`}>
                   {item}
                 </p>
               </div>
@@ -777,10 +777,10 @@ function ScanTab() {
   const riskConf = riskColors[result?.risk_level] || riskColors.low
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5 h-full">
+    <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-3 sm:gap-4 md:gap-5 lg:h-full">
       {/* Left — Input */}
       <div className="space-y-2 sm:space-y-3 md:space-y-4">
-        <div className="rounded-2xl border border-gray-800 p-5 bg-gray-900/50">
+        <div className="rounded-2xl border border-gray-800 p-3 sm:p-4 md:p-5 bg-gray-900/50">
           <h2 className="text-sm font-semibold text-white mb-3 sm:mb-4 md:mb-5 flex items-center gap-2 sm:gap-3 md:gap-4">
             <Scan size={15} className="text-violet-400" /> Quét Nội Dung
           </h2>
@@ -817,7 +817,7 @@ function ScanTab() {
               <div className="flex justify-between mt-1">
                 <span className="text-[10px] text-gray-600">{content.length} ký tự{content.length > 3000 && ' (sẽ cắt bớt ở 3000)'}</span>
                 {content && (
-                  <button onClick={() => setContent('')} className="text-[10px] text-gray-600 hover:text-gray-400">Xóa</button>
+                  <button onClick={() => setContent('')} className="text-[10px] text-gray-600 hover:text-gray-400 -m-2 p-2">Xóa</button>
                 )}
               </div>
             </div>
@@ -848,13 +848,13 @@ function ScanTab() {
       </div>
 
       {/* Right — Results */}
-      <div className="rounded-2xl border border-gray-800 p-5 bg-gray-900/50 flex flex-col gap-4 overflow-hidden">
+      <div className="rounded-2xl border border-gray-800 p-3 sm:p-4 md:p-5 bg-gray-900/50 flex flex-col gap-4 overflow-hidden">
         <h2 className="text-sm font-semibold text-white flex items-center gap-2 sm:gap-3 md:gap-4 flex-shrink-0">
           <BarChart3 size={15} className="text-violet-400" /> Kết Quả Phân Tích
         </h2>
 
         {scanning && (
-          <div className="flex-1 flex flex-col items-center justify-center gap-5">
+          <div className="flex-1 flex flex-col items-center justify-center gap-2 sm:gap-3 md:gap-4">
             <div className="relative">
               <div className="w-16 h-16 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
               <Scan size={20} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-violet-400" />
@@ -909,7 +909,7 @@ function ScanTab() {
                 />
               </div>
               {result.summary && (
-                <p className="text-xs text-gray-400 mt-3 leading-relaxed italic">{result.summary}</p>
+                <p className="text-xs text-gray-400 mt-3 leading-relaxed italic break-words">{result.summary}</p>
               )}
             </div>
 
@@ -942,17 +942,17 @@ function ScanTab() {
                             </span>
                           </TT>
                         </div>
-                        <p className="text-xs text-gray-200 font-medium mb-1.5">{issue.issue}</p>
+                        <p className="text-xs text-gray-200 font-medium mb-1.5 break-words">{issue.issue}</p>
                         {issue.text_reference && (
                           <div className="mb-1.5 px-2.5 py-1.5 bg-gray-900 rounded-lg border border-gray-700">
                             <p className="text-[10px] text-gray-500 mb-0.5">Đoạn văn bản:</p>
-                            <p className="text-[11px] text-gray-400 italic">"{issue.text_reference}"</p>
+                            <p className="text-[11px] text-gray-400 italic break-words">"{issue.text_reference}"</p>
                           </div>
                         )}
                         {issue.suggestion && (
                           <div className="flex items-start gap-1.5 mt-1.5">
                             <CheckCircle size={11} className="text-emerald-400 flex-shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-emerald-300 leading-relaxed">{issue.suggestion}</p>
+                            <p className="text-[11px] text-emerald-300 leading-relaxed break-words min-w-0 flex-1">{issue.suggestion}</p>
                           </div>
                         )}
                       </motion.div>
@@ -974,14 +974,14 @@ function ScanTab() {
             {content && (
               <div>
                 <button onClick={() => setShowContent(p => !p)}
-                  className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                  className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors min-h-[40px]">
                   {showContent ? <EyeOff size={12} /> : <Eye size={12} />}
                   {showContent ? 'Ẩn' : 'Xem'} nội dung đã quét
                 </button>
                 <AnimatePresence>
                   {showContent && (
                     <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
-                      <pre className="mt-2 text-[11px] text-gray-500 whitespace-pre-wrap leading-relaxed bg-gray-950 border border-gray-800 rounded-xl p-3 max-h-40 overflow-y-auto font-sans">
+                      <pre className="mt-2 text-[11px] text-gray-500 whitespace-pre-wrap break-words leading-relaxed bg-gray-950 border border-gray-800 rounded-xl p-3 max-h-40 overflow-y-auto font-sans">
                         {content}
                       </pre>
                     </motion.div>
@@ -999,7 +999,7 @@ function ScanTab() {
 // ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 export default function CompliancePage() {
   const { user } = useAuth()
-  const isAdmin  = user?.role === 'admin'
+  const isAdmin  = ['admin', 'superadmin', 'manager'].includes(user?.role)
   const [tab, setTab] = useState('rules')
 
   return (
@@ -1007,7 +1007,7 @@ export default function CompliancePage() {
       {/* Page Header */}
       <div className="px-4 sm:px-5 pt-4 pb-0 border-b border-gray-800 flex-shrink-0">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex flex-row items-center gap-2">
+          <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
               <ShieldCheck size={18} className="text-emerald-400" />
             </div>
@@ -1026,12 +1026,12 @@ export default function CompliancePage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-0">
+        <div className="flex gap-0 overflow-x-auto">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-all ${tab === id
+              className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-all flex-shrink-0 whitespace-nowrap ${tab === id
                 ? 'text-emerald-400 border-emerald-500'
                 : 'text-gray-500 border-transparent hover:text-gray-300 hover:border-gray-700'
               }`}
@@ -1044,7 +1044,7 @@ export default function CompliancePage() {
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-hidden p-5">
+      <div className="flex-1 overflow-y-auto lg:overflow-hidden p-3 sm:p-4 md:p-5">
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}

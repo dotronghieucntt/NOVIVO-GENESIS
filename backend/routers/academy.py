@@ -41,6 +41,21 @@ def _dt_iso(value):
     return value.isoformat() if value else None
 
 
+def _serialize_submission(sub) -> Optional[dict]:
+    if not sub:
+        return None
+    return {
+        "id": sub.id,
+        "response_text": sub.response_text,
+        "submitted_at": _dt_iso(sub.submitted_at),
+        "score": sub.score,
+        "feedback": sub.feedback,
+        "correct_elements": sub.correct_elements,
+        "improvement_areas": sub.improvement_areas,
+        "graded_at": _dt_iso(sub.graded_at),
+    }
+
+
 def _serialize_exercise(ex: StaffExercise) -> dict:
     return {
         "id": ex.id,
@@ -58,6 +73,7 @@ def _serialize_exercise(ex: StaffExercise) -> dict:
         "status": _enum_value(ex.status),
         "deadline": _dt_iso(ex.deadline),
         "created_at": _dt_iso(ex.created_at),
+        "submission": _serialize_submission(ex.submission),
     }
 
 
@@ -170,7 +186,7 @@ def get_exercise(
         raise HTTPException(status_code=404, detail="Exercise not found")
     if ex.assigned_to != user.id and user.role != UserRole.admin:
         raise HTTPException(status_code=403, detail="Access denied")
-    return ex
+    return _serialize_exercise(ex)
 
 
 @router.post("/exercises/generate", status_code=201)
@@ -213,7 +229,7 @@ async def generate_exercise(
     )
     if not exercise:
         raise HTTPException(status_code=500, detail="Could not generate exercise")
-    return exercise
+    return _serialize_exercise(exercise)
 
 
 @router.post("/exercises/team", status_code=201)
@@ -287,7 +303,7 @@ async def grade_exercise(
     if not ex or not ex.submission:
         raise HTTPException(status_code=404, detail="Exercise or submission not found")
     result = await academy_service.grade_submission(db, ex.submission.id)
-    return result
+    return _serialize_submission(result)
 
 
 # ─── Admin ────────────────────────────────────────────────────────────────────

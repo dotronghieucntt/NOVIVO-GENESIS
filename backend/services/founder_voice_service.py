@@ -27,9 +27,8 @@ from sqlalchemy.orm import Session
 from models.universe import FounderVoiceEntry, VoiceCategory
 from config import settings
 from services.gemini_service import generate_text
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
 from services.chroma_compat import get_collection_with_legacy_fallback
-from services.chroma_ef import get_embedding_function
 
 logger = logging.getLogger(__name__)
 
@@ -48,8 +47,8 @@ def _get_collection():
         return _voice_collection
     try:
         import chromadb
-        _voice_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _voice_collection = _voiceget_collection_with_legacy_fallback(_client,
+        _voice_client = get_chroma_client()
+        _voice_collection = get_collection_with_legacy_fallback(_voice_client,
             name=_VOICE_COLLECTION,
             legacy_name=_VOICE_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),

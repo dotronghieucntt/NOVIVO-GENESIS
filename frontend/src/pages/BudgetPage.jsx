@@ -20,7 +20,8 @@ import { budgetApi, universeApi } from '@/lib/api'
 import { asArray, asObject } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, SELECT, BTN_PRIMARY, BTN_GHOST, ICON_BTN, LABEL, CARD, cn } from '@/lib/uiTokens'
+import { useAuth } from '@/contexts/AuthContext'
+import { INPUT_LG, SELECT_LG, BTN_PRIMARY, BTN_GHOST, ICON_BTN, LABEL, CARD, cn } from '@/lib/uiTokens'
 
 // ─── Tokens — import từ @/lib/uiTokens ───
 
@@ -38,7 +39,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-3 md:mb-4">
           <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center', danger ? 'bg-red-500/15' : 'bg-violet-500/15')}>
@@ -50,7 +51,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button onClick={onConfirm}
-            className={cn('flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all',
+            className={cn('flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] transition-all',
               danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white')}>
             {confirmLabel}
           </button>
@@ -108,7 +109,7 @@ function ROIBar({ roi, showLabel = true }) {
   const clamped = Math.max(-100, Math.min(roi, 500))
   const pct = ((clamped + 100) / 600) * 100
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+    <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
       <div className="flex-1 h-2.5 rounded-full bg-gray-800 overflow-hidden">
         <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: 'easeOut' }}
           className={cn('h-full rounded-full', roiBg(roi))} />
@@ -228,7 +229,7 @@ function OverviewTab({ report, onRefresh, loading }) {
       {/* ROI Gauge */}
       <div className={CARD + ' p-4'}>
         <div className="flex items-center justify-between mb-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <div className="flex items-center gap-2">
             <Activity size={13} className="text-violet-400" />
             <span className="text-xs font-bold text-gray-400">Biểu đồ ROI</span>
           </div>
@@ -243,7 +244,7 @@ function OverviewTab({ report, onRefresh, loading }) {
           </div>
         )}
         {report.recommendation && (
-          <p className="text-xs text-gray-400 mt-3 italic border-l-2 border-violet-500/40 pl-3 leading-relaxed">
+          <p className="text-xs text-gray-400 mt-3 italic border-l-2 border-violet-500/40 pl-3 leading-relaxed break-words">
             {report.recommendation}
           </p>
         )}
@@ -253,7 +254,7 @@ function OverviewTab({ report, onRefresh, loading }) {
       {Object.keys(byCat).length > 0 && (
         <div className={CARD + ' p-4'}>
           <div className="flex items-center justify-between mb-3">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+            <div className="flex items-center gap-2">
               <BarChart2 size={13} className="text-cyan-400" />
               <span className="text-xs font-bold text-gray-400">Phân bổ chi phí theo danh mục</span>
             </div>
@@ -309,7 +310,7 @@ function EditEntryModal({ entry, onSaved, onCancel }) {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-md shadow-2xl">
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-2 sm:mb-3 md:mb-4">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Edit2 size={14} className="text-violet-400" /> Chỉnh sửa khoản chi
@@ -321,7 +322,7 @@ function EditEntryModal({ entry, onSaved, onCancel }) {
             <div>
               <label className={LABEL}>Danh mục</label>
               <Tooltip text="Loại chi phí: sản xuất, AI tools, marketing, nhân sự..." position="top" maxWidth={200} className="w-full">
-                <select className={SELECT + ' text-xs'} value={form.category}
+                <select className={SELECT_LG} value={form.category}
                   onChange={e => setForm(p => ({ ...p, category: e.target.value }))}>
                   {Object.entries(CAT).map(([k, v]) => (
                     <option key={k} value={k} style={{ background: '#030712' }}>{v.label}</option>
@@ -332,7 +333,7 @@ function EditEntryModal({ entry, onSaved, onCancel }) {
             <div>
               <label className={LABEL}>Tháng</label>
               <Tooltip text="Tháng phát sinh chi phí (YYYY-MM)." position="top" maxWidth={180} className="w-full">
-                <input type="month" className={INPUT + ' text-xs'} value={form.period_month}
+                <input type="month" className={INPUT_LG} value={form.period_month}
                   onChange={e => setForm(p => ({ ...p, period_month: e.target.value }))} />
               </Tooltip>
             </div>
@@ -340,7 +341,7 @@ function EditEntryModal({ entry, onSaved, onCancel }) {
           <div>
             <label className={LABEL}>Số tiền (VNĐ)</label>
             <Tooltip text="Nhập lại số tiền (VNĐ). Ảnh hưởng đến tổng chi phí và ROI." position="right" maxWidth={220} className="w-full">
-              <input type="number" min="0" step="1000" className={INPUT + ' text-xs'}
+              <input type="number" min="0" step="1000" className={INPUT_LG}
                 value={form.amount_vnd} onChange={e => setForm(p => ({ ...p, amount_vnd: e.target.value }))}
                 placeholder="Số tiền VNĐ" />
             </Tooltip>
@@ -348,7 +349,7 @@ function EditEntryModal({ entry, onSaved, onCancel }) {
           <div>
             <label className={LABEL}>Mô tả</label>
             <Tooltip text="Mô tả chi tiết khoản chi này." position="right" maxWidth={200} className="w-full">
-              <input className={INPUT + ' text-xs'} value={form.description}
+              <input className={INPUT_LG} value={form.description}
                 onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
                 placeholder="Mô tả khoản chi (tuỳ chọn)" />
             </Tooltip>
@@ -407,33 +408,33 @@ function AddEntryForm({ universeId, onCreated }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <Tooltip text="Chọn loại chi phí để phân bổ đúng danh mục trong báo cáo ROI." position="top" maxWidth={220} className="w-full">
           <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-            className={SELECT + ' text-xs'}>
+            className={SELECT_LG}>
             {Object.entries(CAT).map(([k, v]) => (
               <option key={k} value={k} style={{ background: '#030712' }}>{v.label}</option>
             ))}
           </select>
         </Tooltip>
         <Tooltip text="Tháng phát sinh chi phí (YYYY-MM). Dùng để vẽ biểu đồ xu hướng theo tháng." position="top" maxWidth={220} className="w-full">
-          <input type="month" className={INPUT + ' text-xs'} value={form.period_month}
+          <input type="month" className={INPUT_LG} value={form.period_month}
             onChange={e => setForm(f => ({ ...f, period_month: e.target.value }))} />
         </Tooltip>
       </div>
 
       <Tooltip text="Số tiền VNĐ. Ví dụ: 500000 = 500 nghìn đồng. Đây là con số tính vào ROI." position="right" maxWidth={240} className="w-full">
-        <input type="number" min="0" step="1000" className={INPUT + ' text-xs'}
+        <input type="number" min="0" step="1000" className={INPUT_LG}
           value={form.amount_vnd} onChange={e => setForm(f => ({ ...f, amount_vnd: e.target.value }))}
           placeholder="Số tiền VNĐ *" />
       </Tooltip>
 
       <Tooltip text="Ghi chú về khoản chi: 'Thuê diễn viên tập 3', 'Boost post Facebook tháng 4'..." position="right" maxWidth={240} className="w-full">
-        <input className={INPUT + ' text-xs'} value={form.description}
+        <input className={INPUT_LG} value={form.description}
           onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
           placeholder="Mô tả (tuỳ chọn)" />
       </Tooltip>
 
       <Tooltip text="Lưu khoản chi vào hệ thống. Sẽ được tính ngay vào ROI Universe." position="top" maxWidth={220}>
         <button type="submit" disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all disabled:opacity-50">
+          className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold min-h-[44px] bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all disabled:opacity-50">
           {loading ? <Loader2 size={12} className="animate-spin" /> : <DollarSign size={12} />}
           {loading ? 'Đang ghi...' : 'Ghi nhận chi phí'}
         </button>
@@ -443,7 +444,7 @@ function AddEntryForm({ universeId, onCreated }) {
 }
 
 // ─── Entries Tab ──────────────────────────────────────────────────────────────
-function EntriesTab({ universeId, onCostChange }) {
+function EntriesTab({ universeId, onCostChange, isAdmin }) {
   const [entries, setEntries]         = useState([])
   const [loading, setLoading]         = useState(false)
   const [filterCat, setFilterCat]     = useState('')
@@ -481,7 +482,7 @@ function EntriesTab({ universeId, onCostChange }) {
   const months = [...new Set(entries.map(e => e.period_month).filter(Boolean))].sort().reverse()
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
       <div className="lg:col-span-1">
         <AddEntryForm universeId={universeId} onCreated={() => { load(); onCostChange?.() }} />
       </div>
@@ -489,8 +490,8 @@ function EntriesTab({ universeId, onCostChange }) {
       <div className="lg:col-span-2 space-y-3">
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <Tooltip text="Lọc danh sách theo loại danh mục chi phí." position="bottom" maxWidth={200} className="w-full">
-            <select className="px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50"
+          <Tooltip text="Lọc danh sách theo loại danh mục chi phí." position="bottom" maxWidth={200}>
+            <select className="px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50"
               value={filterCat} onChange={e => setFilterCat(e.target.value)}>
               <option value="" style={{ background: '#030712' }}>Tất cả danh mục</option>
               {Object.entries(CAT).map(([k, v]) => (
@@ -498,8 +499,8 @@ function EntriesTab({ universeId, onCostChange }) {
               ))}
             </select>
           </Tooltip>
-          <Tooltip text="Lọc theo tháng phát sinh chi phí." position="bottom" maxWidth={180} className="w-full">
-            <select className="px-3 py-1.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50"
+          <Tooltip text="Lọc theo tháng phát sinh chi phí." position="bottom" maxWidth={180}>
+            <select className="px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50"
               value={filterMonth} onChange={e => setFilterMonth(e.target.value)}>
               <option value="" style={{ background: '#030712' }}>Tất cả tháng</option>
               {months.map(m => <option key={m} value={m} style={{ background: '#030712' }}>{m}</option>)}
@@ -525,7 +526,7 @@ function EntriesTab({ universeId, onCostChange }) {
               const cfg = CAT[e.category] || CAT.other
               return (
                 <motion.div key={e.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                  className={CARD + ' px-3 py-2.5 flex items-center gap-3 hover:bg-gray-800/50 transition-colors'}>
+                  className={CARD + ' px-3 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3 hover:bg-gray-800/50 transition-colors'}>
                   <Tooltip text={`Danh mục: ${cfg.label}. Click để lọc.`} position="right" maxWidth={160}>
                     <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded shrink-0', cfg.bg, cfg.color)}>
                       {cfg.label}
@@ -534,7 +535,7 @@ function EntriesTab({ universeId, onCostChange }) {
                   <Tooltip text="Tháng phát sinh chi phí này." position="top" maxWidth={160}>
                     <span className="text-xs text-gray-600 shrink-0 w-14">{e.period_month || '—'}</span>
                   </Tooltip>
-                  <span className="text-xs text-gray-300 flex-1 truncate" title={e.description || ''}>
+                  <span className="text-xs text-gray-300 flex-1 min-w-0 truncate" title={e.description || ''}>
                     {e.description || '(không có mô tả)'}
                   </span>
                   <Tooltip text="Số tiền khoản chi (VNĐ). Được tính vào tổng chi phí và ROI." position="top" maxWidth={200}>
@@ -543,16 +544,18 @@ function EntriesTab({ universeId, onCostChange }) {
                   <div className="flex items-center gap-1 shrink-0">
                     <Tooltip text="Chỉnh sửa khoản chi này (số tiền, danh mục, mô tả, tháng)." position="left" maxWidth={220}>
                       <button onClick={() => setEditEntry(e)}
-                        className="p-1 rounded text-gray-600 hover:text-violet-400 hover:bg-violet-500/10 transition-all">
-                        <Edit2 size={11} />
+                        className={cn(ICON_BTN, 'hover:text-violet-400 hover:bg-violet-500/10')}>
+                        <Edit2 size={13} />
                       </button>
                     </Tooltip>
-                    <Tooltip text="Xoá vĩnh viễn khoản chi này. ROI sẽ được tính lại." position="left" maxWidth={220}>
-                      <button onClick={() => setConfirmDel(e.id)}
-                        className="p-1 rounded text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-all">
-                        <Trash2 size={11} />
-                      </button>
-                    </Tooltip>
+                    {isAdmin && (
+                      <Tooltip text="Xoá vĩnh viễn khoản chi này. ROI sẽ được tính lại. (Chỉ admin)" position="left" maxWidth={220}>
+                        <button onClick={() => setConfirmDel(e.id)}
+                          className={cn(ICON_BTN, 'hover:text-red-400 hover:bg-red-500/10')}>
+                          <Trash2 size={13} />
+                        </button>
+                      </Tooltip>
+                    )}
                   </div>
                 </motion.div>
               )
@@ -611,7 +614,7 @@ function TrendTab({ universeId }) {
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
       <div className="flex items-center justify-between">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center gap-2">
           <Activity size={14} className="text-violet-400" />
           <span className="text-sm font-bold text-gray-300">Chi phí theo tháng</span>
         </div>
@@ -630,7 +633,7 @@ function TrendTab({ universeId }) {
               const pct = maxVal > 0 ? (t.total / maxVal * 100) : 0
               return (
                 <div key={t.month} className="relative flex-1 flex flex-col items-center gap-1 group/bar h-full justify-end">
-                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 px-2 py-1 bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-200 whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 px-2 py-1 bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-200 whitespace-nowrap opacity-0 group-hover/bar:opacity-100 group-active/bar:opacity-100 transition-opacity pointer-events-none">
                     {t.month}<br />{fmtVnd(t.total)} ₫
                   </div>
                   <motion.div
@@ -736,15 +739,15 @@ function AIAnalysisTab({ universeId }) {
   const snap = analysis?.report_snapshot || {}
 
   return (
-    <div className="space-y-2 sm:space-y-3 md:space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          <Brain size={14} className="text-violet-400" />
-          <span className="text-sm font-bold text-gray-300">
+    <div className="space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Brain size={14} className="text-violet-400 shrink-0" />
+          <span className="text-sm font-bold text-gray-300 flex-1 min-w-0 truncate">
             Kết quả AI — {analysis?.universe_name}
           </span>
         </div>
-        <Tooltip text="Chạy lại phân tích với dữ liệu mới nhất." position="left" maxWidth={200}>
+        <Tooltip text="Chạy lại phân tích với dữ liệu mới nhất." position="left" maxWidth={200} className="shrink-0">
           <button onClick={run} disabled={loading} className={BTN_GHOST + ' text-xs'}>
             <RefreshCw size={12} /> Phân tích lại
           </button>
@@ -787,7 +790,7 @@ function AIAnalysisTab({ universeId }) {
           <p className="text-xs text-gray-500 font-bold mb-2 flex items-center gap-1.5">
             <Brain size={11} className="text-violet-400" /> Tóm tắt tình hình
           </p>
-          <p className="text-xs text-gray-300 leading-relaxed">{a.summary}</p>
+          <p className="text-xs text-gray-300 leading-relaxed break-words">{a.summary}</p>
         </div>
       )}
 
@@ -795,7 +798,7 @@ function AIAnalysisTab({ universeId }) {
       {a.roi_diagnosis && (
         <div className={CARD + ' p-4'}>
           <p className="text-xs text-gray-500 font-bold mb-2">Chẩn đoán ROI</p>
-          <p className="text-xs text-gray-300 leading-relaxed mb-2">{a.roi_diagnosis}</p>
+          <p className="text-xs text-gray-300 leading-relaxed mb-2 break-words">{a.roi_diagnosis}</p>
           {snap.roi_percent != null && <ROIBar roi={snap.roi_percent} />}
         </div>
       )}
@@ -812,8 +815,8 @@ function AIAnalysisTab({ universeId }) {
                   <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded inline-block mb-1.5', cfg.bg, cfg.color)}>
                     {cfg.label}
                   </span>
-                  <p className="text-xs text-gray-400 leading-relaxed">{ci.insight}</p>
-                  {ci.action && <p className="text-xs text-violet-400 mt-1.5">→ {ci.action}</p>}
+                  <p className="text-xs text-gray-400 leading-relaxed break-words">{ci.insight}</p>
+                  {ci.action && <p className="text-xs text-violet-400 mt-1.5 leading-relaxed break-words">→ {ci.action}</p>}
                 </div>
               )
             })}
@@ -831,7 +834,8 @@ function AIAnalysisTab({ universeId }) {
             <ul className="space-y-1.5">
               {a.cost_reduction.map((tip, i) => (
                 <li key={i} className="text-xs text-gray-400 flex items-start gap-1.5">
-                  <span className="text-red-500 mt-0.5 shrink-0">↓</span> {tip}
+                  <span className="text-red-500 mt-0.5 shrink-0">↓</span>
+                  <span className="min-w-0 break-words leading-relaxed">{tip}</span>
                 </li>
               ))}
             </ul>
@@ -845,7 +849,8 @@ function AIAnalysisTab({ universeId }) {
             <ul className="space-y-1.5">
               {a.revenue_boost.map((tip, i) => (
                 <li key={i} className="text-xs text-gray-400 flex items-start gap-1.5">
-                  <span className="text-green-500 mt-0.5 shrink-0">↑</span> {tip}
+                  <span className="text-green-500 mt-0.5 shrink-0">↑</span>
+                  <span className="min-w-0 break-words leading-relaxed">{tip}</span>
                 </li>
               ))}
             </ul>
@@ -861,7 +866,7 @@ function AIAnalysisTab({ universeId }) {
               <p className="text-xs text-gray-500 font-bold mb-2 flex items-center gap-1.5">
                 <Target size={11} className="text-cyan-400" /> Dự báo ROI 3 tháng
               </p>
-              <p className="text-xs text-gray-300 leading-relaxed">{a.roi_forecast_3m}</p>
+              <p className="text-xs text-gray-300 leading-relaxed break-words">{a.roi_forecast_3m}</p>
             </div>
           )}
           {a.pivot_strategy && (
@@ -869,7 +874,7 @@ function AIAnalysisTab({ universeId }) {
               <p className="text-xs text-gray-500 font-bold mb-2 flex items-center gap-1.5">
                 <ShieldAlert size={11} className="text-orange-400" /> Chiến lược pivot
               </p>
-              <p className="text-xs text-gray-300 leading-relaxed">{a.pivot_strategy}</p>
+              <p className="text-xs text-gray-300 leading-relaxed break-words">{a.pivot_strategy}</p>
             </div>
           )}
         </div>
@@ -895,7 +900,17 @@ function GlobalReportTab() {
   useEffect(() => { load() }, [load])
 
   if (loading) return <LoadingState text="Đang tải báo cáo toàn cục..." />
-  if (!report) return null
+  if (!report) return (
+    <div className="text-center text-gray-600 py-16 rounded-xl border border-dashed border-gray-800">
+      <Globe size={28} className="mx-auto mb-2 opacity-30" />
+      <p className="text-sm">Không thể tải báo cáo toàn cục.</p>
+      <Tooltip text="Thử tải lại báo cáo toàn cục." position="top">
+        <button onClick={load} className={`${BTN_GHOST} text-xs mt-3 mx-auto`}>
+          <RefreshCw size={12} /> Thử lại
+        </button>
+      </Tooltip>
+    </div>
+  )
 
   const totalInvested = report.total_invested_vnd ?? 0
   const totalRevenue  = report.total_revenue_vnd ?? 0
@@ -949,7 +964,7 @@ function GlobalReportTab() {
                 {isWarning
                   ? <AlertTriangle size={12} className="flex-shrink-0 mt-0.5" />
                   : <CheckCircle2 size={12} className="flex-shrink-0 mt-0.5" />}
-                <span>{a.message}</span>
+                <span className="min-w-0 break-words">{a.message}</span>
               </div>
             )
           })}
@@ -982,7 +997,7 @@ function GlobalReportTab() {
                     <Tooltip text={`Hạng #${i + 1} xếp theo ROI giảm dần.`} position="right" maxWidth={180}>
                       <span className="text-xs font-black text-gray-600 w-6 shrink-0">#{i + 1}</span>
                     </Tooltip>
-                    <span className="text-sm font-bold text-gray-200 flex-1 truncate">{u.universe_name}</span>
+                    <span className="text-sm font-bold text-gray-200 flex-1 min-w-0 truncate">{u.universe_name}</span>
                     <Tooltip text={`ROI: ${roi != null ? `${roi > 0 ? '+' : ''}${roi.toFixed(1)}%` : '—'}. Trạng thái: ${rl.text}`} position="left" maxWidth={220}>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <RoiIcon size={13} className={rl.color} />
@@ -1005,7 +1020,7 @@ function GlobalReportTab() {
                     </Tooltip>
                   </div>
                   {u.recommendation && (
-                    <p className="text-xs italic text-gray-600 mt-2 border-l-2 border-gray-700 pl-2.5 leading-relaxed">
+                    <p className="text-xs italic text-gray-600 mt-2 border-l-2 border-gray-700 pl-2.5 leading-relaxed break-words">
                       {u.recommendation}
                     </p>
                   )}
@@ -1040,6 +1055,8 @@ function EmptyState({ icon: Icon, text }) {
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function BudgetPage() {
+  const { user }                          = useAuth()
+  const isAdmin                           = ['admin', 'superadmin', 'manager'].includes(user?.role)
   const [universes, setUniverses]         = useState([])
   const [universeId, setUniverseId]       = useState('')
   const [tab, setTab]                     = useState('overview')
@@ -1076,8 +1093,8 @@ export default function BudgetPage() {
       tip: 'Biểu đồ cột chi phí theo từng tháng. Cần nhập Tháng khi ghi chi phí.' },
     { id: 'ai',       label: 'AI Phân Tích', icon: Brain,
       tip: 'AI CFO phân tích chuyên sâu: cắt giảm, tăng doanh thu, dự báo ROI 3 tháng, chiến lược pivot.' },
-    { id: 'global',   label: 'Toàn Cục',     icon: Globe,
-      tip: 'Tổng hợp tất cả Universe: xếp hạng theo ROI, cảnh báo lỗ, tổng đầu tư & doanh thu toàn hệ thống.' },
+    ...(isAdmin ? [{ id: 'global', label: 'Toàn Cục', icon: Globe,
+      tip: 'Tổng hợp tất cả Universe: xếp hạng theo ROI, cảnh báo lỗ, tổng đầu tư & doanh thu toàn hệ thống. (Chỉ admin)' }] : []),
   ]
 
   const needsUniverse = tab !== 'global'
@@ -1097,9 +1114,9 @@ export default function BudgetPage() {
           </div>
 
           {needsUniverse && (
-            <Tooltip text="Chọn Universe để xem báo cáo ngân sách riêng. Mỗi Universe có ROI và chi phí độc lập." position="bottom" maxWidth={280}>
+            <Tooltip text="Chọn Universe để xem báo cáo ngân sách riêng. Mỗi Universe có ROI và chi phí độc lập." position="bottom" maxWidth={280} className="w-full sm:w-auto min-w-0">
               <select value={universeId} onChange={e => { setUniverseId(e.target.value); setReport(null) }}
-                className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50 min-w-[180px]">
+                className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50 w-full sm:w-auto sm:min-w-[180px] max-w-full">
                 <option value="" style={{ background: '#030712' }}>— Chọn Universe —</option>
                 {universes.map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
               </select>
@@ -1108,14 +1125,14 @@ export default function BudgetPage() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-1 mt-4 flex-wrap">
+        <div className="flex gap-1 mt-4 overflow-x-auto pb-1">
           {TABS.map(t => {
             const Icon = t.icon
             const active = tab === t.id
             return (
-              <Tooltip key={t.id} text={t.tip} position="bottom" maxWidth={240}>
+              <Tooltip key={t.id} text={t.tip} position="bottom" maxWidth={240} className="shrink-0">
                 <button onClick={() => setTab(t.id)}
-                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0',
                     active
                       ? 'bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow'
                       : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60')}>
@@ -1145,6 +1162,7 @@ export default function BudgetPage() {
                 <EntriesTab
                   universeId={parseInt(universeId)}
                   onCostChange={() => setReportKey(k => k + 1)}
+                  isAdmin={isAdmin}
                 />
               )}
               {tab === 'trend' && universeId && (
@@ -1153,7 +1171,7 @@ export default function BudgetPage() {
               {tab === 'ai' && universeId && (
                 <AIAnalysisTab universeId={parseInt(universeId)} key={universeId} />
               )}
-              {tab === 'global' && <GlobalReportTab />}
+              {tab === 'global' && isAdmin && <GlobalReportTab />}
             </motion.div>
           </AnimatePresence>
         )}
