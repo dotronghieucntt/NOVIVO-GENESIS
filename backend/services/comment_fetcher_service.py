@@ -10,6 +10,7 @@ Chiến lược theo platform:
 Trả về list[{text, author, likes, count}] — cùng shape với ingest_comments.
 """
 from __future__ import annotations
+import asyncio
 import ipaddress
 import logging
 import re
@@ -20,16 +21,28 @@ log = logging.getLogger(__name__)
 
 MAX_COMMENTS_PER_URL = 50
 MAX_WEBPAGE_BYTES = 2 * 1024 * 1024  # 2MB — đủ cho HTML tĩnh, tránh tải file/video khổng lồ
+MAX_REDIRECT_HOPS = 5
+
+
+def _host_matches(host: str, domains: tuple[str, ...]) -> bool:
+    """True nếu host bằng đúng domain hoặc là subdomain của nó.
+
+    Dùng so khớp theo nhãn thay vì `in` — `"youtube.com" in host` cho kết quả
+    đúng với youtube.com.evil.com, khiến URL của attacker được định tuyến sang
+    nhánh yt-dlp.
+    """
+    host = (host or "").lower().rstrip(".")
+    return any(host == d or host.endswith("." + d) for d in domains)
 
 
 def detect_platform(url: str) -> str:
     """Phân loại URL theo hostname → 'youtube' | 'tiktok' | 'facebook' | 'webpage'."""
-    host = (urlparse(url).netloc or "").lower()
-    if "youtube.com" in host or "youtu.be" in host:
+    host = (urlparse(url).hostname or "").lower()
+    if _host_matches(host, ("youtube.com", "youtu.be")):
         return "youtube"
-    if "tiktok.com" in host:
+    if _host_matches(host, ("tiktok.com",)):
         return "tiktok"
-    if "facebook.com" in host or "fb.watch" in host or "fb.com" in host:
+    if _host_matches(host, ("facebook.com", "fb.watch", "fb.com")):
         return "facebook"
     return "webpage"
 
@@ -101,7 +114,6 @@ def _ytdlp_extract(url: str) -> list[dict]:
 
 async def _fetch_via_ytdlp(url: str) -> list[dict]:
     """yt-dlp extract_comments trong thread pool + timeout cứng 60s."""
-    import asyncio
     loop = asyncio.get_event_loop()
     try:
         comments = await asyncio.wait_for(
@@ -183,28 +195,49 @@ async def _fetch_webpage(url: str) -> list[dict]:
         "Accept-Language": "vi,en;q=0.8",
         "Accept": "text/html,application/xhtml+xml",
     }
+    # follow_redirects=False: httpx đi theo redirect mà không hỏi lại, nên một
+    # URL public hợp lệ có thể trả 302 sang 127.0.0.1 / 169.254.169.254 và vượt
+    # qua _is_public_url vốn chỉ chạy một lần trên URL gốc. Tự lặp và kiểm tra
+    # lại từng chặng.
+    html = ""
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(20.0, connect=8.0),
-            follow_redirects=True, headers=headers,
+            follow_redirects=False, headers=headers,
         ) as client:
-            async with client.stream("GET", url) as resp:
-                if resp.status_code >= 400:
-                    log.warning("webpage %s status %s", url, resp.status_code)
-                    return []
-                content_type = resp.headers.get("content-type", "").lower()
-                if content_type and not any(t in content_type for t in ("text/html", "text/plain", "xml")):
-                    log.warning("webpage %s content-type không hỗ trợ: %s", url, content_type)
-                    return []
-                chunks: list[bytes] = []
-                total = 0
-                async for chunk in resp.aiter_bytes():
-                    total += len(chunk)
-                    if total > MAX_WEBPAGE_BYTES:
-                        log.warning("webpage %s vượt quá %d bytes — cắt bớt", url, MAX_WEBPAGE_BYTES)
-                        break
-                    chunks.append(chunk)
-                html = b"".join(chunks).decode("utf-8", errors="ignore")
+            current = url
+            for _ in range(MAX_REDIRECT_HOPS):
+                async with client.stream("GET", current) as resp:
+                    if resp.status_code in (301, 302, 303, 307, 308):
+                        location = resp.headers.get("location")
+                        if not location:
+                            log.warning("webpage %s redirect %s thiếu Location", current, resp.status_code)
+                            return []
+                        current = str(httpx.URL(current).join(location))
+                        if not await asyncio.to_thread(_is_public_url, current):
+                            log.warning("webpage %s redirect tới host bị chặn: %s", url, current)
+                            return []
+                        continue
+                    if resp.status_code >= 400:
+                        log.warning("webpage %s status %s", current, resp.status_code)
+                        return []
+                    content_type = resp.headers.get("content-type", "").lower()
+                    if content_type and not any(t in content_type for t in ("text/html", "text/plain", "xml")):
+                        log.warning("webpage %s content-type không hỗ trợ: %s", current, content_type)
+                        return []
+                    chunks: list[bytes] = []
+                    total = 0
+                    async for chunk in resp.aiter_bytes():
+                        total += len(chunk)
+                        if total > MAX_WEBPAGE_BYTES:
+                            log.warning("webpage %s vượt quá %d bytes — cắt bớt", current, MAX_WEBPAGE_BYTES)
+                            break
+                        chunks.append(chunk)
+                    html = b"".join(chunks).decode("utf-8", errors="ignore")
+                    break
+            else:
+                log.warning("webpage %s vượt quá %d redirect", url, MAX_REDIRECT_HOPS)
+                return []
     except Exception as exc:
         log.warning("webpage fetch fail %s: %s", url, exc)
         return []
@@ -242,7 +275,6 @@ async def fetch_from_url(url: str) -> tuple[list[dict], str, str | None]:
     """
     platform = detect_platform(url)
 
-    import asyncio
     is_safe = await asyncio.to_thread(_is_public_url, url)
     if not is_safe:
         return [], platform, "Không thể truy cập link này — kiểm tra lại đường dẫn (không tồn tại hoặc bị chặn vì lý do bảo mật)"
