@@ -4,7 +4,7 @@ import path from 'path'
 import http from 'http'
 
 // Intercepts GET /novivo-genesis-health and probes the backend from Node.js.
-// The browser calls localhost:5173/novivo-genesis-health (always succeeds) and
+// The browser calls localhost:5174/novivo-genesis-health (always succeeds) and
 // never makes a direct TCP connection to port 8001, eliminating
 // ERR_CONNECTION_REFUSED from the browser console.
 function backendHealthPlugin() {

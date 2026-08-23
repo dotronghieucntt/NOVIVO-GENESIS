@@ -20,13 +20,13 @@ if not BACKEND_PYTHON.exists():
 
 PUBLIC_URL = "https://genesis.novivo.net"
 BACKEND_URL = "http://127.0.0.1:8001/health"
-FRONTEND_URL = "http://127.0.0.1:5173/"
-TUNNEL_METRICS_URLS = ["http://127.0.0.1:20241/metrics", "http://127.0.0.1:20243/metrics"]
+FRONTEND_URL = "http://127.0.0.1:5174/"
+TUNNEL_METRICS_URLS = ["http://127.0.0.1:20249/metrics"]
 CLOUDFLARED_SERVICE = "cloudflared"
 CLOUDFLARED_EXE = Path(r"C:\Program Files (x86)\cloudflared\cloudflared.exe")
 CLOUDFLARED_USER_CONFIG = Path.home() / ".cloudflared" / "config.yml"
 GENESIS_HOSTNAME = "genesis.novivo.net"
-GENESIS_SERVICE = "http://localhost:5173"
+GENESIS_SERVICE = "http://localhost:5174"
 CHECK_INTERVAL_MS = 4000
 LOCK_FILE = ROOT / ".watchdog.pid"
 
@@ -240,7 +240,7 @@ class WatchdogApp(tk.Tk):
         self.health_lock = threading.Lock()
         npm_command = "npm.cmd" if os.name == "nt" else "npm"
         self.backend = ManagedProcess("Backend", [str(BACKEND_PYTHON), "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8001"], BACKEND_DIR, BACKEND_URL, BACKEND_URL)
-        self.frontend = ManagedProcess("Frontend", [npm_command, "run", "dev", "--", "--host", "127.0.0.1"], FRONTEND_DIR, FRONTEND_URL, FRONTEND_URL)
+        self.frontend = ManagedProcess("Frontend", [npm_command, "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"], FRONTEND_DIR, FRONTEND_URL, FRONTEND_URL)
         self.user_tunnel: subprocess.Popen | None = None
         self.configure_styles()
         self.build_ui()
@@ -291,7 +291,7 @@ class WatchdogApp(tk.Tk):
         body.columnconfigure((0, 1, 2), weight=1, uniform="cards")
         body.rowconfigure(1, weight=1)
         self.backend_card = ServiceCard(body, "Backend", "FastAPI - 127.0.0.1:8001")
-        self.frontend_card = ServiceCard(body, "Frontend", "Vite - 127.0.0.1:5173")
+        self.frontend_card = ServiceCard(body, "Frontend", "Vite - 127.0.0.1:5174")
         self.tunnel_card = ServiceCard(body, "Cloudflare Tunnel", "genesis.novivo.net")
         self.backend_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         self.frontend_card.grid(row=0, column=1, sticky="nsew", padx=8)
@@ -440,7 +440,7 @@ class WatchdogApp(tk.Tk):
             clear_process = False
         else:
             clear_process = True
-            port = 8001 if service.health_url == BACKEND_URL else 5173
+            port = 8001 if service.health_url == BACKEND_URL else 5174
             attached_pid = port_listener_pid(port)
             ok, detail = http_ok(service.health_url, timeout=2)
             if ok:

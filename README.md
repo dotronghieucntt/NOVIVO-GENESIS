@@ -192,7 +192,7 @@ npm install
 
 # Chế độ dev (browser)
 npm run dev
-# Mở http://localhost:5173
+# Mở http://localhost:5174
 
 # Chế độ Electron (desktop window)
 npm run electron:dev

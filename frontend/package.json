@@ -6,13 +6,13 @@
   "author": "NOVIVO GENESIS <support@novivo.net>",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "electron": "electron .",
     "backend:dev": "cd .. && python watchdog.py",
-    "electron:frontend": "concurrently -n vite,electron \"vite\" \"wait-on http://localhost:5173 http://localhost:8001/health && cmd /c set ELECTRON_RUN_AS_NODE=&& electron . --no-sandbox\"",
-    "electron:dev": "concurrently -n watchdog,vite,electron \"npm run backend:dev\" \"vite --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://localhost:5173 http://127.0.0.1:8001/health && electron . --no-sandbox\"",
+    "electron:frontend": "concurrently -n vite,electron \"vite\" \"wait-on http://localhost:5174 http://localhost:8001/health && cmd /c set ELECTRON_RUN_AS_NODE=&& electron . --no-sandbox\"",
+    "electron:dev": "concurrently -n watchdog,vite,electron \"npm run backend:dev\" \"vite --host 127.0.0.1 --port 5174 --strictPort\" \"wait-on http://localhost:5174 http://127.0.0.1:8001/health && electron . --no-sandbox\"",
     "electron:build": "vite build && electron-builder"
   },
   "dependencies": {

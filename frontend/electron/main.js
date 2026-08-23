@@ -59,7 +59,7 @@ function createWindow() {
   })
 
   const url = isDev
-    ? 'http://localhost:5173'
+    ? 'http://localhost:5174'
     : `file://${path.join(__dirname, '../dist/index.html')}`
 
   mainWindow.loadURL(url)
@@ -81,7 +81,7 @@ app.whenReady().then(() => {
   startBackend()
 
   // Enforce Content-Security-Policy for production (packaged) builds.
-  // Dev loads http://localhost:5173 which needs unsafe-eval for Vite HMR,
+  // Dev loads http://localhost:5174 which needs unsafe-eval for Vite HMR,
   // so CSP is only injected when the app is packaged.
   if (!isDev) {
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {

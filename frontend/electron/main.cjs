@@ -372,7 +372,7 @@ async function createWindow() {
     global.log.info('Loading app:', appUrl)
     await mainWindow.loadURL(appUrl)
   } else {
-    mainWindow.loadURL('http://localhost:5173')
+    mainWindow.loadURL('http://localhost:5174')
     mainWindow.once('ready-to-show', () => {
       mainWindow.show()
       if (shouldOpenDevTools) mainWindow.webContents.openDevTools()
@@ -385,7 +385,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
 
   // Enforce Content-Security-Policy for production (packaged) builds.
-  // Dev loads http://localhost:5173 which needs unsafe-eval for Vite HMR,
+  // Dev loads http://localhost:5174 which needs unsafe-eval for Vite HMR,
   // so we only inject CSP when the app is actually packaged.
   if (!isDev) {
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
