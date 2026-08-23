@@ -65,7 +65,7 @@ class PowerMap(Base):
 
     # ── TẦNG 2: CẤU TRÚC QUYỀN LỰC NỘI BỘ (Company Power) ──────────────
     # Lưu cấu trúc quyền lực công ty của Founder
-    # (thường giống mẫu NOVIVO nhưng Founder có thể tùy chỉnh)
+    # (thường giống mẫu NOVIVO GENESIS nhưng Founder có thể tùy chỉnh)
     company_tiers       = Column(JSON, nullable=True)   # [{tier, name, rights, responsibilities, limits}]
     company_laws        = Column(JSON, nullable=True)   # [{law_id, name, description, mechanism}]
 
@@ -79,7 +79,7 @@ class PowerMap(Base):
     # }]
 
     philosophy_summary  = Column(Text, nullable=True)  # Core philosophy (1-3 câu)
-    philosophy_brand    = Column(String(200), nullable=True)  # NOVIVO's equivalent of "ước mơ thành hiện thực"
+    philosophy_brand    = Column(String(200), nullable=True)  # NOVIVO GENESIS's equivalent of "ước mơ thành hiện thực"
 
     # Meta
     confidence_score    = Column(Integer, default=0)   # 0-100

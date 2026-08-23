@@ -1,5 +1,5 @@
 """
-NOVIVO — Phong Ban AI (Department Router)
+NOVIVO GENESIS — Phong Ban AI (Department Router)
 
 Endpoints:
   POST /api/department/run/{universe_id}     — Chay full phien lam viec cho 1 universe
@@ -177,6 +177,20 @@ async def run_department_session(
     # Tao session truoc de co session_id (background_task se chay tiep)
     from datetime import datetime, timezone
     from models.department import DeptSession, DeptSessionStatus
+
+    # Chan 2 phien chay song song cho cung 1 universe (double-click / 2 tab) —
+    # workflow ket thuc bang run_orchestrator(), chay chong cheo se tranh nhau
+    # cung 1 episode_number va lang phi token AI.
+    active_session = db.query(DeptSession).filter(
+        DeptSession.universe_id == universe_id,
+        DeptSession.status.in_([DeptSessionStatus.running, DeptSessionStatus.escalated]),
+    ).first()
+    if active_session:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Phòng ban đang chạy phiên #{active_session.id} cho universe này — vui lòng đợi hoàn thành trước khi chạy phiên mới.",
+        )
+
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     session = DeptSession(
         universe_id=universe_id,

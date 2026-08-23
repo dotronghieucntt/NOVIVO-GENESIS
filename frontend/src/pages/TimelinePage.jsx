@@ -79,8 +79,8 @@ function ConfirmModal({ title, message, onConfirm, onCancel }) {
           <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-red-500/15">
             <AlertTriangle size={20} className="text-red-400" />
           </div>
-          <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <h3 className="text-sm font-semibold text-white text-center break-words">{title}</h3>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
@@ -112,7 +112,7 @@ function Modal({ title, icon: Icon, iconBg = 'bg-violet-500/15', onClose, childr
             {Icon && <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center', iconBg)}><Icon size={18} className="text-violet-400" /></div>}
             <h2 className="text-sm font-semibold text-white">{title}</h2>
           </div>
-          <button onClick={onClose} className={ICON_BTN}><X size={15} /></button>
+          <button onClick={onClose} className={cn(ICON_BTN, 'min-w-[40px] min-h-[40px] inline-flex items-center justify-center')}><X size={15} /></button>
         </div>
         {children}
       </motion.div>
@@ -155,7 +155,7 @@ function CompleteNodeModal({ node, onClose, onDone }) {
     <Modal title="Hoàn thành Node" icon={CheckCircle2} iconBg="bg-green-500/15" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <div className="rounded-xl bg-gray-800/50 px-3 py-2.5 text-xs text-gray-400 leading-relaxed">
-          <span className="text-white font-medium">{node.emoji ?? '⚪'} {node.title}</span>
+          <span className="text-white font-medium break-words">{node.emoji ?? '⚪'} {node.title}</span>
           <br />Đánh dấu sự kiện đã xảy ra, cập nhật số tập và cán cân quyền lực.
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -491,7 +491,7 @@ function NodeCard({ node, onRefresh, onComplete, onEdit }) {
           <span className="text-base leading-none flex-shrink-0">{node.emoji ?? tCfg.emoji ?? '⚫'}</span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium text-white/90 truncate">{node.title}</span>
+              <span className="text-sm font-medium text-white/90 truncate min-w-0">{node.title}</span>
               {node.ep_label && node.ep_label !== 'Chưa xác định tập' && (
                 <span className="text-[10px] text-white/25 bg-white/5 px-1.5 py-0.5 rounded">{node.ep_label}</span>
               )}
@@ -524,19 +524,19 @@ function NodeCard({ node, onRefresh, onComplete, onEdit }) {
                   </Tooltip>
                 )}
 
-                {node.description && <p className="text-xs text-white/50 mt-2 leading-relaxed">{node.description}</p>}
+                {node.description && <p className="text-xs text-white/50 mt-2 leading-relaxed break-words max-w-3xl">{node.description}</p>}
 
                 {node.agent_reasoning && (
                   <div className="rounded-lg bg-violet-500/5 border border-violet-500/15 px-3 py-2">
                     <div className="text-[10px] text-violet-400/70 font-medium mb-1 flex items-center gap-1"><Brain size={9} /> Lý do AI đề xuất</div>
-                    <p className="text-[11px] text-white/50 leading-relaxed">{node.agent_reasoning}</p>
+                    <p className="text-xs text-white/50 leading-relaxed break-words max-w-3xl">{node.agent_reasoning}</p>
                   </div>
                 )}
 
                 {node.consequences && (
                   <div className="rounded-lg bg-amber-500/5 border border-amber-500/15 px-3 py-2">
                     <div className="text-[10px] text-amber-400/70 font-medium mb-1 flex items-center gap-1"><Zap size={9} /> Hệ quả</div>
-                    <p className="text-[11px] text-white/50 leading-relaxed">{node.consequences}</p>
+                    <p className="text-xs text-white/50 leading-relaxed break-words max-w-3xl">{node.consequences}</p>
                   </div>
                 )}
 
@@ -557,7 +557,7 @@ function NodeCard({ node, onRefresh, onComplete, onEdit }) {
                     <div className="flex flex-wrap gap-1">
                       {node.seeds_planted.map((s, i) => (
                         <Tooltip key={i} text={s.target_episode ? `Dự kiến reveal ở tập ${s.target_episode}` : 'Chưa xác định tập reveal'} position="top">
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300/70 border border-amber-500/15 cursor-default">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300/70 border border-amber-500/15 cursor-default break-words">
                             {typeof s === 'string' ? s : (s.detail ?? JSON.stringify(s))}
                             {s.target_episode && <span className="text-amber-500/50 ml-1">(t.{s.target_episode})</span>}
                           </span>
@@ -573,13 +573,13 @@ function NodeCard({ node, onRefresh, onComplete, onEdit }) {
                     <>
                       <Tooltip text="Đánh dấu sự kiện này đã thực sự xảy ra — nhập số tập và hệ quả." position="top">
                         <button onClick={() => onComplete(node)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-green-600/20 hover:bg-green-600/40 text-green-300 transition-colors">
+                          className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs bg-green-600/20 hover:bg-green-600/40 text-green-300 transition-colors">
                           <CheckCircle2 size={11} /> Hoàn thành
                         </button>
                       </Tooltip>
                       <Tooltip text="Chọn đây là hướng câu chuyện chính — các hướng cùng cha sẽ bị bỏ qua." position="top" maxWidth={240}>
                         <button onClick={doChoose} disabled={choosing}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 disabled:opacity-50 transition-colors">
+                          className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 disabled:opacity-50 transition-colors">
                           {choosing ? <Loader2 size={11} className="animate-spin" /> : <Navigation size={11} />} Chọn hướng này
                         </button>
                       </Tooltip>
@@ -587,13 +587,13 @@ function NodeCard({ node, onRefresh, onComplete, onEdit }) {
                   )}
                   <Tooltip text="Chỉnh sửa thông tin node (tiêu đề, mô tả, hệ quả, cán cân)." position="top">
                     <button onClick={() => onEdit(node)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-white/50 transition-colors">
+                      className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs bg-white/5 hover:bg-white/10 text-white/50 transition-colors">
                       <Pencil size={11} /> Sửa
                     </button>
                   </Tooltip>
                   <Tooltip text="Xóa vĩnh viễn node này. Các node con cũng bị xóa theo (admin)." position="top" maxWidth={240}>
                     <button onClick={() => setConfirmDel(true)} disabled={deleting}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-rose-600/10 hover:bg-rose-600/25 text-rose-400/60 disabled:opacity-50 transition-colors ml-auto">
+                      className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs bg-rose-600/10 hover:bg-rose-600/25 text-rose-400/60 disabled:opacity-50 transition-colors ml-auto">
                       {deleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />} Xóa
                     </button>
                   </Tooltip>
@@ -640,14 +640,14 @@ function PowerBalanceBar({ pb }) {
         </Tooltip>
       </div>
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-[10px] text-white/40 w-14 text-right flex-shrink-0">Phe A</span>
           <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
             <div className="h-full bg-blue-500/70 rounded-full transition-all duration-500" style={{ width: `${a}%` }} />
           </div>
           <span className="text-[10px] text-blue-400 font-semibold w-8 text-right">{a}%</span>
         </div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-[10px] text-white/40 w-14 text-right flex-shrink-0">Phe B</span>
           <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
             <div className="h-full bg-rose-500/70 rounded-full transition-all duration-500" style={{ width: `${b}%` }} />
@@ -655,7 +655,7 @@ function PowerBalanceBar({ pb }) {
           <span className="text-[10px] text-rose-400 font-semibold w-8 text-right">{b}%</span>
         </div>
       </div>
-      {pb.recommendation && <p className="text-[11px] text-white/40 leading-relaxed border-t border-white/5 pt-2">{pb.recommendation}</p>}
+      {pb.recommendation && <p className="text-xs text-white/40 leading-relaxed break-words max-w-3xl border-t border-white/5 pt-2">{pb.recommendation}</p>}
       <p className="text-[10px] text-white/20">Vùng lý tưởng: {pb.ideal_range ?? '55-45 đến 65-35'}</p>
     </div>
   )
@@ -720,7 +720,7 @@ export default function TimelinePage() {
     } catch { toast.error('Không tải được prompt block.') }
   }
 
-  useEffect(() => { if (tab === 3 && universeId) loadBlock() }, [tab, universeId])
+  useEffect(() => { if (tab === 3 && universeId) loadBlock() }, [tab, universeId, currentEpisode])
 
   function openComplete(node) { setModalNode(node); setModal('complete') }
   function openEdit(node)     { setModalNode(node); setModal('edit')     }
@@ -753,7 +753,7 @@ export default function TimelinePage() {
             </h1>
             <p className="text-xs text-white/40 mt-1">Cây quyết định · Hạt giống · Phân nhánh · Cán cân quyền lực</p>
           </div>
-          <div className="flex items-center gap-2 flex-nowrap">
+          <div className="flex items-center gap-2 flex-wrap">
             {universes.length > 0 && (
               <Tooltip text="Chọn Universe để xem timeline của nó." position="bottom">
                 <select className="min-w-[180px] px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-violet-500/50 cursor-pointer"
@@ -772,7 +772,7 @@ export default function TimelinePage() {
               </div>
             </Tooltip>
             <Tooltip text="Làm mới tất cả dữ liệu." position="bottom">
-              <button onClick={load} disabled={loading} className={ICON_BTN}>
+              <button onClick={load} disabled={loading} className={cn(ICON_BTN, 'min-w-[40px] min-h-[40px] inline-flex items-center justify-center')}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
@@ -780,13 +780,13 @@ export default function TimelinePage() {
               <>
                 <Tooltip text="Thêm node sự kiện thủ công vào timeline." position="bottom">
                   <button onClick={() => setModal('add')}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-600/20 hover:bg-green-600/40 text-xs text-green-300 transition-colors">
+                    className="flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-green-600/20 hover:bg-green-600/40 text-xs text-green-300 transition-colors">
                     <Plus size={12} /> Thêm Node
                   </button>
                 </Tooltip>
                 <Tooltip text="AI phân tích lịch sử và sinh 2-5 hướng phát triển tiềm năng tiếp theo. Cần có node đã hoàn thành." position="bottom" maxWidth={280}>
                   <button onClick={() => setModal('generate')} disabled={happenedNodes.length === 0}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-violet-600/20 hover:bg-violet-600/40 text-xs text-violet-300 disabled:opacity-40 transition-colors">
+                    className="flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-violet-600/20 hover:bg-violet-600/40 text-xs text-violet-300 disabled:opacity-40 transition-colors">
                     <Sparkles size={12} /> AI Sinh Hướng
                   </button>
                 </Tooltip>
@@ -825,7 +825,7 @@ export default function TimelinePage() {
         <div className="flex-1 overflow-auto">
           {/* Stats */}
           {total > 0 && (
-            <div className="px-4 pt-3 sm:pt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="px-4 sm:px-6 pt-3 sm:pt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
               {[
                 { label: 'Tổng Nodes',  value: total,                  color: 'text-white/70',  icon: GitBranch,    tip: 'Tổng số sự kiện trong mạng lưới timeline.' },
                 { label: 'Đã Xảy Ra',   value: byStatus.happened ?? 0,  color: 'text-green-400', icon: CheckCircle2, tip: 'Số sự kiện đã thực sự diễn ra và được ghi nhận.' },
@@ -852,7 +852,7 @@ export default function TimelinePage() {
           <div className="px-4 sm:px-6 mt-4 flex gap-0.5 border-b border-white/[0.06] overflow-x-auto">
             {TABS.map((t, i) => (
               <button key={t} onClick={() => setTab(i)}
-                className={cn('px-4 py-2 text-xs font-medium rounded-t-lg transition-all',
+                className={cn('px-4 py-2 min-h-[40px] text-xs font-medium rounded-t-lg transition-all whitespace-nowrap flex-shrink-0',
                   tab === i ? 'text-violet-400 border-b-2 border-violet-500 bg-violet-500/5' : 'text-white/40 hover:text-white/70')}>
                 {t}
               </button>
@@ -874,15 +874,15 @@ export default function TimelinePage() {
                     <div className="flex items-start gap-2">
                       <span className="text-xl leading-none">{currentNode.emoji ?? '⚫'}</span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold text-white/90">{currentNode.title}</div>
+                        <div className="text-sm font-semibold text-white/90 break-words">{currentNode.title}</div>
                         {currentNode.ep_label && currentNode.ep_label !== 'Chưa xác định tập' && (
                           <div className="text-[10px] text-white/30 mt-0.5">{currentNode.ep_label}</div>
                         )}
-                        {currentNode.description && <p className="text-xs text-white/50 mt-1.5 leading-relaxed">{currentNode.description}</p>}
+                        {currentNode.description && <p className="text-xs text-white/50 mt-1.5 leading-relaxed break-words max-w-3xl">{currentNode.description}</p>}
                         {currentNode.consequences && (
                           <div className="mt-2 rounded-lg bg-amber-500/5 border border-amber-500/15 px-3 py-2">
                             <div className="text-[10px] text-amber-400/60 font-medium mb-0.5 flex items-center gap-1"><Zap size={9} /> Hệ quả →</div>
-                            <p className="text-[11px] text-white/40 leading-relaxed">{currentNode.consequences}</p>
+                            <p className="text-xs text-white/40 leading-relaxed break-words max-w-3xl">{currentNode.consequences}</p>
                           </div>
                         )}
                       </div>
@@ -898,7 +898,7 @@ export default function TimelinePage() {
                     <p className="text-sm text-white/30">Chưa có node nào đã xảy ra.</p>
                     <p className="text-xs text-white/15 mt-1">Thêm node gốc và hoàn thành nó để bắt đầu câu chuyện.</p>
                     <button onClick={() => setModal('add')}
-                      className="mt-4 flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 mx-auto transition-colors">
+                      className="mt-4 flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl text-xs bg-violet-600/20 hover:bg-violet-600/40 text-violet-300 mx-auto transition-colors">
                       <Plus size={12} /> Thêm Node Gốc
                     </button>
                   </div>
@@ -948,7 +948,7 @@ export default function TimelinePage() {
                   </Tooltip>
                   {(filterStatus !== 'all' || filterType !== 'all' || searchQ) && (
                     <Tooltip text="Xóa tất cả bộ lọc." position="bottom">
-                      <button onClick={() => { setFilterStatus('all'); setFilterType('all'); setSearchQ('') }} className={ICON_BTN}>
+                      <button onClick={() => { setFilterStatus('all'); setFilterType('all'); setSearchQ('') }} className={cn(ICON_BTN, 'min-w-[40px] min-h-[40px] inline-flex items-center justify-center')}>
                         <X size={13} />
                       </button>
                     </Tooltip>
@@ -1003,7 +1003,7 @@ export default function TimelinePage() {
                         {seedsData.about_to_ripen.map((s, i) => (
                           <div key={i} className="rounded-xl border border-rose-500/20 bg-rose-500/5 px-4 py-3 flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs text-white/80 leading-relaxed">{typeof s === 'string' ? s : s.detail ?? '?'}</p>
+                              <p className="text-xs text-white/80 leading-relaxed break-words max-w-3xl">{typeof s === 'string' ? s : s.detail ?? '?'}</p>
                               {s.planted_by_title && <p className="text-[10px] text-white/30 mt-1">Gieo bởi: {s.planted_by_title}</p>}
                             </div>
                             {s.target_episode && (
@@ -1027,7 +1027,7 @@ export default function TimelinePage() {
                         {seedsData.plant_now.map((s, i) => (
                           <div key={i} className="rounded-xl border border-amber-500/15 bg-amber-500/5 px-4 py-3 flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs text-white/80 leading-relaxed">{typeof s === 'string' ? s : s.detail ?? '?'}</p>
+                              <p className="text-xs text-white/80 leading-relaxed break-words max-w-3xl">{typeof s === 'string' ? s : s.detail ?? '?'}</p>
                               {s.planted_by_title && <p className="text-[10px] text-white/30 mt-1">Từ node: {s.planted_by_title}</p>}
                             </div>
                             {s.target_episode && (
@@ -1058,17 +1058,17 @@ export default function TimelinePage() {
             {tab === 3 && (
               <>
                 <div className="flex items-start gap-2">
-                  <p className="text-xs text-white/40 leading-relaxed flex-1">
+                  <p className="text-xs text-white/40 leading-relaxed flex-1 max-w-3xl">
                     Đoạn text này được inject vào prompt của Orchestrator — AI đọc phần này để biết trạng thái timeline trước khi sinh kịch bản.
                     Dùng để debug và kiểm tra AI nhận được thông tin gì.
                   </p>
                   <div className="flex gap-2 flex-shrink-0">
                     <Tooltip text="Tải lại prompt block." position="bottom">
-                      <button onClick={loadBlock} className={ICON_BTN}><RefreshCw size={13} /></button>
+                      <button onClick={loadBlock} className={cn(ICON_BTN, 'min-w-[40px] min-h-[40px] inline-flex items-center justify-center')}><RefreshCw size={13} /></button>
                     </Tooltip>
                     {blockData?.block_text && (
                       <Tooltip text="Sao chép toàn bộ prompt block vào clipboard." position="bottom">
-                        <button onClick={() => { navigator.clipboard.writeText(blockData.block_text); toast.success('Đã sao chép!') }} className={ICON_BTN}>
+                        <button onClick={() => { navigator.clipboard.writeText(blockData.block_text); toast.success('Đã sao chép!') }} className={cn(ICON_BTN, 'min-w-[40px] min-h-[40px] inline-flex items-center justify-center')}>
                           <Copy size={13} />
                         </button>
                       </Tooltip>

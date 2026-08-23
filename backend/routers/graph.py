@@ -1,5 +1,5 @@
 """
-NOVIVO — Knowledge Graph Router (Module 7)
+NOVIVO GENESIS — Knowledge Graph Router (Module 7)
 
 Endpoints:
   GET  /api/graph/overview           — Full system health (all universes)

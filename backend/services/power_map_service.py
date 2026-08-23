@@ -1,5 +1,5 @@
 """
-NOVIVO Power Map Service — Chính Trị / Quyền Lực / Giai Cấp (Module 19)
+NOVIVO GENESIS Power Map Service — Chính Trị / Quyền Lực / Giai Cấp (Module 19)
 
 "Kỹ thuật có thể copy. Công thức có thể học.
  Triết lý chính trị và quyền lực được thể hiện nhất quán
@@ -67,7 +67,7 @@ DEFAULT_COMPANY_TIERS = [
     },
     {
         "tier": 2,
-        "name": "Tầng Điều Phối — NOVIVO Engine (AI)",
+        "name": "Tầng Điều Phối — NOVIVO GENESIS Engine (AI)",
         "rights": "Ra quyết định vận hành hàng ngày — sinh kịch bản, đào tạo, báo cáo",
         "responsibilities": "Đảm bảo output đúng triết lý Founder",
         "limits": "Không được vượt qua Founder",
@@ -141,7 +141,7 @@ ARC_CONFLICT_GUIDE = {
         "hint":  "Giai đoạn Phục Sinh: quyền lực được tái lập theo cách mới — không còn là quyền lực cũ. Xung đột ngang kết thúc khi một bên thay đổi hoặc liên minh mới hình thành.",
         "focus": "Cho thấy quyền lực có thể được tái định nghĩa — kẻ từng thua có thể vươn lên không phải bằng cách cũ.",
     },
-    "vuong_quoc": {
+    "cuc_thinh": {
         "hint":  "Giai đoạn Vương Quốc: quyền lực được củng cố — nhưng sức nặng của quyền lực ngày càng rõ. Nguy cơ xung đột mới khi kẻ muốn leo lên xuất hiện từ bên trong.",
         "focus": "Thể hiện gánh nặng của quyền lực — kẻ trên ngai luôn nhìn về phía sau.",
     },

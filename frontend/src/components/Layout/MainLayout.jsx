@@ -13,20 +13,19 @@ export default function MainLayout() {
   return (
     <div className="flex flex-col md:flex-row h-screen w-screen overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
       {/* Mobile Header with Hamburger */}
-      <div className="md:hidden flex items-center justify-between h-14 px-4 border-b border-gray-800 bg-gray-950/50 backdrop-blur-sm">
+      <div
+        className="md:hidden flex items-center min-h-14 px-3 border-b flex-shrink-0 safe-area-top backdrop-blur-sm"
+        style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}
+      >
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 hover:bg-gray-800 rounded-lg transition-colors"
+          className="btn-icon flex-shrink-0"
           aria-label="Toggle menu"
         >
-          {mobileMenuOpen ? (
-            <X size={20} className="text-gray-300" />
-          ) : (
-            <Menu size={20} className="text-gray-300" />
-          )}
+          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-        <div className="text-sm font-semibold text-gray-200">NOVIVO</div>
-        <div className="w-8" /> {/* Spacer for alignment */}
+        <div className="flex-1 text-center text-sm font-semibold text-primary truncate px-2">NOVIVO GENESIS</div>
+        <div className="w-9 flex-shrink-0" aria-hidden="true" /> {/* Spacer matching button width for true centering */}
       </div>
 
       {/* Mobile Sidebar Overlay */}
@@ -41,7 +40,7 @@ export default function MainLayout() {
       <div
         className={`
           fixed md:relative z-40 md:z-0
-          top-14 md:top-0 left-0 bottom-0
+          top-[calc(3.5rem+env(safe-area-inset-top))] md:top-0 left-0 bottom-0
           w-[260px] md:w-auto
           transform transition-all duration-300
           md:transform-none

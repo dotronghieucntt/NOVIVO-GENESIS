@@ -1,16 +1,18 @@
 {
-  "name": "ai-content-planner",
+  "name": "novivo-genesis",
   "private": true,
   "version": "2.0.0",
-  "description": "NOVIVO AI Content Planer – lên kế hoạch nội dung thông minh với AI",
-  "author": "NOVIVO <support@novivo.net>",
+  "description": "NOVIVO GENESIS — nền tảng lập kế hoạch và sản xuất nội dung AI",
+  "author": "NOVIVO GENESIS <support@novivo.net>",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "electron": "electron .",
-    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron . --no-sandbox\"",
+    "backend:dev": "cd .. && python watchdog.py",
+    "electron:frontend": "concurrently -n vite,electron \"vite\" \"wait-on http://localhost:5173 http://localhost:8001/health && cmd /c set ELECTRON_RUN_AS_NODE=&& electron . --no-sandbox\"",
+    "electron:dev": "concurrently -n watchdog,vite,electron \"npm run backend:dev\" \"vite --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://localhost:5173 http://127.0.0.1:8001/health && electron . --no-sandbox\"",
     "electron:build": "vite build && electron-builder"
   },
   "dependencies": {
@@ -51,9 +53,9 @@
   },
   "main": "electron/main.cjs",
   "build": {
-    "appId": "com.novivo.agentplaner",
-    "productName": "NOVIVO Agent Planer",
-    "copyright": "Copyright © 2026 NOVIVO",
+    "appId": "com.novivo.genesis",
+    "productName": "NOVIVO GENESIS",
+    "copyright": "Copyright © 2026 NOVIVO GENESIS",
     "directories": {
       "output": "dist-electron"
     },
@@ -63,9 +65,11 @@
     ],
     "extraResources": [
       {
-        "from": "../dist-backend/novivo_backend",
-        "to": "backend/novivo_backend",
-        "filter": ["**/*"]
+        "from": "../dist-backend/novivo_genesis_backend",
+        "to": "backend/novivo_genesis_backend",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "extraFiles": [
@@ -76,10 +80,15 @@
     ],
     "win": {
       "target": [
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "public/icon.ico",
-      "artifactName": "NOVIVO-Setup-${version}.exe"
+      "artifactName": "NOVIVO-GENESIS-Setup-${version}.exe"
     }
   }
 }

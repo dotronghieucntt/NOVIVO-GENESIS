@@ -1,5 +1,5 @@
 """
-NOVIVO — Tầng 2: Review Aggregator Service
+NOVIVO GENESIS — Tầng 2: Review Aggregator Service
 
 Aggregator LLM (Claude Sonnet theo spec) — chạy sau mỗi chu trình Worker.
 Gộp tất cả raw findings, tìm patterns, loại bỏ trùng lặp,
@@ -120,6 +120,11 @@ async def run_aggregator(db: Session, cycle_id: int) -> Optional[int]:
     cycle = db.query(ReviewCycle).filter(ReviewCycle.id == cycle_id).first()
     if not cycle:
         logger.error(f"[Aggregator] Cycle {cycle_id} không tìm thấy")
+        return None
+    if cycle.status == CycleStatus.failed:
+        # Worker already marked this cycle failed (e.g. every Claude call errored) —
+        # don't overwrite that with a fake "0 issues" summary/status.
+        logger.info(f"[Aggregator] Cycle {cycle_id} đã failed ở Worker — skip aggregation")
         return None
 
     # Lấy findings của chu trình này

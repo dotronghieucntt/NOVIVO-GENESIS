@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Platform Algorithm Service (Module 8)
+NOVIVO GENESIS Universe Engine — Platform Algorithm Service (Module 8)
 
 The 8th layer — "đăng nội dung THẾ NÀO để platform đẩy"
 
@@ -22,7 +22,7 @@ import json
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
-from models.universe import PlatformRule, PlatformRuleType, TargetPlatform
+from models.universe import PlatformRule, TargetPlatform
 from services.gemini_service import generate_text
 from services.compliance_service import get_compliance_guidance
 

@@ -1,7 +1,7 @@
 """
-NOVIVO Universe Memory Service
+NOVIVO GENESIS Universe Memory Service
 ================================
-Dedicated ChromaDB collection ("novivo_universe_memory") implementing the
+Dedicated ChromaDB collection ("novivo_genesis_universe_memory") implementing the
 3-tier memory architecture for the Orchestrator Agent:
 
   🔥 Hot   — Working memory: current episode context (in-prompt, not stored here)
@@ -36,11 +36,13 @@ from sqlalchemy.orm import Session
 import chromadb
 from chromadb.api.models.Collection import Collection
 from config import settings
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
+from services.chroma_compat import get_collection_with_legacy_fallback
 
 logger = logging.getLogger(__name__)
 
-_MEMORY_COLLECTION_NAME = "novivo_universe_memory"
+_MEMORY_COLLECTION_NAME = "novivo_genesis_universe_memory"
+_MEMORY_LEGACY_COLLECTION_NAME = "novivo" + "_universe_memory"
 _client: Optional[chromadb.ClientAPI] = None
 _collection: Optional[Collection] = None
 _available: Optional[bool] = None  # None = not yet tested
@@ -53,9 +55,10 @@ def _get_collection() -> Optional[Collection]:
     if _collection is not None:
         return _collection
     try:
-        _client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _collection = _client.get_or_create_collection(
+        _client = get_chroma_client()
+        _collection = get_collection_with_legacy_fallback(_client,
             name=_MEMORY_COLLECTION_NAME,
+            legacy_name=_MEMORY_LEGACY_COLLECTION_NAME,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )

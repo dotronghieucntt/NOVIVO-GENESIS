@@ -238,10 +238,13 @@ def get_system_trail(
 
 # ─── Weekly report ────────────────────────────────────────────────────────────
 
-def weekly_report(db: Session, weeks_back: int = 0) -> dict:
+def weekly_report(db: Session, weeks_back: int = 0, only_actor_id: Optional[int] = None) -> dict:
     """
     Generate weekly activity summary per actor.
     weeks_back=0 → current week, weeks_back=1 → last week, etc.
+    only_actor_id: when set, restricts the report to a single actor (used for
+    non-admin callers so they only see their own weekly summary, not the
+    whole team's).
     """
     from models.user import User
     now  = datetime.now(timezone.utc)
@@ -251,21 +254,22 @@ def weekly_report(db: Session, weeks_back: int = 0) -> dict:
         hour=0, minute=0, second=0, microsecond=0)
     week_end   = week_start + timedelta(days=7)
 
-    events = (
-        db.query(TrailEvent)
-        .filter(TrailEvent.created_at >= week_start, TrailEvent.created_at < week_end)
-        .order_by(TrailEvent.created_at.asc())
-        .all()
-    )
+    q = db.query(TrailEvent).filter(TrailEvent.created_at >= week_start, TrailEvent.created_at < week_end)
+    if only_actor_id is not None:
+        q = q.filter(TrailEvent.actor_id == only_actor_id)
+    events = q.order_by(TrailEvent.created_at.asc()).all()
 
     # Group by actor
     by_actor: dict[int, list] = {}
     for e in events:
         by_actor.setdefault(e.actor_id, []).append(e)
 
+    # Bulk-load actor users (avoid N+1 queries — one per distinct actor)
+    users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_(by_actor.keys())).all()}
+
     actors_summary = []
     for actor_id, actor_events in by_actor.items():
-        user = db.query(User).filter(User.id == actor_id).first()
+        user = users_by_id.get(actor_id)
         if not user:
             continue
 
@@ -425,6 +429,9 @@ def get_results_leaderboard(db: Session, days: int = 30) -> list[dict]:
         a = actors.setdefault(row.actor_id, {"good": 0, "neutral": 0, "bad": 0})
         a[row.outcome_rating] = row.cnt
 
+    # Bulk-load actor users (avoid N+1 queries — one per distinct actor)
+    users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_(actors.keys())).all()}
+
     # Score = (good × 3 + neutral × 1 - bad × 2) / total_rated
     leaderboard = []
     for actor_id, counts in actors.items():
@@ -435,7 +442,7 @@ def get_results_leaderboard(db: Session, days: int = 30) -> list[dict]:
         score = round(raw_score / total_rated, 2)
         win_rate = round(counts["good"] / total_rated * 100, 1)
 
-        user = db.query(User).filter(User.id == actor_id).first()
+        user = users_by_id.get(actor_id)
         leaderboard.append({
             "user_id":       actor_id,
             "username":      user.username if user else f"user_{actor_id}",
@@ -468,7 +475,7 @@ TIER_REQUIREMENTS = {
         "min_days_active":   30,    # Ít nhất 30 ngày trong hệ thống
         "required_actions":  ["staff_confirm", "exercise_submit"],  # Phải có cả 2 loại
     },
-    2: {  # Lên từ Tầng 3 → Tầng 2 (NOVIVO Engine tier — thường dành cho system)
+    2: {  # Lên từ Tầng 3 → Tầng 2 (NOVIVO GENESIS Engine tier — thường dành cho system)
         "label": "Tầng Điều Phối — Nhân sự cốt lõi",
         "min_trail_events":  60,
         "min_win_rate":      75.0,

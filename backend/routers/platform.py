@@ -1,5 +1,5 @@
 """
-NOVIVO — Platform Algorithm Router (Module 8)
+NOVIVO GENESIS — Platform Algorithm Router (Module 8)
 
 Prefix: /api/platform
 Endpoints:
@@ -15,7 +15,7 @@ Endpoints:
   GET  /stats                       — Rule counts per platform
 """
 
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional

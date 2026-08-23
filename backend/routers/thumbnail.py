@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/thumbnail", tags=["Thumbnail"])
 
 class UpdateCTRBody(BaseModel):
     variant: str     # "A" or "B"
-    ctr:     float   # 0.0 - 1.0
+    ctr:     float   # percentage 0-100 (e.g. 5.2 = 5.2%) — matches frontend display/input
 
 
 # ─── Generate ─────────────────────────────────────────────────────────────────

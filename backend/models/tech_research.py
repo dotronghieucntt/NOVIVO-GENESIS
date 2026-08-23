@@ -54,13 +54,13 @@ class TechEntry(Base):
     description  = Column(Text, nullable=True)
     url          = Column(String(500), nullable=True)     # product page / paper / tweet
     why_interesting = Column(Text, nullable=True)         # tại sao đáng chú ý
-    potential_use   = Column(Text, nullable=True)         # áp dụng vào phần nào của NOVIVO
+    potential_use   = Column(Text, nullable=True)         # áp dụng vào phần nào của NOVIVO GENESIS
 
     # ── Evaluation ──────────────────────────────────────────────────────────
     # AI or manual answers to 4 evaluation questions
     evaluation   = Column(JSON, nullable=True)
     # {
-    #   "applicable": true/false,          — có thể áp vào NOVIVO không?
+    #   "applicable": true/false,          — có thể áp vào NOVIVO GENESIS không?
     #   "applicable_reason": str,
     #   "output_better": true/false/null,  — output tốt hơn không?
     #   "output_reason": str,

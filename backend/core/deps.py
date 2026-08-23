@@ -14,9 +14,9 @@ logger = logging.getLogger("deps")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
-NOVIVO_ME_URL = "https://api.novivo.net/api/auth/me"
+NOVIVO_GENESIS_ME_URL = "https://api.novivo.net/api/auth/me"
 
-# NOVIVO roles that map to local admin
+# NOVIVO GENESIS roles that map to local admin
 _ADMIN_ROLES = {"admin", "superadmin", "manager"}
 
 # ── Simple in-memory token cache (TTL = 5 min) ───────────────────────────────
@@ -37,7 +37,7 @@ def _try_decode_local_jwt(token: str) -> dict:
 
 
 def _get_novivo_user(token: str) -> dict:
-    """Validate token against NOVIVO API with 5-minute cache."""
+    """Validate token against NOVIVO GENESIS API with 5-minute cache."""
     now = time.time()
     cached = _token_cache.get(token)
     if cached and now - cached[1] < _CACHE_TTL:
@@ -45,7 +45,7 @@ def _get_novivo_user(token: str) -> dict:
 
     try:
         resp = httpx.get(
-            NOVIVO_ME_URL,
+            NOVIVO_GENESIS_ME_URL,
             headers={"Authorization": f"Bearer {token}"},
             timeout=10,
         )
@@ -58,7 +58,7 @@ def _get_novivo_user(token: str) -> dict:
     if resp.status_code != 200:
         # Evict stale cache if any
         _token_cache.pop(token, None)
-        logger.warning("NOVIVO /auth/me returned %s: %s", resp.status_code, resp.text[:200])
+        logger.warning("NOVIVO GENESIS /auth/me returned %s: %s", resp.status_code, resp.text[:200])
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -68,14 +68,14 @@ def _get_novivo_user(token: str) -> dict:
     try:
         data = resp.json()
     except Exception:
-        logger.error("NOVIVO /auth/me returned non-JSON 200: %s", resp.text[:200])
+        logger.error("NOVIVO GENESIS /auth/me returned non-JSON 200: %s", resp.text[:200])
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Unwrap various NOVIVO response shapes:
+    # Unwrap various NOVIVO GENESIS response shapes:
     # { user: {...} }  /  { data: { user: {...} } }  /  { data: {...} }  /  { ...flat... }
     info = data
     if isinstance(info, dict):
@@ -124,7 +124,7 @@ def get_current_user(
         except Exception as e:
             logger.warning(f"[AUTH] Local JWT validation failed: {e}")
     
-    # 2. Fall back to NOVIVO API validation (for production)
+    # 2. Fall back to NOVIVO GENESIS API validation (for production)
     try:
         info = _get_novivo_user(token)
     except HTTPException:
@@ -139,7 +139,7 @@ def get_current_user(
 
     username: str = info.get("username") or info.get("userName") or ""
     if not username:
-        logger.error("No username in NOVIVO info: %s", info)
+        logger.error("No username in NOVIVO GENESIS info: %s", info)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -247,6 +247,38 @@ def require_tier(max_tier: int):
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Cần quyền hạn tối thiểu Cấp {max_tier}. "
                        f"Tài khoản của bạn: Cấp {current_user.company_tier}.",
+            )
+        return current_user
+    return _check
+
+
+def require_menu(menu_path: str):
+    """
+    Factory enforcing per-user menu permission (mền).
+
+    Admin / Tier 1 luôn pass. Staff khác phải có `menu_path` BẬT trong
+    permission merge (tier default + override) — đồng bộ với frontend
+    `canAccessMenu` và tab Phân quyền trong Settings.
+
+    Usage:  _=Depends(require_menu("/universe"))
+            _=Depends(require_menu("/orchestrator"))
+    """
+    def _check(
+        current_user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> User:
+        if current_user.role == UserRole.admin or (current_user.company_tier or 4) <= 1:
+            return current_user
+        # Lazy import — control_center_service kéo theo nhiều model,
+        # import top-level sẽ gây circular.
+        from services.control_center_service import get_employee_permissions
+
+        perms = get_employee_permissions(db, current_user.id)
+        menus = (perms.get("permissions") or {}).get("menus") or {}
+        if not menus.get(menu_path):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Bạn không có quyền truy cập tính năng này.",
             )
         return current_user
     return _check

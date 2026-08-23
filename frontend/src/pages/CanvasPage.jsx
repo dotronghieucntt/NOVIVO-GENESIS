@@ -21,11 +21,12 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   PenTool, PlusCircle, CheckCircle2, AlertTriangle, Clock,
   ThumbsUp, ThumbsDown, Minus, Eye, Share2, Send, Loader2,
-  RefreshCw, ChevronDown, ChevronRight, ChevronLeft, Layers, BarChart2,
+  RefreshCw, ChevronDown, Layers, BarChart2,
   Smile, Frown, Meh, Calendar, Zap, Target, TrendingUp,
   Search, Info, LayoutGrid, History, List, Plus, Trash2,
 } from 'lucide-react'
 import { canvasApi, universeApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, TEXTAREA, SELECT, LABEL, BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
@@ -75,7 +76,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -91,7 +92,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
           <button
             onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${
+            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[44px] transition-all ${
               danger
                 ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white'
                 : 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white'
@@ -141,7 +142,7 @@ function CompletionRing({ pct }) {
       </svg>
       <div className="absolute text-center">
         <p className="text-lg font-bold text-white leading-none">{pct.toFixed(0)}%</p>
-        <p className="text-[9px] text-gray-500 mt-0.5">hoàn thành</p>
+        <p className="text-[10px] text-gray-500 mt-0.5">hoàn thành</p>
       </div>
     </div>
   )
@@ -210,7 +211,7 @@ function PiecesTimeline({ pieces }) {
                 </span>
               </div>
               {p.reason && (
-                <p className="text-[11px] text-gray-500 mt-0.5 leading-tight line-clamp-2">{p.reason}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5 leading-snug line-clamp-2">{p.reason}</p>
               )}
             </div>
             <span className="text-[10px] text-gray-600 shrink-0">
@@ -382,7 +383,7 @@ function ConfirmForm({ onSubmit }) {
               key={val}
               type="button"
               onClick={() => onChange(value === val ? null : val)}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all border ${
+              className={`flex-1 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border ${
                 value === val
                   ? `${activeClass} border-transparent text-white shadow-sm`
                   : 'border-gray-700/80 bg-gray-900/60 text-gray-500 hover:bg-gray-800 hover:text-gray-300 hover:border-gray-600'
@@ -489,7 +490,7 @@ function ConfirmForm({ onSubmit }) {
                 key={v}
                 type="button"
                 onClick={() => set('thumbnail_chosen', form.thumbnail_chosen === v ? '' : v)}
-                className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                className={`flex-1 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border ${
                   form.thumbnail_chosen === v
                     ? 'bg-amber-600 border-transparent text-white shadow-sm shadow-amber-600/20'
                     : 'border-gray-700/80 bg-gray-900/60 text-gray-500 hover:bg-gray-800 hover:text-gray-300 hover:border-gray-600'
@@ -756,7 +757,7 @@ function AddPieceForm({ universeId, onDone }) {
               key={val}
               type="button"
               onClick={() => set('color', val)}
-              className={`flex-1 py-1.5 rounded-xl text-xs font-medium transition-all border ${
+              className={`flex-1 py-2 min-h-[40px] rounded-xl text-xs font-medium transition-all border ${
                 form.color === val ? activeClass : 'border-gray-700 bg-gray-900 text-gray-500 hover:bg-gray-800'
               }`}
             >
@@ -812,6 +813,8 @@ function AddPieceForm({ universeId, onDone }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function CanvasPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [universes, setUniverses]   = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [canvas, setCanvas]         = useState(null)
@@ -883,7 +886,6 @@ export default function CanvasPage() {
   }
 
   // Derived state
-  const totalPct     = canvas?.total_completion ? (canvas.total_completion * 100) : (canvas?.total_completion_pct ?? 0)
   const dayCount     = canvas?.day_count ?? 0
   const pieceCount   = canvas?.piece_count ?? 0
   const dimensions   = canvas?.dimensions ?? []
@@ -894,8 +896,9 @@ export default function CanvasPage() {
   const strengths    = (gaps.length > 0 ? gaps : gapAnalysis).filter(g => g.pct_complete >= 70)
   const selectedUni  = universes.find(u => u.id === selectedId)
 
-  // Normalize completion pct: backend might return 0-1 or 0-100
-  const completionPct = totalPct > 1 ? totalPct : totalPct * 100
+  // GET /canvas/state's total_completion is already a 0-100 percentage
+  // (canvas_service.get_canvas_state multiplies the 0-1 ratio by 100 server-side).
+  const completionPct = canvas?.total_completion ?? 0
 
   const LEFT_TABS = [
     { id: 'canvas', label: 'Bức tranh', icon: LayoutGrid, tooltip: 'Xem tổng quan canvas — 10 chiều cảm xúc và mức độ hoàn thành của vũ trụ' },
@@ -905,11 +908,32 @@ export default function CanvasPage() {
 
   const RIGHT_TABS = [
     { id: 'confirm', label: 'Xác nhận NV', icon: CheckCircle2, tooltip: 'Xác nhận sau khi đăng video — mỗi field là 1 data point để AI học' },
-    { id: 'add',     label: 'Founder Note', icon: Plus,        tooltip: 'Thêm mảnh ghép thủ công (Yêu cầu quyền Admin)' },
+    // Founder Note ghi thẳng vào canvas — backend yêu cầu admin, ẩn tab với user thường để khớp quyền.
+    ...(isAdmin ? [{ id: 'add', label: 'Founder Note', icon: Plus, tooltip: 'Thêm mảnh ghép thủ công (Yêu cầu quyền Admin)' }] : []),
   ]
 
   return (
-    <div className="flex h-full overflow-hidden bg-gray-950">
+    <div className="flex flex-col lg:flex-row h-full overflow-hidden bg-gray-950">
+      {/* ══ Mobile panel switcher ═══════════════════════════════════════════ */}
+      <div className="lg:hidden shrink-0 flex items-center gap-1 mx-3 mt-3 mb-1 p-1 rounded-2xl bg-gray-900 border border-gray-800">
+        <button
+          onClick={() => setShowRightPanel(false)}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold transition-all ${
+            !showRightPanel ? 'bg-violet-600/20 text-violet-300' : 'text-gray-500 hover:text-gray-300'
+          }`}
+        >
+          <LayoutGrid size={14} /> Canvas
+        </button>
+        <button
+          onClick={() => setShowRightPanel(true)}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold transition-all ${
+            showRightPanel ? 'bg-violet-600/20 text-violet-300' : 'text-gray-500 hover:text-gray-300'
+          }`}
+        >
+          <PenTool size={14} /> Nhập liệu
+        </button>
+      </div>
+
       {/* ══ Left Panel ═══════════════════════════════════════════════════════ */}
       <div className={`flex-1 flex flex-col min-w-0 border-r border-gray-800 ${showRightPanel ? 'hidden lg:flex' : 'flex'}`}>
 
@@ -941,7 +965,7 @@ export default function CanvasPage() {
               <select
                 value={selectedId || ''}
                 onChange={e => setSelectedId(Number(e.target.value))}
-                className="px-2 sm:px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs sm:text-sm focus:outline-none focus:border-violet-500/60 cursor-pointer transition-colors w-[80px] sm:w-[130px]"
+                className="px-2 sm:px-3 py-2 min-h-[40px] rounded-xl bg-gray-900 border border-gray-700 text-gray-200 text-xs sm:text-sm focus:outline-none focus:border-violet-500/60 cursor-pointer transition-colors w-[112px] sm:w-[150px]"
               >
                 {universes.map(u => (
                   <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>
@@ -949,44 +973,39 @@ export default function CanvasPage() {
               </select>
             </Tooltip>
 
-            {/* Daily Pulse — admin */}
+            {/* Daily Pulse — admin only (backend requires admin; hide for non-admins to match) */}
+            {isAdmin && (
             <Tooltip text="[Admin] Kích hoạt Daily Pulse — ghi nhận ngày trôi qua cho TẤT CẢ vũ trụ, tạo mảnh ghép time_passage" position="bottom" maxWidth={280}>
               <button
                 onClick={() => setConfirmPulse(true)}
                 disabled={pulseLoading}
-                className="p-1.5 rounded-xl text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800 transition-all disabled:opacity-40"
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2.5 rounded-xl text-gray-400 hover:text-white border border-gray-700 hover:bg-gray-800 transition-all disabled:opacity-40"
               >
                 {pulseLoading ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
               </button>
             </Tooltip>
+            )}
 
             {/* Refresh */}
             <Tooltip text="Tải lại dữ liệu canvas mới nhất từ server" position="bottom">
               <button
                 onClick={handleRefresh}
                 disabled={loading}
-                className="p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
               >
                 <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
-            {/* Mobile toggle right panel */}
-            <button
-              onClick={() => setShowRightPanel(v => !v)}
-              className="lg:hidden p-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-600/30 transition-all"
-            >
-              <ChevronRight size={13} className={showRightPanel ? 'rotate-180' : ''} />
-            </button>
           </div>
         </div>
 
         {/* Left Tabs */}
-        <div className="flex items-center gap-1 px-4 py-2 border-b border-gray-800/60 shrink-0">
+        <div className="flex items-center gap-1 px-4 py-2 border-b border-gray-800/60 shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {LEFT_TABS.map(tab => (
             <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
               <button
                 onClick={() => setLeftTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                   leftTab === tab.id
                     ? 'bg-violet-600/20 text-violet-300 border border-violet-600/30'
                     : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'
@@ -1000,14 +1019,14 @@ export default function CanvasPage() {
 
           {/* Gap count badge */}
           {topGaps.length > 0 && (
-            <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">
+            <span className="ml-auto shrink-0 whitespace-nowrap text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">
               {topGaps.length} khoảng trống
             </span>
           )}
         </div>
 
         {/* Left Content */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 space-y-2 sm:space-y-3 md:space-y-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           {loading && !canvas && (
             <div className="flex items-center justify-center py-24">
               <div className="text-center">
@@ -1028,7 +1047,7 @@ export default function CanvasPage() {
                       <CompletionRing pct={completionPct} />
                     </Tooltip>
                     <div className="flex-1 min-w-0">
-                      <h2 className="font-semibold text-white text-base">{selectedUni?.name || 'Universe'}</h2>
+                      <h2 className="font-semibold text-white text-base truncate">{selectedUni?.name || 'Universe'}</h2>
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
                         <Tooltip text="Số ngày kể từ khi vũ trụ bắt đầu. Mỗi ngày = 1 data point dù có đăng video hay không.">
                           <span className="text-xs text-gray-500 cursor-help">📅 Ngày {dayCount}</span>
@@ -1138,7 +1157,7 @@ export default function CanvasPage() {
                     <button
                       onClick={loadGaps}
                       disabled={gapsLoading}
-                      className="p-1 rounded-lg text-gray-600 hover:text-gray-300 transition-colors"
+                      className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2 rounded-lg text-gray-600 hover:text-gray-300 transition-colors"
                     >
                       <RefreshCw size={12} className={gapsLoading ? 'animate-spin' : ''} />
                     </button>
@@ -1219,18 +1238,11 @@ export default function CanvasPage() {
         {/* Right Header */}
         <div className="px-4 py-3 border-b border-gray-800 shrink-0">
           <div className="flex gap-1 items-center">
-            {/* Mobile back to canvas */}
-            <button
-              onClick={() => setShowRightPanel(false)}
-              className="lg:hidden p-1.5 mr-1 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-400 hover:text-gray-200 border border-gray-700 transition-all flex-shrink-0"
-            >
-              <ChevronLeft size={14} />
-            </button>
             {RIGHT_TABS.map(tab => (
               <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
                 <button
                   onClick={() => setRightTab(tab.id)}
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium transition-all ${
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-[40px] rounded-xl text-xs font-medium transition-all ${
                     rightTab === tab.id
                       ? 'bg-violet-600/20 text-violet-300 border border-violet-600/30'
                       : 'text-gray-500 hover:text-gray-300 border border-transparent hover:bg-gray-800/60'
@@ -1256,14 +1268,14 @@ export default function CanvasPage() {
         </div>
 
         {/* Right Content */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           <AnimatePresence mode="wait">
             {rightTab === 'confirm' && (
               <motion.div key="confirm" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
                 <ConfirmForm onSubmit={handleRefresh} />
               </motion.div>
             )}
-            {rightTab === 'add' && (
+            {rightTab === 'add' && isAdmin && (
               <motion.div key="add" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
                 <AddPieceForm universeId={selectedId} onDone={handleRefresh} />
               </motion.div>

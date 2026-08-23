@@ -1,5 +1,5 @@
 """
-NOVIVO — Phong Ban AI (AI Department) Models
+NOVIVO GENESIS — Phong Ban AI (AI Department) Models
 
 Tables:
   dept_sessions  — 1 phien lam viec cua phong ban cho 1 universe 1 ngay

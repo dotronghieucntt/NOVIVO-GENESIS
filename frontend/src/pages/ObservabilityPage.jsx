@@ -18,15 +18,14 @@ import {
   RefreshCw, Clock, ArrowUpRight, ArrowDownRight, Minus,
   Database, Cpu, Layers, Zap, Film, Satellite, Mic,
   Lightbulb, ThumbsUp, ThumbsDown, BarChart2,
-  Check, Copy, Eye, AlertCircle, BookOpen, Target, Loader2,
+  Check, AlertCircle, Target, Loader2,
 } from 'lucide-react'
 import { observabilityApi } from '@/lib/api'
 import { asArray, asObject } from '@/lib/normalize'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
-import ReactMarkdown from 'react-markdown'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, TEXTAREA, BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
+import { BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
 
 // ── Tooltip ───────────────────────────────────────────────────────────────────
 
@@ -154,7 +153,7 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
       <div className={`flex items-center gap-3 p-3 sm:p-4 md:p-5 rounded-2xl border ${sys.bg}`}>
         <SysIcon size={22} className={sys.cls} />
         <div className="flex-1 min-w-0">
-          <p className={`text-sm font-bold ${sys.cls}`}>NOVIVO SYSTEM — {sys.label.toUpperCase()}</p>
+          <p className={`text-sm font-bold ${sys.cls}`}>NOVIVO GENESIS SYSTEM — {sys.label.toUpperCase()}</p>
           <p className="text-xs text-gray-500 mt-0.5">
             {health.universe_summary?.ready} vũ trụ ready · {health.episode_count} tập đã sinh · Cập nhật {timeAgo(health.generated_at)}
           </p>
@@ -220,15 +219,15 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
         <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 sm:p-4 md:p-5">
           <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
             <BarChart2 size={11} /> API Metrics (7 ngày gần nhất)
-            <Tooltip text="Thống kê từ PromptLog — chi phí Gemini, tỷ lệ retry, tỷ lệ parse thất bại">
+            <Tooltip text="Thống kê từ PromptLog — chi phí AI, tỷ lệ retry, tỷ lệ parse thất bại">
               <Info size={11} className="text-gray-700 cursor-help" />
             </Tooltip>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
             {[
-              { label: 'Chi phí ước tính', value: metrics.estimated_cost_usd != null ? `$${metrics.estimated_cost_usd.toFixed(4)}` : '—', tip: 'Tổng chi phí Gemini API ước tính trong 7 ngày qua dựa trên token count' },
-              { label: 'Retry rate',       value: metrics.retry_rate != null ? `${metrics.retry_rate}%` : '—',         cls: (metrics.retry_rate ?? 0) > 5 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ request phải retry — nếu > 5% là có vấn đề' },
-              { label: 'Parse fail rate',  value: metrics.parse_fail_rate != null ? `${metrics.parse_fail_rate}%` : '—', cls: (metrics.parse_fail_rate ?? 0) > 3 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ AI trả về JSON không parse được — nếu > 3% cần review prompt' },
+              { label: 'Chi phí ước tính', value: metrics.week?.cost_usd != null ? `$${metrics.week.cost_usd.toFixed(4)}` : '—', tip: 'Tổng chi phí AI API ước tính trong 7 ngày qua dựa trên token count' },
+              { label: 'Retry rate',       value: metrics.week?.retry_rate_pct != null ? `${metrics.week.retry_rate_pct}%` : '—',         cls: (metrics.week?.retry_rate_pct ?? 0) > 5 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ request phải retry — nếu > 5% là có vấn đề' },
+              { label: 'Parse fail rate',  value: metrics.week?.parse_fail_pct != null ? `${metrics.week.parse_fail_pct}%` : '—', cls: (metrics.week?.parse_fail_pct ?? 0) > 3 ? 'text-red-400' : 'text-white', tip: 'Tỷ lệ AI trả về JSON không parse được — nếu > 3% cần review prompt' },
             ].map(m => (
               <Tooltip key={m.label} text={m.tip} className="w-full h-full">
                 <div className="cursor-default w-full">
@@ -242,7 +241,7 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
             <div className="mt-3 space-y-1">
               {asArray(metrics.alerts).map((a, i) => (
                 <div key={i} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-yellow-400 text-xs bg-yellow-500/10 rounded-lg px-2.5 py-1.5">
-                  <AlertTriangle size={11} className="flex-shrink-0 mt-0.5" /> {a}
+                  <AlertTriangle size={11} className="flex-shrink-0 mt-0.5" /> <span className="min-w-0 break-words">{a}</span>
                 </div>
               ))}
             </div>
@@ -261,9 +260,9 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
             {[
-              { label: 'Assembling', count: pipeline.assembling ?? 0, tip: 'Video đang được ghép từ các asset', cls: (pipeline.assembling ?? 0) > 5 ? 'text-red-400' : 'text-white' },
-              { label: 'Rough cut',  count: pipeline.rough_cut  ?? 0, tip: 'Bản cắt thô đang chờ review', cls: 'text-white' },
-              { label: 'Generating', count: pipeline.generating  ?? 0, tip: 'Đang sinh kịch bản mới từ AI', cls: 'text-blue-400' },
+              { label: 'Assembling', count: pipeline.queue_assembling ?? 0, tip: 'Video đang được ghép từ các asset', cls: (pipeline.queue_assembling ?? 0) > 5 ? 'text-red-400' : 'text-white' },
+              { label: 'Rough cut',  count: pipeline.queue_rough_cut  ?? 0, tip: 'Bản cắt thô đang chờ review', cls: 'text-white' },
+              { label: 'Generating', count: pipeline.queue_generating  ?? 0, tip: 'Đang sinh kịch bản mới từ AI', cls: 'text-blue-400' },
             ].map(p => (
               <Tooltip key={p.label} text={p.tip} className="w-full h-full">
                 <div className="text-center cursor-default w-full">
@@ -273,9 +272,13 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
               </Tooltip>
             ))}
           </div>
-          {pipeline.alert && (
-            <div className="mt-3 flex items-center gap-2 sm:gap-3 md:gap-4 text-yellow-400 text-xs bg-yellow-500/10 rounded-lg px-2.5 py-1.5">
-              <AlertTriangle size={11} /> {pipeline.alert}
+          {asArray(pipeline.alerts).length > 0 && (
+            <div className="mt-3 space-y-1">
+              {asArray(pipeline.alerts).map((a, i) => (
+                <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 text-yellow-400 text-xs bg-yellow-500/10 rounded-lg px-2.5 py-1.5">
+                  <AlertTriangle size={11} className="flex-shrink-0" /> <span className="min-w-0 break-words">{a}</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -306,7 +309,7 @@ function EvolutionTracker({ data, days, setDays, loading }) {
         {[7, 14, 30].map(d => (
           <Tooltip key={d} text={`Xem tiến hóa trong ${d} ngày gần nhất so với ${d} ngày trước đó`}>
             <button onClick={() => setDays(d)}
-              className={`text-xs px-4 py-1.5 rounded-full border font-medium transition-all ${days === d ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600'}`}>
+              className={`inline-flex items-center justify-center min-h-[40px] text-xs px-4 py-1.5 rounded-full border font-medium transition-all ${days === d ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600'}`}>
               {d} ngày
             </button>
           </Tooltip>
@@ -317,12 +320,12 @@ function EvolutionTracker({ data, days, setDays, loading }) {
       {data.summary_line && (
         <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-3 rounded-xl bg-violet-500/5 border border-violet-500/15 text-sm text-gray-300">
           <TrendingUp size={14} className="text-violet-400 flex-shrink-0 mt-0.5" />
-          {data.summary_line}
+          <span className="min-w-0 break-words">{data.summary_line}</span>
         </div>
       )}
 
-      {/* Knowledge growth table */}
-      <div className="rounded-xl border border-gray-800 overflow-x-auto">
+      {/* Knowledge growth — table on md+, stacked cards on mobile */}
+      <div className="hidden md:block rounded-xl border border-gray-800 overflow-x-auto">
         <div className="grid grid-cols-4 min-w-[480px] px-4 py-2.5 border-b border-gray-800 bg-gray-900/60 text-[10px] text-gray-600 uppercase tracking-wider">
           <span>Module</span>
           <span className="text-right">Kỳ này</span>
@@ -343,6 +346,24 @@ function EvolutionTracker({ data, days, setDays, loading }) {
                 <span className="text-right"><DeltaBadge value={d.delta} /></span>
               </div>
             </Tooltip>
+          )
+        })}
+      </div>
+      <div className="md:hidden rounded-xl border border-gray-800 divide-y divide-gray-800/60 overflow-hidden">
+        {evoModules.map(m => {
+          const d = kg[m.key]
+          if (!d) return null
+          return (
+            <div key={m.key} className="px-4 py-3 active:bg-gray-800/30 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-gray-300 font-medium">{m.label}</span>
+                <DeltaBadge value={d.delta} />
+              </div>
+              <div className="flex items-center gap-3 mt-1 text-[11px] font-mono">
+                <span className="text-white font-bold">{d.this}</span>
+                <span className="text-gray-600">kỳ trước {d.prev}</span>
+              </div>
+            </div>
           )
         })}
       </div>
@@ -404,7 +425,7 @@ function DnaDiff({ data, days, setDays, loading }) {
         {[7, 14, 30].map(d => (
           <Tooltip key={d} text={`Xem changelog ${d} ngày gần nhất`}>
             <button onClick={() => setDays(d)}
-              className={`text-xs px-4 py-1.5 rounded-full border font-medium transition-all ${days === d ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600'}`}>
+              className={`inline-flex items-center justify-center min-h-[40px] text-xs px-4 py-1.5 rounded-full border font-medium transition-all ${days === d ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600'}`}>
               {d} ngày
             </button>
           </Tooltip>
@@ -464,12 +485,12 @@ function DnaDiff({ data, days, setDays, loading }) {
                           <div key={e.id} className="px-4 py-3 border-b border-gray-800/40 last:border-0 hover:bg-gray-800/20 transition-colors">
                             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
                               <span className={`text-[9px] px-1.5 py-0.5 rounded border font-bold ${ccfg.cls}`}>{ccfg.label}</span>
-                              <span className="text-xs text-white flex-1 font-medium truncate">{e.entity_title}</span>
+                              <span className="text-xs text-white flex-1 min-w-0 font-medium truncate">{e.entity_title}</span>
                               <Tooltip text="Thời điểm thay đổi được ghi nhận">
                                 <span className="text-[10px] text-gray-600 flex-shrink-0 cursor-default">{timeAgo(e.created_at)}</span>
                               </Tooltip>
                             </div>
-                            {e.reason && <p className="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1"><ChevronRight size={10} /> {e.reason}</p>}
+                            {e.reason && <p className="text-[11px] text-gray-500 mt-1.5 flex items-start gap-1"><ChevronRight size={10} className="flex-shrink-0 mt-0.5" /> <span className="min-w-0 break-words">{e.reason}</span></p>}
                             {e.old_value && e.new_value && (
                               <div className="mt-1.5 flex gap-2 sm:gap-3 md:gap-4 text-[10px] bg-gray-900/60 rounded-lg px-2 py-1.5">
                                 <span className="text-red-400/70 line-through flex-1 min-w-0 truncate">{(typeof e.old_value === 'string' ? e.old_value : JSON.stringify(e.old_value)).slice(0, 60)}</span>
@@ -555,11 +576,11 @@ function ProposalsPanel({ data, isAdmin, onRefresh, loading }) {
       {/* Toolbar */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
         <p className="text-xs text-gray-600">{filtered.length} / {proposals.length} đề xuất</p>
-        <div className="flex gap-1 ml-auto">
+        <div className="flex gap-1 ml-auto overflow-x-auto max-w-full">
           {['', 'pending', 'approved', 'rejected', 'implemented'].map(s => (
             <Tooltip key={s} text={s ? `Lọc: ${s}` : 'Tất cả trạng thái'}>
               <button onClick={() => setFilterStatus(s)}
-                className={`text-[10px] px-2.5 py-1 rounded-full border transition-all ${filterStatus === s ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}>
+                className={`inline-flex items-center justify-center min-h-[40px] text-[10px] px-2.5 py-1 rounded-full border transition-all whitespace-nowrap flex-shrink-0 ${filterStatus === s ? 'border-violet-500/50 text-violet-300 bg-violet-500/10' : 'border-gray-700 text-gray-500 hover:text-gray-300'}`}>
                 {s || 'Tất cả'}
               </button>
             </Tooltip>
@@ -595,7 +616,7 @@ function ProposalsPanel({ data, isAdmin, onRefresh, loading }) {
                   <Tooltip text={`Ưu tiên ${p.priority} — ${pcfg.label === 'CRITICAL' ? 'cần xử lý ngay' : pcfg.label === 'HIGH' ? 'cần xử lý sớm' : 'xem xét khi rảnh'}`}>
                     <span className={`text-[9px] font-bold px-2 py-0.5 rounded border ${pcfg.cls} flex-shrink-0 cursor-default`}>{pcfg.label}</span>
                   </Tooltip>
-                  <span className="text-xs font-semibold text-white flex-1 truncate">{p.title}</span>
+                  <span className="text-xs font-semibold text-white flex-1 min-w-0 truncate">{p.title}</span>
                   <Tooltip text={`Trạng thái: ${p.status}`}>
                     <span className={`text-[10px] font-medium flex-shrink-0 cursor-default ${scls}`}>{p.status}</span>
                   </Tooltip>
@@ -607,27 +628,27 @@ function ProposalsPanel({ data, isAdmin, onRefresh, loading }) {
                     <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }}
                       className="overflow-hidden border-t border-white/5">
                       <div className="px-4 py-3 space-y-2 sm:space-y-3 md:space-y-4">
-                        {p.description    && <p className="text-xs text-gray-300 leading-relaxed">{p.description}</p>}
-                        {p.reasoning      && <p className="text-[11px] text-gray-500 italic flex items-start gap-1"><ChevronRight size={10} className="mt-0.5 flex-shrink-0" />{p.reasoning}</p>}
-                        {p.suggested_action && <div className="text-xs text-blue-300 bg-blue-500/10 rounded-lg px-3 py-2 flex items-start gap-1.5"><Lightbulb size={11} className="flex-shrink-0 mt-0.5" />{p.suggested_action}</div>}
-                        {p.evidence       && <p className="text-[10px] text-gray-600">Evidence: {p.evidence}</p>}
+                        {p.problem        && <p className="text-xs text-gray-300 leading-relaxed break-words">{p.problem}</p>}
+                        {p.root_cause     && <p className="text-[11px] text-gray-500 italic flex items-start gap-1 break-words"><ChevronRight size={10} className="mt-0.5 flex-shrink-0" />{p.root_cause}</p>}
+                        {p.proposal       && <div className="text-xs text-blue-300 bg-blue-500/10 rounded-lg px-3 py-2 flex items-start gap-1.5 break-words"><Lightbulb size={11} className="flex-shrink-0 mt-0.5" />{p.proposal}</div>}
+                        {p.evidence       && <p className="text-[10px] text-gray-600 break-words">Evidence: {typeof p.evidence === 'string' ? p.evidence : JSON.stringify(p.evidence)}</p>}
 
                         {isAdmin && p.status === 'pending' && (
                           <div className="flex gap-2 sm:gap-3 md:gap-4 mt-2 flex-wrap">
                             <Tooltip text="Phê duyệt đề xuất này — đánh dấu để team implement">
                               <button onClick={() => handleApprove(p.id)} disabled={actionId === p.id}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 transition-all disabled:opacity-40">
+                                className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl text-xs border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 transition-all disabled:opacity-40">
                                 <ThumbsUp size={11} /> Phê duyệt
                               </button>
                             </Tooltip>
                             <div className="flex gap-1 flex-1 min-w-[160px]">
-                              <input className="flex-1 px-2 py-1.5 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-red-500/50 transition-colors"
+                              <input className="flex-1 min-w-0 px-2.5 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-red-500/50 transition-colors"
                                 placeholder="Lý do từ chối…"
                                 value={rr}
                                 onChange={e => setRejectReasons(r => ({...r, [p.id]: e.target.value}))} />
                               <Tooltip text="Từ chối đề xuất này">
                                 <button onClick={() => handleReject(p.id)} disabled={actionId === p.id}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-40 flex-shrink-0">
+                                  className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-40 flex-shrink-0">
                                   <ThumbsDown size={11} /> Từ chối
                                 </button>
                               </Tooltip>
@@ -637,7 +658,7 @@ function ProposalsPanel({ data, isAdmin, onRefresh, loading }) {
                         {isAdmin && p.status === 'approved' && (
                           <Tooltip text="Đánh dấu đề xuất này đã được implement vào hệ thống — sẽ đo lường hiệu quả so sánh trước/sau" maxWidth={280}>
                             <button onClick={() => setImplementTarget(p)} disabled={actionId === p.id}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-40">
+                              className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl text-xs border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-40">
                               <Check size={11} /> Đánh dấu Implemented
                             </button>
                           </Tooltip>
@@ -673,18 +694,22 @@ function PromptStatsPanel({ data, loading }) {
   if (!data && loading) return <Skeleton rows={3} />
   if (!data) return <EmptyState icon={BarChart2} title="Không tải được Prompt Stats" sub="Backend offline hoặc chưa có PromptLog data." />
 
-  const modules = data.by_module || {}
+  // Backend (prompt_optimizer_service.get_optimization_report) trả về field phẳng
+  // (total_calls, avg_estimated_*_tokens, retry_rate_pct, parse_fail_rate_pct) +
+  // section_avg_chars (avg ký tự mỗi section) — không có "summary"/"by_module".
+  const modules = data.section_avg_chars || {}
+  const hasData = !!data.total_calls
 
   return (
     <div className="space-y-2 sm:space-y-3 md:space-y-4">
       {/* Summary cards */}
-      {data.summary && (
+      {hasData && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
           {[
-            { label: 'Tổng request',    value: data.summary.total_requests,    tip: 'Tổng số lần gọi AI trong kỳ phân tích' },
-            { label: 'Avg tokens',      value: data.summary.avg_tokens,         tip: 'Trung bình tokens mỗi request — nếu tăng đều là prompt đang phình' },
-            { label: 'Parse fail rate', value: `${data.summary.parse_fail_rate ?? 0}%`, tip: 'Tỷ lệ AI trả về output không thể parse — cần review prompt' },
-            { label: 'Cost ước tính',   value: `$${(data.summary.estimated_cost ?? 0).toFixed(3)}`, tip: 'Chi phí Gemini ước tính dựa trên token count' },
+            { label: 'Tổng request',    value: data.total_calls,    tip: 'Tổng số lần gọi AI trong kỳ phân tích' },
+            { label: 'Avg tokens',      value: (data.avg_estimated_input_tokens ?? 0) + (data.avg_estimated_output_tokens ?? 0), tip: 'Trung bình tokens mỗi request (input+output) — nếu tăng đều là prompt đang phình' },
+            { label: 'Parse fail rate', value: `${data.parse_fail_rate_pct ?? 0}%`, tip: 'Tỷ lệ AI trả về output không thể parse — cần review prompt' },
+            { label: 'Retry rate',      value: `${data.retry_rate_pct ?? 0}%`, tip: 'Tỷ lệ request phải retry do lỗi schema/format' },
           ].map(s => (
             <Tooltip key={s.label} text={s.tip} className="w-full h-full">
               <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 cursor-default w-full">
@@ -701,7 +726,7 @@ function PromptStatsPanel({ data, loading }) {
         <div className="space-y-2 sm:space-y-3 md:space-y-4">
           <p className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5"><Lightbulb size={11} /> Gợi ý tối ưu</p>
           {asArray(data.recommendations).map((r, i) => (
-            <div key={i} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs text-gray-300 bg-yellow-500/5 border border-yellow-500/15 rounded-xl px-3 py-2.5">
+            <div key={i} className="flex items-start gap-2 sm:gap-3 md:gap-4 text-xs text-gray-300 bg-yellow-500/5 border border-yellow-500/15 rounded-xl px-3 py-2.5 break-words">
               <Lightbulb size={12} className="text-yellow-400 flex-shrink-0 mt-0.5" />
               {r}
             </div>
@@ -709,32 +734,36 @@ function PromptStatsPanel({ data, loading }) {
         </div>
       )}
 
-      {/* Per-module table */}
+      {/* Per-section avg chars — table on md+, stacked cards on mobile */}
       {Object.keys(modules).length > 0 && (
-        <div className="rounded-xl border border-gray-800 overflow-x-auto">
-          <div className="grid grid-cols-5 min-w-[560px] px-4 py-2.5 border-b border-gray-800 bg-gray-900/60 text-[10px] text-gray-600 uppercase tracking-wider">
-            <span>Module</span>
-            <Tooltip text="Tổng số request trong kỳ"><span className="text-right cursor-default">Requests</span></Tooltip>
-            <Tooltip text="Trung bình tokens mỗi request"><span className="text-right cursor-default">Avg Tokens</span></Tooltip>
-            <Tooltip text="Tỷ lệ parse thất bại"><span className="text-right cursor-default">Fail %</span></Tooltip>
-            <Tooltip text="Chi phí ước tính"><span className="text-right cursor-default">Cost</span></Tooltip>
-          </div>
-          {Object.entries(modules).map(([mod, m]) => (
-            <div key={mod} className="grid grid-cols-5 min-w-[560px] px-4 py-3 border-b border-gray-800/60 last:border-0 hover:bg-gray-800/20 transition-colors">
-              <span className="text-xs text-gray-400">{MODULE_LABEL[mod] || mod}</span>
-              <span className="text-xs text-white text-right font-mono">{m.total_requests ?? 0}</span>
-              <span className="text-xs text-gray-400 text-right font-mono">{m.avg_tokens ?? 0}</span>
-              <span className={`text-xs text-right font-mono ${(m.parse_fail_rate ?? 0) > 3 ? 'text-red-400' : 'text-gray-400'}`}>{m.parse_fail_rate ?? 0}%</span>
-              <span className="text-xs text-gray-400 text-right font-mono">${(m.estimated_cost ?? 0).toFixed(4)}</span>
+        <>
+          <div className="hidden md:block rounded-xl border border-gray-800 overflow-x-auto">
+            <div className="grid grid-cols-2 min-w-[320px] px-4 py-2.5 border-b border-gray-800 bg-gray-900/60 text-[10px] text-gray-600 uppercase tracking-wider">
+              <span>Module</span>
+              <Tooltip text="Trung bình số ký tự section này chiếm trong prompt — càng lớn càng nên nén"><span className="text-right cursor-default">Avg Chars</span></Tooltip>
             </div>
-          ))}
-        </div>
+            {Object.entries(modules).map(([mod, chars]) => (
+              <div key={mod} className="grid grid-cols-2 min-w-[320px] px-4 py-3 border-b border-gray-800/60 last:border-0 hover:bg-gray-800/20 transition-colors">
+                <span className="text-xs text-gray-400">{MODULE_LABEL[mod] || mod}</span>
+                <span className="text-xs text-white text-right font-mono">{(chars ?? 0).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+          <div className="md:hidden space-y-2">
+            {Object.entries(modules).map(([mod, chars]) => (
+              <div key={mod} className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-300">{MODULE_LABEL[mod] || mod}</span>
+                <span className="text-xs text-gray-300 font-mono">{(chars ?? 0).toLocaleString()} chars</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
-      {!data.summary && Object.keys(modules).length === 0 && (
+      {!hasData && (
         <div className="text-center py-12 text-gray-600">
           <BarChart2 size={36} className="mx-auto mb-3 opacity-20" />
-          <p className="text-sm">Chưa đủ data PromptLog để phân tích</p>
+          <p className="text-sm">{data.message || 'Chưa đủ data PromptLog để phân tích'}</p>
           <p className="text-xs mt-1 opacity-70">Cần có ít nhất một số request AI để tạo báo cáo</p>
         </div>
       )}
@@ -831,7 +860,7 @@ function OverrideConsole({ isAdmin }) {
             <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5 ${m.role === 'user' ? 'bg-violet-500/25' : 'bg-gray-800'}`}>
               {m.role === 'user' ? <Shield size={11} className="text-violet-400" /> : <Bot size={11} className="text-gray-500" />}
             </div>
-            <div className={`rounded-2xl px-3 py-2 text-[11px] leading-relaxed max-w-[88%] whitespace-pre-line
+            <div className={`rounded-2xl px-3 py-2 text-[11px] leading-relaxed max-w-[88%] min-w-0 whitespace-pre-line break-words
               ${m.role === 'user' ? 'bg-violet-500/15 text-gray-200 rounded-tr-sm border border-violet-500/20' : 'bg-gray-800/50 text-gray-400 rounded-tl-sm border border-gray-700/40'}`}>
               {m.content}
             </div>
@@ -869,7 +898,7 @@ function OverrideConsole({ isAdmin }) {
               </div>
               <div>
                 <label className="text-[9px] text-gray-500 block mb-1">Lý do / ghi chú</label>
-                <input className="w-full px-2 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-200 focus:outline-none focus:border-violet-500/50 transition-colors"
+                <input className="w-full px-2.5 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-200 focus:outline-none focus:border-violet-500/50 transition-colors"
                   value={pendingReason || pending.reason || ''}
                   onChange={e => setPendingReason(e.target.value)} />
               </div>
@@ -878,7 +907,8 @@ function OverrideConsole({ isAdmin }) {
                   <Shield size={11} /> {loading ? 'Đang áp dụng…' : 'Áp dụng Override'}
                 </button>
                 <button onClick={() => { setPending(null); setPendingReason('') }}
-                  className="p-1.5 rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all">
+                  aria-label="Hủy override"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all flex-shrink-0">
                   <X size={12} />
                 </button>
               </div>
@@ -889,7 +919,7 @@ function OverrideConsole({ isAdmin }) {
 
       {/* Input */}
       {isAdmin ? (
-        <div className="p-3 border-t border-gray-800/80 flex-shrink-0">
+        <div className="p-3 border-t border-gray-800/80 flex-shrink-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           <div className="flex gap-2 items-end">
             <textarea
               value={input}
@@ -899,13 +929,13 @@ function OverrideConsole({ isAdmin }) {
               className="flex-1 min-w-0 px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors resize-none"
               rows={2}
             />
-            <button onClick={send} disabled={loading || !input.trim()} className={`${BTN_PRIMARY} p-2.5 flex-shrink-0`}>
+            <button onClick={send} disabled={loading || !input.trim()} aria-label="Gửi lệnh override" className={`${BTN_PRIMARY} p-2.5 flex-shrink-0`}>
               <Send size={14} />
             </button>
           </div>
         </div>
       ) : (
-        <div className="p-3 border-t border-gray-800/80 text-center flex-shrink-0">
+        <div className="p-3 border-t border-gray-800/80 text-center flex-shrink-0" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           <p className="text-xs text-gray-600">Override Console chỉ dành cho admin.</p>
         </div>
       )}
@@ -996,7 +1026,7 @@ export default function ObservabilityPage() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* ── Header ── */}
-      <div className="sticky top-0 z-30 flex flex-col lg:flex-row items-start lg:items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800/80 bg-gray-950/95 backdrop-blur-sm flex-shrink-0 gap-3 lg:gap-4">
+      <div className="sticky top-0 z-30 flex flex-col lg:flex-row items-start lg:items-center justify-between px-4 sm:px-6 py-2.5 sm:py-3 lg:py-4 border-b border-gray-800/80 bg-gray-950/95 backdrop-blur-sm flex-shrink-0 gap-2.5 sm:gap-3 lg:gap-4">
         <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto">
           <div className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/20">
             <Activity size={15} className="text-white" />
@@ -1007,7 +1037,7 @@ export default function ObservabilityPage() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2 w-full lg:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           {/* System health badge */}
           {health && (
             <Tooltip text={`Trạng thái hệ thống: ${sysCfg.label}. Click refresh để cập nhật`} position="bottom" maxWidth={220}>
@@ -1027,43 +1057,40 @@ export default function ObservabilityPage() {
             </Tooltip>
           )}
 
-          {/* Refresh button */}
-          <Tooltip text="Làm mới dữ liệu tab hiện tại từ server" position="bottom">
-            <button onClick={refresh} disabled={loading}
-              className={BTN_GHOST}>
-              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-              {loading ? 'Đang tải…' : 'Làm mới'}
-            </button>
-          </Tooltip>
+          <div className="flex items-center gap-2 ml-auto lg:ml-0">
+            {/* Refresh button */}
+            <Tooltip text="Làm mới dữ liệu tab hiện tại từ server" position="bottom">
+              <button onClick={refresh} disabled={loading}
+                className={BTN_GHOST}>
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                {loading ? 'Đang tải…' : 'Làm mới'}
+              </button>
+            </Tooltip>
+
+            {/* Founder Override toggle — mobile/tablet only, desktop always shows the panel */}
+            <Tooltip text={showOverridePanel ? 'Đóng Founder Override' : 'Mở Founder Override Console'} position="bottom">
+              <button
+                onClick={() => setShowOverridePanel(!showOverridePanel)}
+                aria-label="Toggle Founder Override Console"
+                className={`lg:hidden flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border transition-all ${showOverridePanel ? 'bg-violet-500/25 border-violet-500/50 text-violet-300' : 'bg-violet-500/10 border-violet-500/25 text-violet-400 hover:bg-violet-500/20'}`}
+              >
+                <Shield size={14} />
+              </button>
+            </Tooltip>
+          </div>
         </div>
       </div>
-
-      {/* Backdrop for mobile override panel */}
-      {showOverridePanel && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setShowOverridePanel(false)} />
-      )}
 
       {/* ── Body: left content + right override panel ── */}
       <div className="flex-1 flex overflow-hidden">
         {/* LEFT — tabs + content */}
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Toggle override button on mobile */}
-          <div className="flex items-center justify-between px-4 sm:px-6 pt-3 sm:pt-4 pb-0 flex-shrink-0">
-            <div></div>
-            <button
-              onClick={() => setShowOverridePanel(!showOverridePanel)}
-              className="lg:hidden p-1.5 rounded-xl bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 transition-all"
-            >
-              <ChevronRight size={14} className={showOverridePanel ? 'rotate-180' : ''} />
-            </button>
-          </div>
-
           {/* Tab bar */}
-          <div className="flex items-center gap-1 px-4 sm:px-6 pt-3 sm:pt-4 pb-0 flex-shrink-0 border-b border-gray-800/60 overflow-x-auto">
+          <div className="flex items-center gap-1 px-4 sm:px-6 pt-2.5 sm:pt-3 lg:pt-4 pb-0 flex-shrink-0 border-b border-gray-800/60 overflow-x-auto">
             {TABS.map(({ key, label, icon: Icon, tip }) => (
               <Tooltip key={key} text={tip} position="bottom" maxWidth={280}>
                 <button onClick={() => setTab(key)}
-                  className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium border-b-2 transition-all whitespace-nowrap
+                  className={`flex items-center gap-1.5 min-h-[40px] px-4 py-2.5 text-xs font-medium border-b-2 transition-all whitespace-nowrap
                     ${tab === key
                       ? 'border-violet-400 text-violet-300'
                       : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-700'}`}>
@@ -1087,12 +1114,29 @@ export default function ObservabilityPage() {
           </div>
         </div>
 
-        {/* RIGHT — Override Console (hidden on mobile, overlay on tablet, visible on desktop) */}
-        {showOverridePanel && (
-          <div className="absolute lg:relative inset-y-0 left-0 z-50 lg:z-auto lg:w-80 w-80 flex-shrink-0 border-r lg:border-r-0 lg:border-l border-gray-800/80 flex flex-col overflow-hidden">
-            <OverrideConsole isAdmin={isAdmin} />
-          </div>
-        )}
+        {/* RIGHT — Override Console: slide-in drawer from the right on mobile/tablet, pinned sidebar on desktop */}
+        <AnimatePresence>
+          {showOverridePanel && (
+            <motion.div
+              key="override-backdrop"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+              onClick={() => setShowOverridePanel(false)}
+            />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {showOverridePanel && (
+            <motion.aside
+              key="override-panel"
+              initial={{ x: 300, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 300, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+              className="fixed inset-y-0 right-0 z-50 w-[85vw] max-w-xs lg:static lg:z-auto lg:w-80 flex-shrink-0 flex flex-col border-l border-gray-800/80 bg-gray-950 shadow-2xl shadow-black/40 lg:shadow-none overflow-hidden"
+            >
+              <OverrideConsole isAdmin={isAdmin} />
+            </motion.aside>
+          )}
+        </AnimatePresence>
         {!showOverridePanel && (
           <div className="hidden lg:flex w-80 flex-shrink-0 border-l border-gray-800/80 flex-col overflow-hidden">
             <OverrideConsole isAdmin={isAdmin} />

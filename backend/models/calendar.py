@@ -1,5 +1,5 @@
 """
-NOVIVO — Lịch Vũ Trụ (Universe Calendar) Models
+NOVIVO GENESIS — Lịch Vũ Trụ (Universe Calendar) Models
 
 Xương sống của toàn bộ Vũ trụ — định nghĩa điểm bắt đầu, điểm kết thúc,
 các cột mốc quan trọng, lịch tuần chi tiết và sự kiện đặc biệt.

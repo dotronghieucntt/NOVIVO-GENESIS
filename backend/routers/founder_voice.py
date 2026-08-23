@@ -1,5 +1,5 @@
 """
-NOVIVO — Founder Voice Router
+NOVIVO GENESIS — Founder Voice Router
 
 Prefix: /api/voice
 """
@@ -90,7 +90,20 @@ def get_entry(entry_id: int, db: Session = Depends(get_db), _=Depends(get_curren
     e = db.query(FounderVoiceEntry).filter(FounderVoiceEntry.id == entry_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Entry not found")
-    return e
+    return {
+        "id":               e.id,
+        "category":         e.category.value,
+        "title":            e.title,
+        "content":          e.content,
+        "reasoning":        e.reasoning,
+        "example":          e.example,
+        "anti_example":     e.anti_example,
+        "universe_id":      e.universe_id,
+        "applies_to_genre": e.applies_to_genre,
+        "weight":           e.weight,
+        "is_active":        e.is_active,
+        "created_at":       e.created_at.isoformat() if e.created_at else None,
+    }
 
 
 @router.post("/entries", status_code=201)

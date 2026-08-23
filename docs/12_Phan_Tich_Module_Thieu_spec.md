@@ -1,7 +1,7 @@
 # Đặc tả kỹ thuật: Phân tích Thiếu sót & Các Module Mở rộng (Dựa trên 12.txt)
 
 ## 1. Hiện trạng Kiến trúc
-Hệ thống hiện tại (Novivo) đã có cấu trúc Sản xuất (Agent, FFmpeg, Dashboard), Nội dung (6 Module lõi) và Hạ tầng kỹ thuật (RAG, Graph, Feedback loop). Tuy nhiên, kiến trúc này chủ yếu phục vụ quy trình *Sản xuất (Production)* và thiếu hụt quy trình *Phân phối & Kinh doanh*.
+Hệ thống hiện tại (NOVIVO GENESIS) đã có cấu trúc Sản xuất (Agent, FFmpeg, Dashboard), Nội dung (6 Module lõi) và Hạ tầng kỹ thuật (RAG, Graph, Feedback loop). Tuy nhiên, kiến trúc này chủ yếu phục vụ quy trình *Sản xuất (Production)* và thiếu hụt quy trình *Phân phối & Kinh doanh*.
 
 ## 2. Các Module Cần Bổ Sung (Theo Mức độ Ưu tiên)
 

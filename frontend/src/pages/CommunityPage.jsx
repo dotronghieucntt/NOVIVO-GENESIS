@@ -38,7 +38,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-3 md:mb-4">
@@ -193,13 +193,13 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
 
         {/* Comment text */}
         <div className="mb-2.5">
-          <p className={`text-xs text-gray-200 leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>
+          <p className={`text-xs text-gray-200 leading-relaxed break-words ${expanded ? '' : 'line-clamp-3'}`}>
             "{signal.comment_text}"
           </p>
           {isLong && (
             <button
               onClick={() => setExpanded(e => !e)}
-              className="text-xs text-gray-600 hover:text-gray-400 mt-0.5 flex items-center gap-0.5 transition-colors"
+              className="text-xs text-gray-600 hover:text-gray-400 mt-0.5 py-1 -my-1 flex items-center gap-0.5 transition-colors"
             >
               <ChevronRight size={9} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
               {expanded ? 'Thu gọn' : 'Xem đầy đủ'}
@@ -209,7 +209,7 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
 
         {/* Meta: author / likes / cluster / episode */}
         <div className="flex items-center gap-3 text-xs text-gray-600 mb-2.5 flex-wrap">
-          {signal.author_handle && <span>@{signal.author_handle}</span>}
+          {signal.author_handle && <span className="break-all">@{signal.author_handle}</span>}
           {(signal.likes_on_comment ?? 0) > 0 && (
             <Tooltip text={`${signal.likes_on_comment} lượt thích comment này — ảnh hưởng đến priority_score.`}>
               <span className="cursor-help">👍 {signal.likes_on_comment}</span>
@@ -232,7 +232,7 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
         {signal.pattern && (
           <div className="bg-gray-950 border border-gray-800 rounded-lg p-3 mb-3 space-y-1.5">
             <Tooltip text="Pattern = AI nhận diện đây là loại yêu cầu gì từ cộng đồng. Dùng để hiểu khán giả đang muốn xem gì." maxWidth={270} position="right">
-              <p className="text-xs cursor-help">
+              <p className="text-xs cursor-help break-words">
                 <span className="text-gray-600 font-semibold">Pattern: </span>
                 <span className="text-amber-400 font-medium">{signal.pattern}</span>
               </p>
@@ -240,11 +240,11 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
 
             {signal.idea_summary && (
               <div className="flex items-start justify-between gap-2">
-                <Tooltip text="Ý tưởng kịch bản cụ thể mà AI đề xuất từ comment này. Sao chép để dùng ngay hoặc Queue để Orchestrator ưu tiên." maxWidth={280} position="right">
-                  <p className="text-xs text-gray-300 italic leading-relaxed flex-1 cursor-help">💡 {signal.idea_summary}</p>
+                <Tooltip text="Ý tưởng kịch bản cụ thể mà AI đề xuất từ comment này. Sao chép để dùng ngay hoặc Queue để Orchestrator ưu tiên." maxWidth={280} position="right" className="flex-1 min-w-0">
+                  <p className="text-xs text-gray-300 italic leading-relaxed break-words cursor-help">💡 {signal.idea_summary}</p>
                 </Tooltip>
                 <Tooltip text="Sao chép ý tưởng vào clipboard" position="left" maxWidth={180}>
-                  <button onClick={copyIdea} className="p-1 rounded text-gray-600 hover:text-violet-400 transition-colors shrink-0">
+                  <button onClick={copyIdea} className="p-2 -m-1 rounded text-gray-600 hover:text-violet-400 transition-colors shrink-0">
                     {copying ? <CheckCircle2 size={10} className="text-green-400" /> : <Copy size={10} />}
                   </button>
                 </Tooltip>
@@ -255,7 +255,7 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
               <div className="flex gap-1 flex-wrap pt-0.5">
                 {signal.topic_tags.map((t, i) => (
                   <Tooltip key={i} text={`Tag chủ đề "${t}" — AI tự gán theo nội dung comment.`} maxWidth={200} position="bottom">
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700/50 cursor-help">{t}</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700/50 cursor-help break-words max-w-[200px]">{t}</span>
                   </Tooltip>
                 ))}
               </div>
@@ -264,7 +264,7 @@ function SignalCard({ signal, onQueue, onReject, onRestore }) {
         )}
 
         {/* Action buttons */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {signal.status === 'analyzed' && (
             <>
               <Tooltip
@@ -362,7 +362,7 @@ function ArchetypePanel({ signals }) {
               <div className="flex items-center gap-2.5 cursor-help group">
                 <span className="text-xs w-28 sm:w-32 shrink-0 flex items-center gap-1.5">
                   <span>{cfg.emoji}</span>
-                  <span className={`${cfg.color} font-medium text-xs truncate`}>{cfg.label}</span>
+                  <span className={`${cfg.color} font-medium text-xs truncate min-w-0`}>{cfg.label}</span>
                 </span>
                 <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                   <div
@@ -390,12 +390,12 @@ function OrchestratorBlockPanel({ block }) {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-violet-500/5 transition-colors"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          <Zap size={13} className="text-violet-400" />
-          <span className="text-xs font-semibold text-violet-300">Xem Orchestrator Block</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <Zap size={13} className="text-violet-400 shrink-0" />
+          <span className="text-xs font-semibold text-violet-300 truncate">Xem Orchestrator Block</span>
           <Tooltip
             text="Đây là đoạn text sẽ được inject vào Orchestrator khi sinh kịch bản — giúp AI biết khán giả đang muốn gì và ưu tiên ý tưởng nào."
-            maxWidth={320} position="bottom"
+            maxWidth={320} position="bottom" className="shrink-0"
           >
             <Info size={11} className="text-gray-600 cursor-help" />
           </Tooltip>
@@ -408,7 +408,7 @@ function OrchestratorBlockPanel({ block }) {
             initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }}
             transition={{ duration: 0.15 }} className="overflow-hidden"
           >
-            <pre className="px-4 pb-4 text-xs text-gray-400 leading-relaxed whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">{block}</pre>
+            <pre className="px-4 pb-4 text-xs text-gray-400 leading-relaxed whitespace-pre-wrap break-words font-mono max-h-48 overflow-y-auto">{block}</pre>
           </motion.div>
         )}
       </AnimatePresence>
@@ -421,6 +421,7 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
   const [platform, setPlatform]   = useState('manual')
   const [episodeId, setEpisodeId] = useState('')
   const [text, setText]           = useState('')
+  const [urls, setUrls]           = useState('')
   const [loading, setLoading]     = useState(false)
   const [mode, setMode]           = useState('bulk') // 'bulk' | 'single'
 
@@ -437,6 +438,7 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
   }, [onClose])
 
   const lineCount = text.split('\n').filter(l => l.trim()).length
+  const urlCount  = urls.split('\n').map(s => s.trim()).filter(s => s.startsWith('http')).length
 
   const submitBulk = async () => {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
@@ -480,6 +482,37 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
     } finally { setLoading(false) }
   }
 
+  const submitUrls = async () => {
+    const list = urls.split('\n').map(s => s.trim()).filter(s => s.startsWith('http'))
+    if (list.length === 0) { toast.error('Dán ít nhất 1 link hợp lệ (bắt đầu bằng http)'); return }
+    setLoading(true)
+    try {
+      const r = await communityApi.ingestUrls({
+        universe_id: universeId,
+        episode_id:  episodeId ? parseInt(episodeId) : undefined,
+        urls: list,
+      })
+      const d = r.data || {}
+      const failed = (d.url_results || []).filter(u => !u.ok)
+      if (d.total_comments > 0) {
+        toast.success(
+          `Đã lấy ${d.total_comments} comment từ ${d.ok_urls}/${d.total_urls} link, AI đã phân tích ${d.analyzed} tín hiệu!`,
+          { duration: 6000 }
+        )
+      } else {
+        toast.error('Không lấy được comment từ link nào — kiểm tra lại link hoặc cookie nền tảng')
+      }
+      if (failed.length > 0) {
+        const sample = failed[0].error || 'Lỗi không xác định'
+        toast(`${failed.length} link thất bại: ${sample}`, { icon: '⚠️', duration: 6000 })
+      }
+      onDone?.()
+      onClose()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Không thể đọc link — thử lại sau')
+    } finally { setLoading(false) }
+  }
+
   return (
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
@@ -488,7 +521,7 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -520,18 +553,36 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
               Nhập chi tiết
             </button>
           </Tooltip>
+          <Tooltip text="Dán danh sách link (YouTube/TikTok/Facebook/webpage) — AI tự vào từng link đọc comment, import rồi phân tích luôn. Mất 30-90 giây." position="bottom" maxWidth={320}>
+            <button
+              onClick={() => setMode('url')}
+              className={`flex-1 text-xs py-1.5 rounded-lg transition-colors ${mode === 'url' ? 'bg-gray-800 text-white' : 'text-gray-500 hover:text-gray-300'}`}
+            >
+              Dán link
+            </button>
+          </Tooltip>
         </div>
 
         <div className="space-y-3">
           {/* Platform + Episode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
             <div>
-              <Tooltip text="Nguồn của comments — ảnh hưởng đến cách AI phân tích context và pattern." position="top" maxWidth={240}>
-                <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
-              </Tooltip>
-              <select value={platform} onChange={e => setPlatform(e.target.value)} className={`${SELECT} text-xs py-1.5`}>
-                {Object.entries(PLATFORM_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
+              {mode === 'url' ? (
+                <Tooltip text="Ở chế độ dán link, nền tảng được tự nhận diện theo từng link (YouTube/TikTok/Facebook/webpage)." position="top" maxWidth={280}>
+                  <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
+                </Tooltip>
+              ) : (
+                <Tooltip text="Nguồn của comments — ảnh hưởng đến cách AI phân tích context và pattern." position="top" maxWidth={240}>
+                  <label className={`${LABEL} cursor-help flex items-center gap-1`}>Nền tảng <Info size={9} className="opacity-50" /></label>
+                </Tooltip>
+              )}
+              {mode === 'url' ? (
+                <div className={`${SELECT} text-xs py-1.5 text-gray-500 italic`}>Tự nhận diện theo link</div>
+              ) : (
+                <select value={platform} onChange={e => setPlatform(e.target.value)} className={`${SELECT} text-xs py-1.5`}>
+                  {Object.entries(PLATFORM_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              )}
             </div>
             <div>
               <Tooltip text="Gắn comments với tập phim cụ thể — giúp AI phân tích chính xác hơn theo context tập đó." position="top" maxWidth={260}>
@@ -561,6 +612,25 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
               <div className="flex justify-between mt-1">
                 <p className="text-xs text-gray-700">Mỗi dòng = 1 tín hiệu riêng</p>
                 <p className={`text-xs font-medium ${lineCount > 0 ? 'text-violet-400' : 'text-gray-700'}`}>{lineCount} comments</p>
+              </div>
+            </div>
+          ) : mode === 'url' ? (
+            <div>
+              <Tooltip text="Dán link video/bài viết — hệ thống tự vào đọc comment hoặc nội dung. YouTube dùng yt-dlp (tin cậy nhất); TikTok/Facebook dùng AI best-effort; webpage crawl HTML." position="top" maxWidth={320}>
+                <label className={`${LABEL} cursor-help flex items-center gap-1`}>
+                  Danh sách link <span className="text-red-400">*</span> <Info size={9} className="opacity-50" />
+                </label>
+              </Tooltip>
+              <textarea
+                value={urls}
+                onChange={e => setUrls(e.target.value)}
+                placeholder={'Dán mỗi link 1 dòng — YouTube, TikTok, Facebook, webpage\n\nVD:\nhttps://youtube.com/watch?v=...\nhttps://tiktok.com/@user/video/...\nhttps://example.com/blog/...'}
+                rows={7}
+                className={`${INPUT} resize-none text-xs py-2`}
+              />
+              <div className="flex justify-between mt-1">
+                <p className="text-xs text-gray-700">AI tự đọc comment → tự phân tích luôn</p>
+                <p className={`text-xs font-medium ${urlCount > 0 ? 'text-violet-400' : 'text-gray-700'}`}>{urlCount} link</p>
               </div>
             </div>
           ) : (
@@ -601,14 +671,24 @@ function IngestModal({ universeId, episodes, onClose, onDone }) {
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose} className={`flex-1 ${BTN_GHOST}`}>Huỷ</button>
-          <Tooltip text="Import vào hệ thống với trạng thái 'Thô'. Sau đó bấm 'Phân tích AI' để AI xử lý và sinh ý tưởng." position="top" maxWidth={280}>
+          <Tooltip
+            text={mode === 'url'
+              ? "AI tự vào từng link đọc comment/nội dung, import rồi phân tích luôn. Mất 30-90 giây tùy số link."
+              : "Import vào hệ thống với trạng thái 'Thô'. Sau đó bấm 'Phân tích AI' để AI xử lý và sinh ý tưởng."}
+            position="top" maxWidth={300}
+          >
             <button
-              onClick={mode === 'bulk' ? submitBulk : submitSingle}
+              onClick={mode === 'bulk' ? submitBulk : mode === 'url' ? submitUrls : submitSingle}
               disabled={loading}
               className={`flex-1 ${BTN_PRIMARY}`}
             >
               {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-              {loading ? 'Đang import…' : `Import${mode === 'bulk' && lineCount > 0 ? ` (${lineCount})` : ''}`}
+              {loading
+                ? (mode === 'url' ? 'Đang đọc link…' : 'Đang import…')
+                : `Import${
+                    mode === 'bulk' && lineCount > 0 ? ` (${lineCount})` :
+                    mode === 'url' && urlCount > 0 ? ` (${urlCount})` : ''
+                  }`}
             </button>
           </Tooltip>
         </div>
@@ -633,6 +713,7 @@ export default function CommunityPage() {
   // Client-side filters
   const [search, setSearch]               = useState('')
   const [platformFilter, setPlatformFilter] = useState('')
+  const [limit, setLimit]                 = useState(200)
 
   const TABS = [
     { k: 'raw',      l: 'Thô',          tooltip: 'Comments vừa import — chưa AI phân tích. Bấm "Phân tích AI" để xử lý toàn bộ.' },
@@ -652,7 +733,7 @@ export default function CommunityPage() {
   useEffect(() => {
     if (!universeId) return
     productionApi.listEpisodes({ universe_id: parseInt(universeId), limit: 50 })
-      .then(r => setEpisodes(r.data?.episodes || r.data || []))
+      .then(r => setEpisodes(r.data?.items || r.data?.episodes || r.data || []))
       .catch(() => {})
   }, [universeId])
 
@@ -660,11 +741,14 @@ export default function CommunityPage() {
     if (!universeId) return
     setLoading(true)
     try {
-      const r = await communityApi.listSignals({ universe_id: parseInt(universeId), status: tab, limit: 200 })
+      const r = await communityApi.listSignals({ universe_id: parseInt(universeId), status: tab, limit })
       setSignals(r.data || [])
     } catch { toast.error('Không thể tải tín hiệu') }
     setLoading(false)
-  }, [universeId, tab])
+  }, [universeId, tab, limit])
+
+  // Reset trang khi đổi universe hoặc tab — tránh "Tải thêm" của tab trước bị mang sang tab mới
+  useEffect(() => { setLimit(200) }, [universeId, tab])
 
   const loadStats = useCallback(async () => {
     if (!universeId) return
@@ -695,7 +779,7 @@ export default function CommunityPage() {
       toast.success(`AI đã phân tích ${count} tín hiệu!`)
       await loadSignals()
       await loadStats()
-    } catch { toast.error('Không thể phân tích — kiểm tra Gemini API key') }
+    } catch { toast.error('Không thể phân tích — kiểm tra cấu hình AI trong Settings') }
     setAnalyzing(false)
   }
 
@@ -710,6 +794,7 @@ export default function CommunityPage() {
   const handleReject = async (id) => {
     try {
       await communityApi.reject(id)
+      toast.success('Đã từ chối tín hiệu')
       loadSignals(); loadStats()
     } catch { toast.error('Không thể từ chối') }
   }
@@ -749,19 +834,19 @@ export default function CommunityPage() {
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 shrink-0">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0">
               <MessageCircle size={18} className="text-violet-400" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-white">Tín Hiệu Cộng Đồng</h1>
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-white truncate">Tín Hiệu Cộng Đồng</h1>
               <p className="text-xs text-gray-500">Comment → AI phân tích pattern & archetype → Queue Orchestrator</p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Tooltip text="Làm mới danh sách tín hiệu và thống kê." position="bottom">
-              <button onClick={refresh} disabled={loading} className={ICON_BTN}>
+              <button onClick={refresh} disabled={loading} className={`${ICON_BTN} min-h-[40px] min-w-[40px] flex items-center justify-center`}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
@@ -772,7 +857,7 @@ export default function CommunityPage() {
             >
               <button
                 onClick={() => setShowIngest(true)}
-                className="text-sm px-3 py-1.5 rounded-xl bg-green-500/15 text-green-400 hover:bg-green-500/25 flex items-center gap-1.5 border border-green-500/20 transition-colors"
+                className="text-sm px-3 py-1.5 rounded-xl bg-green-500/15 text-green-400 hover:bg-green-500/25 flex items-center justify-center gap-1.5 border border-green-500/20 transition-colors min-h-[44px]"
               >
                 <PlusCircle size={14} /> Import
               </button>
@@ -828,7 +913,7 @@ export default function CommunityPage() {
       {/* ── Stats bar ───────────────────────────────────────────────────────── */}
       {stats && universeId && (
         <div className="px-4 sm:px-6 py-3 border-b border-gray-800 shrink-0">
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {[
               { k: 'raw',      label: 'Thô',          tooltip: 'Vừa import — chưa AI phân tích. Bấm "Phân tích AI" để xử lý.' },
               { k: 'analyzed', label: 'Đã phân tích', tooltip: 'AI đã xử lý — đang chờ duyệt Queue hoặc Từ chối.' },
@@ -864,7 +949,7 @@ export default function CommunityPage() {
             >
               {t.l}
               {stats && (
-                <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${tab === t.k ? 'bg-violet-500/30 text-violet-300' : 'bg-gray-800 text-gray-600'}`}>
+                <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full ${tab === t.k ? 'bg-violet-500/30 text-violet-300' : 'bg-gray-800 text-gray-600'}`}>
                   {stats[t.k] ?? 0}
                 </span>
               )}
@@ -895,8 +980,8 @@ export default function CommunityPage() {
 
             {/* Filter row */}
             <div className="flex items-center gap-2 mb-4 flex-wrap">
-              <Tooltip text="Tìm kiếm theo nội dung comment, pattern AI nhận diện, hoặc ý tưởng kịch bản." position="bottom" maxWidth={280}>
-                <div className="relative flex-1 min-w-[160px] sm:max-w-xs">
+              <Tooltip text="Tìm kiếm theo nội dung comment, pattern AI nhận diện, hoặc ý tưởng kịch bản." position="bottom" maxWidth={280} className="flex-1 min-w-[160px] sm:max-w-xs">
+                <div className="relative w-full">
                   <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
                   <input
                     value={search}
@@ -907,7 +992,7 @@ export default function CommunityPage() {
                 </div>
               </Tooltip>
 
-              <Tooltip text="Lọc theo nền tảng nguồn của comment." position="bottom" maxWidth={200} className="w-full">
+              <Tooltip text="Lọc theo nền tảng nguồn của comment." position="bottom" maxWidth={200} className="w-full sm:w-auto">
                 <select
                   value={platformFilter}
                   onChange={e => setPlatformFilter(e.target.value)}
@@ -954,19 +1039,31 @@ export default function CommunityPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
-                <AnimatePresence>
-                  {filteredSignals.map(sig => (
-                    <SignalCard
-                      key={sig.id}
-                      signal={sig}
-                      onQueue={handleQueue}
-                      onReject={handleReject}
-                      onRestore={handleRestore}
-                    />
-                  ))}
-                </AnimatePresence>
-              </div>
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
+                  <AnimatePresence>
+                    {filteredSignals.map(sig => (
+                      <SignalCard
+                        key={sig.id}
+                        signal={sig}
+                        onQueue={handleQueue}
+                        onReject={handleReject}
+                        onRestore={handleRestore}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+                {stats && (stats[tab] ?? 0) > signals.length && (
+                  <div className="flex justify-center mt-4">
+                    <button
+                      onClick={() => setLimit(l => l + 200)}
+                      className="text-xs px-4 py-2 rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                    >
+                      Tải thêm ({signals.length}/{stats[tab]})
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

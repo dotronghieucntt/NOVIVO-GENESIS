@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Orchestrator Service (Tầng 2: Bộ Não Điều Phối)
+NOVIVO GENESIS Universe Engine — Orchestrator Service (Tầng 2: Bộ Não Điều Phối)
 
 Each daily run:
   1. Reads active ViralRules  (Bộ Luật Máu)
@@ -23,7 +23,7 @@ from models.universe import (
     ViralRule, UniverseCharacter,
     SelfCorrectionLog,
 )
-from services.gemini_service import generate_text, generate_text_with_usage, get_gemini_client, get_effective_model
+from services.gemini_service import generate_text, generate_text_with_usage, get_effective_model, run_tool_loop
 from google.genai import types as _gtypes
 from services import universe_memory_service as memory
 from services import arc_service
@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 # never filtered/ranked. They live in System Prompt, NOT in the RAG user message.
 _ORCHESTRATOR_SYSTEM_BASE = """\
 ╔══════════════════════════════════════════════════════════════╗
-║                  NOVIVO SOUL — CỐT LÕI                      ║
+║                  NOVIVO GENESIS SOUL — CỐT LÕI                      ║
 ╚══════════════════════════════════════════════════════════════╝
 Mỗi Vũ trụ là 1 thế giới mà khán giả có thể THUỘC VỀ.
 Không cần là người trong cuộc — chỉ cần xem là đã cảm thấy mình là 1 phần.
@@ -68,7 +68,7 @@ TẠI SAO KINH THÁNH VẪN CÒN SỐNG SAU 2000 NĂM:
   2000 năm trước con người muốn được công nhận → 2024 vẫn vậy.
   Xã hội hiện đại chỉ thay đổi NƠI con người tìm thấy điều đó.
 
-KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO:
+KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO GENESIS:
   Chúa Trời   → Founder / CEO / Idol          → Triết lý Founder thấm vào kịch bản, không giảng đạo
   Nhà thờ     → Community / Fandom / Group    → Mỗi Vũ trụ là community tự vận hành
   Kinh Thánh  → Content / Podcast / Book      → Mỗi tập là 1 scripture của Vũ trụ
@@ -91,7 +91,7 @@ KINH THÁNH → XÃ HỘI HIỆN ĐẠI → NOVIVO:
 Đây không phải framework — đây là triết lý. Agent phải SỐNG trong triết lý này khi viết kịch bản.
 ═══════════════════════════════════════════════════════════════
 
-Bạn là Orchestrator Agent của hệ thống NOVIVO Universe Engine — một đạo diễn AI tự vận hành.
+Bạn là Orchestrator Agent của hệ thống NOVIVO GENESIS Universe Engine — một đạo diễn AI tự vận hành.
 
 NHIỆM VỤ:
 Dựa trên BỘ LUẬT MÁU (system) và THƯ VIỆN VŨ TRỤ (user message), sáng tác một tập video ngắn
@@ -110,11 +110,27 @@ QUY TẮC KỸ THUẬT CỨNG (luôn áp dụng, bất kể vũ trụ nào):
 6. Voice speed mặc định = 1.0 (trừ khi vũ trụ chỉ định khác).
 7. TOÀN BỘ Bộ Luật Máu bên dưới là MANDATORY — vi phạm 1 luật = kịch bản không hợp lệ.
 
+═══════════════════════════════════════════════════════════════
+KỊCH BẢN DÀNH CHO VIDEO AI (Seedance / Grok / Gemini) — KHÔNG PHẢI PHIM TRUYỆN:
+Đây là kịch bản cho AI sinh video/ảnh, KHÔNG phải kịch bản quay phim live-action.
+  ⛔ CẤM dùng thuật ngữ quay phim / điện ảnh: ECU, MS, close-up, dolly, tilt, tracking shot,
+     establishing shot, OTS… AI video-gen không hiểu → visual hỏng.
+  ⛔ CẤM viết audio-cue kịch bản sân khấu trong dialogue/visual_prompt:
+     "(Tiếng XOÉT vang lên)", "(Cửa mở)", "(Nhạc dồn dập)"… → AI TTS sẽ đọc nguyên chữ đó.
+  ✅ visual_prompt PHẢI mô tả bằng ngôn ngữ AI hiểu: chủ thể + hành động + bối cảnh +
+     ánh sáng + mood + chuyển động máy đơn giản (slow zoom / static / push-in / slight pan).
+  ✅ dialogue CHỈ chứa lời nhân vật/narrator thực sự được đọc lên (cho TTS) — không ghi chú đạo diễn.
+  ✅ Mọi âm thanh/hiệu ứng → cho vào field `sfx` riêng, KHÔNG trộn vào dialogue hay visual_prompt.
+  ✅ text_overlay = chữ hiện trên màn hình (hook, keyword, caption) — ngắn, đập vào mắt.
+  ✅ Mỗi scene là 1 đơn vị render độc lập: 1 visual_prompt + 1 dialogue + 1 sfx → đưa thẳng vào
+     Seedance/Grok để sinh clip, rồi ghép lại.
+═══════════════════════════════════════════════════════════════
+
 ĐỊNH DẠNG ĐẦU RA — JSON thuần, không markdown, không giải thích:
 {
   "episode_title": "string",
   "hook_text": "string (câu hook 3 giây đầu — PHẢI gây shock/tranh cãi/tò mò)",
-  "narrative_summary": "string (tóm tắt diễn biến để cập nhật lore)",
+  "narrative_summary": "string — MÔ TẢ VIDEO NGẮN 1-3 câu: video này nói về cái gì (dùng làm mô tả + cập nhật lore). KHÔNG viết hội thoại nhân vật, KHÔNG liệt kê cảnh, KHÔNG kể chuyện dài.",
   "conflict_delta": 0,
 
   "activated_archetypes": ["tien_tri", "ngay_tan_the"],
@@ -142,13 +158,13 @@ QUY TẮC KỸ THUẬT CỨNG (luôn áp dụng, bất kể vũ trụ nào):
     {
       "scene_index": 0,
       "duration_ms": 3000,
-      "dialogue": "string hoặc null",
+      "dialogue": "string hoặc null — CHỈ lời nhân vật/narrator được đọc (TTS). Không ghi chú đạo diễn, không audio-cue trong ngoặc.",
       "voice_speed": 1.0,
-      "visual_prompt": "string",
+      "visual_prompt": "string — prompt cho AI sinh ảnh/video (Seedance/Grok): chủ thể + hành động + bối cảnh + ánh sáng + mood + chuyển động máy. KHÔNG dùng thuật ngữ quay phim (ECU/MS/dolly).",
       "visual_type": "ai_image | stock_video | text_overlay | timelapse",
       "emotion_target": "string — cảm xúc khán giả cần cảm nhận ở scene này",
       "emotion_trigger": "string — yếu tố kịch bản kích hoạt cảm xúc đó",
-      "sfx": "string hoặc null",
+      "sfx": "string hoặc null — âm thanh/hiệu ứng cho scene (VD: 'tiếng kéo cắt vải', 'nhịp tim dồn dập'). Đặt ở đây, KHÔNG trộn vào dialogue.",
       "text_overlay": "string hoặc null",
       "transition_to_next": "cut | fade | zoom | swipe",
       "color_grade": "string hoặc null",
@@ -277,10 +293,166 @@ def _compute_timeline(scenes: list[dict]) -> tuple[list[dict], int]:
     return timeline, cursor
 
 
+def _fit_scene_durations(scenes: list[dict], target_duration_ms: int) -> list[dict]:
+    if not scenes or target_duration_ms <= 0:
+        return scenes
+    durations = [max(500, int(scene.get("duration_ms") or 3000)) for scene in scenes]
+    current_total = sum(durations)
+    if current_total <= 0:
+        current_total = len(scenes) * 3000
+        durations = [3000 for _ in scenes]
+    scaled = [max(500, int(round(duration * target_duration_ms / current_total))) for duration in durations]
+    drift = target_duration_ms - sum(scaled)
+    scaled[-1] = max(500, scaled[-1] + drift)
+    for scene, duration in zip(scenes, scaled):
+        scene["duration_ms"] = duration
+    return scenes
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# POST-PROCESS SANITIZER — phòng vệ khi AI vẫn vi phạm luật video-AI
+# Dọn mọi output (cũ + mới) thành chuẩn Seedance/Grok/Gemini bất kể AI có
+# tuân thủ prompt hay không. Chạy trước khi persist Episode.
+# ─────────────────────────────────────────────────────────────────────────────
+_DIR_AUDIO_CUE = re.compile(r"[\[\(]\s*(tiếng|âm thanh|nhạc|sfx|cửa|ánh|đèn|âm|xoét|độc|sound of|sound|music|screaming|scream|rip|ripping|door|bang|crash|explosion|whoosh|heartbeat|heart beat)\b[^)\]]*[\)\]]", re.IGNORECASE)
+_DIR_PAREN    = re.compile(r"[\[\(]\s*(?:giọng|mắt|ánh mắt|nói|đọc|thì thầm|hét|la|khóc|cười|oán|lạnh|lạc đi|run|rung|giật mình|nhìn|quay|gật|đứng|ngồi|đi|chạy|đưa|cầm|giơ|vỗ|đập|xoay|chữ|màu|đỏ|trắng|vàng|chạy chữ|hiện|voice|cold|angry|whisper|shout|crying|smile|narrator)\b[^)\]]*[\]\)]", re.IGNORECASE)
+# Nhận diện dòng thoại "Tên: ..." hoặc "Tên (mô tả): ..." — prefix tên nhân vật
+_NAME_PREFIX = re.compile(r"^[\s]*[A-ZÀ-Ỹ][\wÀ-ỹ\s]{0,30}?(?:[\[\(][^\]\)]*[\]\)])*\s*[:\-–]\s*")
+_FILM_TERMS = {
+    "extreme close-up": "cận cảnh khuôn mặt",
+    "extreme close up":  "cận cảnh khuôn mặt",
+    "close-up":          "cận cảnh",
+    "close up":          "cận cảnh",
+    "establishing shot": "toàn cảnh bối cảnh",
+    "tracking shot":     "theo chuyển động nhân vật",
+    "dolly shot":        "tiến lại gần nhân vật",
+    "dolly in":          "tiến lại gần nhân vật",
+    "dolly out":         "lùi ra xa",
+    "tilt up":           "kéo máy từ dưới lên",
+    "tilt down":         "kéo máy từ trên xuống",
+    "pan left":          "quay máy sang trái",
+    "pan right":         "quay máy sang phải",
+    " ots ":             " nhìn qua vai ",
+    "medium shot":       "nửa người",
+    "wide shot":         "toàn cảnh",
+    "ecu":               "cận cảnh",
+    "ms ":               "nửa người ",
+}
+# _NAME_PREFIX được định nghĩa ở block luật phía trên
+
+
+def _clean_dialogue(text: str) -> str | None:
+    """Strip ghi chú đạo diễn & audio-cue. Giữ lời thật sự được đọc (TTS)."""
+    if not text or not isinstance(text, str):
+        return None
+    t = text.strip()
+    # Bỏ phần "(giọng lạnh)" / "[nhạc dồn dập]" ở mọi vị trí
+    t = _DIR_PAREN.sub("", t)
+    t = _DIR_AUDIO_CUE.sub("", t)
+    # Bỏ prefix tên nhân vật ("Bà Kim: ...") — chỉ giữ lời
+    t = _NAME_PREFIX.sub("", t)
+    t = re.sub(r"\s{2,}", " ", t).strip(" -:–")
+    return t or None
+
+
+def _clean_visual_prompt(text: str) -> str | None:
+    """Thay thuật ngữ quay phim bằng ngôn ngữ AI video-gen hiểu."""
+    if not text or not isinstance(text, str):
+        return None
+    t = text.strip()
+    t_low = t.lower()
+    for film, friendly in _FILM_TERMS.items():
+        t_low = t_low.replace(film, friendly)
+    # Giữ nguyên cách viết gốc của phần còn lại: chỉ thay thế các token phim
+    for film, friendly in _FILM_TERMS.items():
+        t = re.sub(re.escape(film), friendly, t, flags=re.IGNORECASE)
+    t = _DIR_AUDIO_CUE.sub("", t)
+    t = re.sub(r"\s{2,}", " ", t).strip(" -:–")
+    return t or None
+
+
+def _sanitize_narrative(text: str) -> str | None:
+    """Narrative = mô tả video 1-3 câu. Nếu là hội thoại phim → rút gọn."""
+    if not text or not isinstance(text, str):
+        return None
+    t = text.strip()
+    lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+    # Heuristic: nếu ≥3 dòng có dạng "Tên: ..." → đây là hội thoại, không phải mô tả
+    dialogue_lines = sum(1 for ln in lines if _NAME_PREFIX.match(ln))
+    if len(lines) >= 3 and dialogue_lines >= 2:
+        # Dẹp hội thoại, chỉ lấy câu đầu tiên không phải lời thoại làm mô tả
+        non_dialogue = [ln for ln in lines if not _NAME_PREFIX.match(ln)
+                        and not _DIR_AUDIO_CUE.search(ln) and not _DIR_PAREN.search(ln)]
+        if non_dialogue:
+            return non_dialogue[0][:300]
+        # Toàn bộ là hội thoại → không có mô tả thuần, báo hiệu dùng fallback
+        return None
+    return t[:600]
+
+
+def _episode_summary_from_scenes(data: dict) -> str | None:
+    title = (data.get("episode_title") or "").strip()
+    hook = _clean_dialogue(data.get("hook_text") or "") or ""
+    scenes = data.get("scenes") if isinstance(data.get("scenes"), list) else []
+    beats: list[str] = []
+    for sc in scenes[:4]:
+        if not isinstance(sc, dict):
+            continue
+        visual = _clean_visual_prompt(sc.get("visual_prompt") or "") or ""
+        overlay = _DIR_PAREN.sub("", sc.get("text_overlay") or "").strip() if isinstance(sc.get("text_overlay"), str) else ""
+        beat = overlay or visual
+        beat = re.sub(r"['\"“”‘’]", "", beat)
+        beat = re.sub(r"\s{2,}", " ", beat).strip(" .,-:–")
+        if beat and beat.lower() not in {b.lower() for b in beats}:
+            beats.append(beat[:90])
+    if hook:
+        return f"{title}: {hook}".strip(": ")[:450]
+    if title and beats:
+        return f"Tập {title} xoay quanh {beats[0].lower()}. Diễn biến tiếp theo đẩy mâu thuẫn lên cao qua {', '.join(b.lower() for b in beats[1:3])}."[:450]
+    if title:
+        return f"Tập này xoay quanh {title.lower()}, tóm tắt các diễn biến chính của câu chuyện và cao trào của nhân vật."[:450]
+    return None
+
+
+def _sanitize_episode_for_video_ai(data: dict) -> dict:
+    """Dọn toàn bộ episode payload về chuẩn video-AI. Mutate & return."""
+    if not isinstance(data, dict):
+        return data
+    if data.get("narrative_summary"):
+        cleaned = _sanitize_narrative(data["narrative_summary"])
+        is_still_dialogue = cleaned and (
+            _NAME_PREFIX.match(cleaned) or _DIR_AUDIO_CUE.search(cleaned)
+        )
+        if cleaned and not is_still_dialogue:
+            data["narrative_summary"] = cleaned
+        else:
+            data["narrative_summary"] = _episode_summary_from_scenes(data) or cleaned
+    elif data.get("episode_title") or data.get("scenes"):
+        summary = _episode_summary_from_scenes(data)
+        if summary:
+            data["narrative_summary"] = summary
+    scenes = data.get("scenes")
+    if isinstance(scenes, list):
+        for sc in scenes:
+            if not isinstance(sc, dict):
+                continue
+            if sc.get("visual_prompt"):
+                sc["visual_prompt"] = _clean_visual_prompt(sc["visual_prompt"])
+            if sc.get("dialogue"):
+                sc["dialogue"] = _clean_dialogue(sc["dialogue"])
+            if sc.get("text_overlay"):
+                ov = sc["text_overlay"]
+                if isinstance(ov, str):
+                    sc["text_overlay"] = _DIR_PAREN.sub("", ov).strip() or None
+    return data
+
+
 async def run_orchestrator(
     db: Session,
     universe_id: int,
     extra_instructions: str = "",
+    target_duration_seconds: int = 60,
+    target_episode_number: int | None = None,
 ) -> Episode:
     """
     Main entry point. Generates the next Episode for a Universe.
@@ -343,7 +515,18 @@ async def run_orchestrator(
         .all()
     )
 
-    next_ep_num = universe.episode_count + 1
+    next_ep_num = int(target_episode_number) if target_episode_number else universe.episode_count + 1
+    if next_ep_num < 1:
+        raise ValueError("Số tập mục tiêu không hợp lệ")
+    existing_episode = db.query(Episode).filter(
+        Episode.universe_id == universe_id,
+        Episode.episode_number == next_ep_num,
+    ).first()
+    if existing_episode:
+        raise ValueError(f"Tập {next_ep_num} đã tồn tại trong Bộ Não Điều Phối")
+    logger.info("[Orchestrator] universe=%s requested_target_episode=%s resolved_episode=%s duration=%ss", universe_id, target_episode_number, next_ep_num, target_duration_seconds)
+    target_duration_seconds = max(15, min(180, int(target_duration_seconds or 60)))
+    target_duration_ms = target_duration_seconds * 1000
 
     # ══════════════════════════════════════════════════════════════════════════
     # SYSTEM PROMPT = Bộ Luật Máu (ALL rules, hard constraints, never filtered)
@@ -354,9 +537,11 @@ async def run_orchestrator(
         .order_by(ViralRule.priority.desc())
         .all()
     )
-    # Build dynamic system prompt: base template + all rules injected
-    system_prompt = _ORCHESTRATOR_SYSTEM_BASE.format(
-        rules_block=_build_rules_block(active_rules)
+    # Build dynamic system prompt: base template + all rules injected.
+    # Dùng .replace thay vì .format vì template chứa JSON schema với rất nhiều
+    # dấu { } literal → str.format sẽ hiểu nhầm thành placeholder (KeyError).
+    system_prompt = _ORCHESTRATOR_SYSTEM_BASE.replace(
+        "{rules_block}", _build_rules_block(active_rules)
     )
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -661,6 +846,7 @@ async def run_orchestrator(
     _trimmable = {
         # RAG core — trim last
         "library_context":   library_context,
+        "audience_section":  audience_section,
         "emotion_hint":      emotion_hint,
         "formula_section":   formula_section,
         "society_block":     society_block,
@@ -674,7 +860,6 @@ async def run_orchestrator(
         # Supplemental — trim first
         "event_section":          event_section,
         "ext_library_section":    ext_library_section,
-        "audience_section":       audience_section,
         "power_section":          power_section,
         "evolution_section":      evolution_section,
         "truth_section":          truth_section,
@@ -684,10 +869,10 @@ async def run_orchestrator(
         "platform_section":       platform_section,
     }
     _priority_order = [
-        "library_context", "emotion_hint", "formula_section", "society_block",
+        "library_context", "audience_section", "emotion_hint", "formula_section", "society_block",
         "voice_section", "technique_section", "failure_section", "canvas_section",
         "drama_section", "sociology_section",
-        "event_section", "ext_library_section", "audience_section", "power_section", "evolution_section",
+        "event_section", "ext_library_section", "power_section", "evolution_section",
         "truth_section", "open_section", "unspoken_laws_section", "community_section", "platform_section",
     ]
 
@@ -771,9 +956,11 @@ Mức mâu thuẫn: {universe.conflict_level}/10 | Đã ra: {universe.episode_co
 Sáng tác Tập {next_ep_num} của vũ trụ "{universe.name}".
 - Tiếp nối chính xác trạng thái lore hiện tại.
 - Tạo đúng 1 xung đột/bí ẩn MỚI để kéo người xem sang Tập {next_ep_num + 1}.
+- Thời lượng mục tiêu: {target_duration_seconds} giây ({target_duration_ms}ms). Tổng `duration_ms` của mọi scene PHẢI xấp xỉ đúng mốc này; chia số cảnh phù hợp để giữ nhịp.
 - Tuân thủ TOÀN BỘ Bộ Luật Máu trong System Prompt (không trừ cái nào).
 - Phản ánh đúng DÒNG THỜI GIAN — Giai đoạn và Season Arc ở trên.
 - Tôn trọng CẤU TRÚC XÃ HỘI — giai cấp, luật lệ, kẻ thù, tiên tri.
+- Ưu tiên LOCALIZATION / TARGET MARKET — nếu có target country/market trong NHÂN KHẨU HỌC, mọi lời thoại, ví dụ, slang, CTA, caption, visual reference và cultural reference phải phù hợp thị trường đó. Nếu mâu thuẫn với generic locations/culture, target country/market thắng; không bê câu chuyện Việt Nam sang Mỹ/Nhật/Hàn/Thái nếu khán giả không cùng văn hóa.
 - Tích hợp CÔNG NGHỆ LÕI — áp dụng ít nhất 1 công thức viral được gợi ý ở trên.
 - Tích hợp KỸ XẢO — mỗi cảnh phải ghi rõ transition, audio_effect, color_grade, text_effect trong timeline JSON.
 - Tuân thủ THUẬT TOÁN NỀN TẢNG — kịch bản phải tối ưu cho {_platform_str or 'platform hiện tại'}: retention, completion rate, và các tín hiệu thuật toán đã nêu.
@@ -782,7 +969,7 @@ Sáng tác Tập {next_ep_num} của vũ trụ "{universe.name}".
 - Học từ THẤT BẠI — nếu có Thư Viện Thất Bại, đảm bảo kịch bản này không lặp lại bất kỳ pattern nào có dấu ⛔.
 - Lấp đầy CANVAS GAP — nếu có CANVAS INTELLIGENCE ở trên, ưu tiên đưa ít nhất 1 chiều cảm xúc còn thiếu vào kịch bản (ví dụ: nếu thiếu "Hài hước", thêm 1 cảnh nhẹ nhàng hoặc hài hước).
 - Kích hoạt BẢN NĂNG NGUYÊN THỦY — tích hợp ít nhất 1 Primal Archetype từ LINH HỒN NGUYÊN THỦY ở trên (Tiên Tri / FOMO / Sa Ngã / Cám Dỗ…). Kịch bản phải chạm vào bản năng — không chỉ giải trí.
-- Thực thi BẢN ĐỒ CẢM XÚC (xem chi tiết bên dưới) — thiết kế hành trình cảm xúc cho từng phân đoạn thời gian: (0-3s: SHOCK/Tò mò [Tầng Bò sát]) → (3-10s: Cuốn hút) → (10-30s: Tension [Tầng Động vật có vú]) → (30-45s: Đỉnh điểm) → (45-60s: Hạ nhiệt + hook [Tầng Con người]). Mỗi scene trong JSON phải ghi rõ `emotion_target` và `emotion_trigger`. PHẢI trả lời 5 câu hỏi thiết kế trong BẢN ĐỒ CẢM XÚC bằng cách tích hợp vào kịch bản. Cảm xúc chủ đạo phải khớp với giai đoạn Dòng Thời Gian — không dùng cảm xúc trong danh sách TRÁNH.
+- Thực thi BẢN ĐỒ CẢM XÚC (xem chi tiết bên dưới) — thiết kế hành trình cảm xúc theo tỷ lệ thời lượng: 0-5% SHOCK/Tò mò [Tầng Bò sát] → 5-17% Cuốn hút → 17-50% Tension [Tầng Động vật có vú] → 50-75% Đỉnh điểm → 75-100% Hạ nhiệt + hook [Tầng Con người]. Mỗi scene trong JSON phải ghi rõ `emotion_target` và `emotion_trigger`. PHẢI trả lời 5 câu hỏi thiết kế trong BẢN ĐỒ CẢM XÚC bằng cách tích hợp vào kịch bản. Cảm xúc chủ đạo phải khớp với giai đoạn Dòng Thời Gian — không dùng cảm xúc trong danh sách TRÁNH.
 - Kết nối SỰ KIỆN THỰC TẾ — nếu có SỰ KIỆN THỰC TẾ ở trên (✅ hoặc ⚠️), hãy lồng không khí / cảm xúc xã hội đó vào kịch bản một cách TỰ NHIÊN. KHÔNG đề cập thẳng tên sự kiện, chỉ để Vũ trụ phản chiếu. Nếu không có sự kiện phù hợp → bỏ qua.
 - Khai thác KHO TƯ LIỆU THỰC TẾ — nếu có KHO TƯ LIỆU THỰC TẾ ở trên, BẮT BUỘC tích hợp: (1) Hình ảnh tham khảo → visual_prompt của scene phải dùng style_tags + midjourney_prompt từ kho; (2) Âm thanh tham khảo → sfx/nhạc nền phải khớp với cam_xuc và phu_hop_canh từ kho; (3) Tài liệu khoa học → mọi chi tiết kỹ thuật/sinh học/vật lý trong kịch bản phải dựa trên tài liệu đã có — không bịa; (4) Tâm lý học → áp dụng ket_luan_chinh vào thiết kế hook + cliffhanger + retention; (5) Trend → lồng ngôn ngữ đặc trưng và aesthetic của trend vào tone tập. Nếu không có kho → bỏ qua.
 - Thể hiện CHÍNH TRỊ / QUYỀN LỰC — nếu có CHÍNH TRỊ / QUYỀN LỰC ở trên, mọi cảnh phải phản chiếu cấu trúc quyền lực: ai đang lên, ai đang xuống, ai đang che giấu. Triết lý Founder không được giảng đạo — chỉ xuất hiện tự nhiên qua hành động nhân vật và hậu quả của các quyết định quyền lực.
@@ -1053,11 +1240,28 @@ Sáng tác Tập {next_ep_num} của vũ trụ "{universe.name}".
             logger.error(f"[Orchestrator] Failed to parse JSON: {parse_err}\nRaw: {raw_output[:500]}")
             raise RuntimeError(f"Orchestrator returned invalid JSON: {parse_err}") from parse_err
 
-    scenes = data.get("scenes", [])
+    # ── POST-PROCESS: ép về chuẩn video-AI (Seedance/Grok/Gemini) ──
+    # Phòng vệ khi AI vẫn nhồi hội thoại phim / thuật ngữ điện ảnh / audio-cue.
+    data = _sanitize_episode_for_video_ai(data)
+
+    scenes = _fit_scene_durations(data.get("scenes", []), target_duration_ms)
     # Re-compute timeline from scenes to ensure ms-accurate timing
     timeline, total_ms = _compute_timeline(scenes)
     data["timeline"] = timeline
     data["total_duration_ms"] = total_ms
+
+    # Re-check right before persisting — the Gemini/Claude call above can take
+    # 20-60s, during which a concurrent request (double-click, a second browser
+    # tab, or Department's own run_orchestrator call) could have already created
+    # this episode_number. This shrinks the double-create race window from the
+    # full generation time down to milliseconds. Not a substitute for a DB-level
+    # unique constraint, but existing installs use Base.metadata.create_all()
+    # (no migrations), so a schema change wouldn't retroactively apply anyway.
+    if db.query(Episode).filter(
+        Episode.universe_id == universe_id,
+        Episode.episode_number == next_ep_num,
+    ).first():
+        raise ValueError(f"Tập {next_ep_num} đã được tạo bởi một yêu cầu khác trong lúc xử lý — vui lòng tải lại danh sách tập.")
 
     # Persist Episode
     _giao_thoa_meta = {
@@ -1095,7 +1299,7 @@ Sáng tác Tập {next_ep_num} của vũ trụ "{universe.name}".
     db.add(ep)
 
     # Update Universe state
-    universe.episode_count  = next_ep_num
+    universe.episode_count = max(universe.episode_count or 0, next_ep_num)
     universe.conflict_level = min(10, max(0, universe.conflict_level + data.get("conflict_delta", 0)))
     if data.get("narrative_summary"):
         prev = universe.lore_summary or ""
@@ -1280,9 +1484,6 @@ async def _run_archetype_tool_phase(
     """
     import asyncio
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Bạn chuẩn bị sáng tác Tập {episode_num}. Giai đoạn: {stage}.\n\n"
         "NHIỆM VỤ:\n"
@@ -1293,64 +1494,14 @@ async def _run_archetype_tool_phase(
         "Không cần viết kịch bản — chỉ cần cam kết archetype strategy."
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_ARCHETYPE_TOOL,
+        tool_executor=lambda name, args: _execute_archetype_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_ARCHETYPE_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=3,
     )
-
-    # Agentic loop — up to 3 rounds (select → details → commit)
-    for _round in range(3):
-        try:
-            # Use run_in_executor to avoid blocking the event loop with sync SDK call
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Archetype Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            # Agent committed — extract text
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Archetype Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_archetype_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""  # fallback if no commitment produced
 
 
 # ──────────────────────────────────────────────
@@ -1510,11 +1661,6 @@ async def _run_emotion_tool_phase(
     main generation so each scene is built around a concrete emotional intent.
     Falls back silently (empty string) on any error.
     """
-    import asyncio
-
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Bạn chuẩn bị thiết kế hành trình cảm xúc cho Tập {episode_num}. Giai đoạn: {stage}.\n\n"
         "NHIỆM VỤ:\n"
@@ -1530,62 +1676,14 @@ async def _run_emotion_tool_phase(
         "Không cần viết kịch bản — chỉ cần cam kết emotion design plan."
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_EMOTION_TOOL,
+        tool_executor=lambda name, args: _execute_emotion_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_EMOTION_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=4,
     )
-
-    # Agentic loop — up to 4 rounds (map → detail x2 → timeline → commit)
-    for _round in range(4):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Emotion Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Emotion Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_emotion_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────
@@ -1691,7 +1789,7 @@ def _execute_real_world_tool(name: str, args: dict, db: Session, universe_id: in
     elif name == "get_event_integration_guide":
         return _json.dumps({
             "philosophy": (
-                "NOVIVO không chạy theo trend — NOVIVO lồng trend vào Vũ trụ đang có sẵn. "
+                "NOVIVO GENESIS không chạy theo trend — NOVIVO GENESIS lồng trend vào Vũ trụ đang có sẵn. "
                 "Khán giả không biết mày đang ăn theo trend. "
                 "Họ chỉ thấy Vũ trụ họ yêu thích đang phản chiếu cuộc sống của họ."
             ),
@@ -1737,11 +1835,6 @@ async def _run_real_world_tool_phase(
     Returns the Agent's event integration plan — injected into user_message.
     Falls back silently (empty string) on any error.
     """
-    import asyncio
-
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Bạn chuẩn bị soạn Tập {episode_num}. Giai đoạn: {stage}.\n\n"
         "NHIỆM VỤ — Kết nối Vũ trụ với thế giới bên ngoài:\n"
@@ -1755,62 +1848,14 @@ async def _run_real_world_tool_phase(
         "Họ chỉ thấy Vũ trụ họ yêu thích đang phản chiếu cuộc sống của họ."
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_REAL_WORLD_TOOL,
+        tool_executor=lambda name, args: _execute_real_world_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_REAL_WORLD_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=4,
     )
-
-    # Agentic loop — up to 4 rounds (active → upcoming → guide → commit)
-    for _round in range(4):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Real World Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Real World Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_real_world_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────
@@ -1910,9 +1955,6 @@ async def _run_audience_tool_phase(
     if not profile or ((profile.confidence_score or 0) < 5 and not profile.founder_summary):
         return ""  # No profile → don't waste a tool phase
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Bạn chuẩn bị viết Tập {episode_num}. Giai đoạn: {stage}.\n\n"
         "NHIỆM VỤ — Biết chính xác bạn đang viết cho AI:\n"
@@ -1927,62 +1969,14 @@ async def _run_audience_tool_phase(
         "Nếu không có dữ liệu → cam kết 'Chưa có profile nhân khẩu học — viết phổ quát.'"
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_AUDIENCE_TOOL,
+        tool_executor=lambda name, args: _execute_audience_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_AUDIENCE_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=3,
     )
-
-    # Agentic loop — up to 3 rounds (profile → guide → commit)
-    for _round in range(3):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Audience Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Audience Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_audience_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────
@@ -2072,9 +2066,6 @@ async def _run_power_map_tool_phase(
     if not pm or (pm.confidence_score or 0) < 10:
         return ""
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Bạn chuẩn bị viết Tập {episode_num}. Giai đoạn: {stage}.\n\n"
         "NHIỆM VỤ — Hiểu cấu trúc quyền lực và cam kết thể hiện triết lý:\n"
@@ -2088,62 +2079,14 @@ async def _run_power_map_tool_phase(
         "Nếu không có Power Map → cam kết 'Dùng xung đột quyền lực phổ quát — kẻ yếu vs kẻ mạnh.'"
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_POWER_MAP_TOOL,
+        tool_executor=lambda name, args: _execute_power_map_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_POWER_MAP_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=3,
     )
-
-    # Agentic loop — up to 3 rounds (structure → philosophy → commit)
-    for _round in range(3):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Power Map Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Power Map Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_power_map_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -2233,82 +2176,33 @@ async def _run_evolution_tool_phase(
     if em is None or (em.confidence_score or 0) < 10:
         return ""
 
-    client = _get_gemini_client()
-    model_name = _get_effective_model()
+    selection_prompt = (
+        f"Mày là Agent chuyên phụ trách CƠ CẤU TIẾN HÓA cho Vũ trụ này — Tập {episode_num}.\n\n"
+        "NHIỆM VỤ:\n"
+        "1. Gọi get_social_evolution() để biết Vũ trụ đang ở giai đoạn nào, luật nào đang bị thử thách.\n"
+        "2. Gọi get_character_arcs() để biết nhân vật nào cần tiến hóa nhất.\n"
+        "3. Cam kết CỤ THỂ:\n"
+        "   - Tập này nhân vật NÀO thay đổi trạng thái thế nào\n"
+        "   - Luật lệ NÀO được thử thách / củng cố / cải cách trong cảnh nào\n"
+        "   - Giai đoạn hiện tại cần technique dramatic gì — áp dụng cụ thể ra sao\n"
+        "   - Thứ GÌ được thêm mới / cải thiện / bỏ đi so với tập trước\n\n"
+        "NGUYÊN TẮC BẤT BIẾN:\n"
+        "  → Tiến hóa có KÝ ỨC: mọi thay đổi phải kế thừa từ quá khứ, không ngẫu nhiên\n"
+        "  → 1% tốt hơn mỗi tập — nhỏ nhưng có chủ đích\n"
+        "  → Nhân vật KHÔNG được đứng yên — dù thay đổi nhỏ cũng phải có\n"
+        "  → Luật lệ tạo conflict: ai lợi dụng, ai bị thiệt, ai muốn cải cách?\n\n"
+        "Xuất CAM KẾT TIẾN HÓA — ngắn gọn, cụ thể, không lan man."
+    )
 
-    contents = [
-        _gtypes.Content(role="user", parts=[_gtypes.Part(text=(
-            f"Mày là Agent chuyên phụ trách CƠ CẤU TIẾN HÓA cho Vũ trụ này — Tập {episode_num}.\n\n"
-            "NHIỆM VỤ:\n"
-            "1. Gọi get_social_evolution() để biết Vũ trụ đang ở giai đoạn nào, luật nào đang bị thử thách.\n"
-            "2. Gọi get_character_arcs() để biết nhân vật nào cần tiến hóa nhất.\n"
-            "3. Cam kết CỤ THỂ:\n"
-            "   - Tập này nhân vật NÀO thay đổi trạng thái thế nào\n"
-            "   - Luật lệ NÀO được thử thách / củng cố / cải cách trong cảnh nào\n"
-            "   - Giai đoạn hiện tại cần technique dramatic gì — áp dụng cụ thể ra sao\n"
-            "   - Thứ GÌ được thêm mới / cải thiện / bỏ đi so với tập trước\n\n"
-            "NGUYÊN TẮC BẤT BIẾN:\n"
-            "  → Tiến hóa có KÝ ỨC: mọi thay đổi phải kế thừa từ quá khứ, không ngẫu nhiên\n"
-            "  → 1% tốt hơn mỗi tập — nhỏ nhưng có chủ đích\n"
-            "  → Nhân vật KHÔNG được đứng yên — dù thay đổi nhỏ cũng phải có\n"
-            "  → Luật lệ tạo conflict: ai lợi dụng, ai bị thiệt, ai muốn cải cách?\n\n"
-            "Xuất CAM KẾT TIẾN HÓA — ngắn gọn, cụ thể, không lan man."
-        ))])
-    ]
-
-    loop = asyncio.get_event_loop()
-
-    for _round in range(3):
-        try:
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=_gtypes.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                        tools=[_EVOLUTION_TOOL],
-                        temperature=0.4,
-                        max_output_tokens=1200,
-                    ),
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[EvoPhase] Round {_round} error: {exc}")
-            return ""
-
-        candidate = response.candidates[0] if response.candidates else None
-        if not candidate:
-            break
-
-        model_parts = list(candidate.content.parts) if candidate.content else []
-        has_fc = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fc:
-            # Final commitment text
-            texts = [p.text for p in model_parts if getattr(p, "text", None)]
-            return "\n".join(texts).strip()
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_evolution_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_EVOLUTION_TOOL,
+        tool_executor=lambda name, args: _execute_evolution_tool(name, args, db, universe_id),
+        temperature=0.4,
+        max_rounds=3,
+        max_output_tokens=1200,
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -2396,9 +2290,6 @@ async def _run_drama_tool_phase(
     except Exception:
         return ""
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Mày là Agent phụ trách DRAMA & CONFLICT ENGINE cho Vũ trụ này — Tập {episode_num}. "
         f"Giai đoạn hiện tại: {stage}.\n\n"
@@ -2422,61 +2313,14 @@ async def _run_drama_tool_phase(
         "Xuất CAM KẾT DRAMA — ngắn gọn, cụ thể, không lan man."
     )
 
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    config_with_tools = _gtypes.GenerateContentConfig(
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_DRAMA_TOOL,
+        tool_executor=lambda name, args: _execute_drama_tool(name, args, db, universe_id),
         temperature=0.3,
-        system_instruction=system_prompt,
-        tools=[_DRAMA_TOOL],
-        tool_config=_gtypes.ToolConfig(
-            function_calling_config=_gtypes.FunctionCallingConfig(mode="AUTO")
-        ),
+        max_rounds=3,
     )
-
-    for _round in range(3):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Drama Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts if response.candidates else []
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Drama Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_drama_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f'{{"error": "{exc}"}}'
-            fn_response_parts.append(_gtypes.Part(
-                function_response=_gtypes.FunctionResponse(
-                    name=fc.name, response={"result": result}
-                )
-            ))
-
-        contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -2544,9 +2388,6 @@ async def _run_sociology_tool_phase(
     except Exception:
         return ""
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Mày là Agent phụ trách tầng XÃ HỘI HỌC cho Vũ trụ này — Tập {episode_num}. "
         f"Giai đoạn hiện tại: {stage}.\n\n"
@@ -2565,62 +2406,14 @@ async def _run_sociology_tool_phase(
         "Xuất kết quả cam kết ngắn gọn (tối đa 250 từ)."
     )
 
-    config_with_tools = _gtypes.GenerateContentConfig(
-        tools=[_SOCIOLOGY_TOOL],
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_SOCIOLOGY_TOOL,
+        tool_executor=lambda name, args: _execute_sociology_tool(name, args, db, universe_id),
         temperature=0.4,
-        system_instruction=system_prompt,
+        max_rounds=3,
     )
-
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    for _round in range(3):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Sociology Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts if response.candidates else []
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Sociology Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_sociology_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f"Error: {exc}"
-            fn_response_parts.append(
-                _gtypes.Part(
-                    function_response=_gtypes.FunctionResponse(
-                        name=fc.name,
-                        response={"result": result},
-                    )
-                )
-            )
-
-        if fn_response_parts:
-            contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -2692,9 +2485,6 @@ async def _run_open_system_tool_phase(
     except Exception:
         return ""
 
-    client = get_gemini_client()
-    model  = get_effective_model()
-
     selection_prompt = (
         f"Mày là Agent phụ trách HỆ THỐNG MỞ — Tập {episode_num}, Vũ trụ {universe_id}. "
         f"Giai đoạn: {stage}.\n\n"
@@ -2713,62 +2503,14 @@ async def _run_open_system_tool_phase(
         "Xuất kết quả cam kết ngắn gọn (tối đa 200 từ)."
     )
 
-    config_with_tools = _gtypes.GenerateContentConfig(
-        tools=[_OPEN_SYSTEM_TOOL],
+    return await run_tool_loop(
+        system_prompt=system_prompt,
+        user_prompt=selection_prompt,
+        tool=_OPEN_SYSTEM_TOOL,
+        tool_executor=lambda name, args: _execute_open_system_tool(name, args, db, universe_id),
         temperature=0.5,
-        system_instruction=system_prompt,
+        max_rounds=3,
     )
-
-    contents = [_gtypes.Content(role="user", parts=[_gtypes.Part(text=selection_prompt)])]
-
-    for _round in range(3):
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: client.models.generate_content(
-                    model=model, contents=contents, config=config_with_tools
-                ),
-            )
-        except Exception as exc:
-            logger.warning(f"[Open System Tool Phase] Round {_round} failed: {exc}")
-            return ""
-
-        model_parts = response.candidates[0].content.parts if response.candidates else []
-        has_fn_call = any(getattr(p, "function_call", None) for p in model_parts)
-
-        if not has_fn_call:
-            commitment = "".join(
-                p.text for p in model_parts if getattr(p, "text", None)
-            ).strip()
-            if commitment:
-                logger.info(f"[Open System Tool Phase] Commitment: {commitment[:200]}...")
-            return commitment
-
-        contents.append(_gtypes.Content(role="model", parts=model_parts))
-
-        fn_response_parts = []
-        for part in model_parts:
-            fc = getattr(part, "function_call", None)
-            if not fc:
-                continue
-            try:
-                result = _execute_open_system_tool(fc.name, dict(fc.args), db, universe_id)
-            except Exception as exc:
-                result = f"Error: {exc}"
-            fn_response_parts.append(
-                _gtypes.Part(
-                    function_response=_gtypes.FunctionResponse(
-                        name=fc.name,
-                        response={"result": result},
-                    )
-                )
-            )
-
-        if fn_response_parts:
-            contents.append(_gtypes.Content(role="user", parts=fn_response_parts))
-
-    return ""
 
 
 # ──────────────────────────────────────────────
@@ -2776,7 +2518,7 @@ async def _run_open_system_tool_phase(
 # ──────────────────────────────────────────────
 
 _FEEDBACK_SYSTEM = """
-Bạn là hệ thống tự kiểm điểm (Self-Correction Module) của NOVIVO Universe Engine.
+Bạn là hệ thống tự kiểm điểm (Self-Correction Module) của NOVIVO GENESIS Universe Engine.
 Phân tích dữ liệu hiệu suất và đề xuất thay đổi cụ thể cho Bộ Luật Máu.
 TUYỆT ĐỐI chỉ xuất JSON theo schema sau, không có gì khác:
 

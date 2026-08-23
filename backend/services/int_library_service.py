@@ -12,7 +12,7 @@ Ngăn nào lấy dữ liệu từ đâu:
   06. bi_an_chua_giai ← LoreMystery (MỚI)
   07. ky_uc_cong_dong ← CommunitySignal + Episode lore summaries (đã có)
 
-ChromaDB: dùng chung collection 'novivo_universe_memory'
+ChromaDB: dùng chung collection 'novivo_genesis_universe_memory'
   doc_type values: bien_nien_su | ho_so_nhan_vat | ban_do_the_gioi |
                    kho_vat_pham | luat_le_cam_ky | bi_an_chua_giai | ky_uc_cong_dong
 """
@@ -361,5 +361,15 @@ def get_int_context_block(universe_id: int, hint: str, n_per_ngan: int = 3) -> s
         for r in results:
             snippet = r["content"][:300].replace("\n", " ")
             lines.append(f"  • {snippet}")
+
+    # ── Nối thêm block Bản đồ Ký ức (sự kiện đã diễn ra, tham chiếu cho tập sau) ──
+    try:
+        from services.memory_map_service import memory_context_block
+        mem_block = memory_context_block(None, universe_id)
+        if mem_block:
+            lines.append("\n" + mem_block)
+            has_content = True
+    except Exception:
+        pass
 
     return "\n".join(lines) if has_content else ""

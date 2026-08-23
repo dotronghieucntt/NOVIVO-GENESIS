@@ -1,56 +1,63 @@
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import MainLayout from '@/components/Layout/MainLayout'
-import LoginPage from '@/pages/LoginPage'
-import DashboardPage from '@/pages/DashboardPage'
-import WorkspacePage from '@/pages/WorkspacePage'
-import PlanningPage from '@/pages/PlanningPage'
-import GuidePage from '@/pages/GuidePage'
-import AdminPage from '@/pages/AdminPage'
-import SettingsPage from '@/pages/SettingsPage'
-import UniversePage from '@/pages/UniversePage'
-import OrchestratorPage from '@/pages/OrchestratorPage'
-import ProductionPage from '@/pages/ProductionPage'
-import AnalyticsPage from '@/pages/AnalyticsPage'
-import TrainingPage from '@/pages/TrainingPage'
-import FormulaPage from '@/pages/FormulaPage'
-import TechniquePage from '@/pages/TechniquePage'
-import GraphPage from '@/pages/GraphPage'
-import PlatformPage from '@/pages/PlatformPage'
-import FounderVoicePage from '@/pages/FounderVoicePage'
-import FailureLibraryPage from '@/pages/FailureLibraryPage'
-import CompliancePage from '@/pages/CompliancePage'
-import ObservabilityPage from '@/pages/ObservabilityPage'
-import CanvasPage from '@/pages/CanvasPage'
-import LearningPage from '@/pages/LearningPage'
-import AcademyPage from '@/pages/AcademyPage'
-import ActivityTrailPage from '@/pages/ActivityTrailPage'
-import EventRadarPage from '@/pages/EventRadarPage'
-import AudiencePage from '@/pages/AudiencePage'
-import PowerMapPage from '@/pages/PowerMapPage'
-import EvolutionPage from '@/pages/EvolutionPage'
-import ArcPage from '@/pages/ArcPage'
-import SocietyPage from '@/pages/SocietyPage'
-import DistributionPage from '@/pages/DistributionPage'
-import ThumbnailPage from '@/pages/ThumbnailPage'
-import CommunityPage from '@/pages/CommunityPage'
-import BudgetPage from '@/pages/BudgetPage'
-import LibraryPage from '@/pages/LibraryPage'
-import DramaPage from '@/pages/DramaPage'
-import SociologyPage from '@/pages/SociologyPage'
-import OpenSystemPage from '@/pages/OpenSystemPage'
-import TechResearchPage from '@/pages/TechResearchPage'
-import SopPage from '@/pages/SopPage'
-import EmployeeWorkflowPage from '@/pages/EmployeeWorkflowPage'
-import ControlCenterPage from '@/pages/ControlCenterPage'
-import TimelinePage from '@/pages/TimelinePage'
-import DepartmentPage from '@/pages/DepartmentPage'
-import TruthPage from '@/pages/TruthPage'
-import PoolingPage from '@/pages/PoolingPage'
-import CalendarPage from '@/pages/CalendarPage'
-import ReviewPage from '@/pages/ReviewPage'
+
+// Route-level code splitting — 51 pages used to bundle into one 2.87MB chunk.
+// Lazy-loading keeps the initial load small; each page loads on first visit.
+const LoginPage = lazy(() => import('@/pages/LoginPage'))
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
+const WorkspacePage = lazy(() => import('@/pages/WorkspacePage'))
+const PlanningPage = lazy(() => import('@/pages/PlanningPage'))
+const GuidePage = lazy(() => import('@/pages/GuidePage'))
+const AdminPage = lazy(() => import('@/pages/AdminPage'))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const UniversePage = lazy(() => import('@/pages/UniversePage'))
+const OrchestratorPage = lazy(() => import('@/pages/OrchestratorPage'))
+const WorkflowPage = lazy(() => import('@/pages/WorkflowPage'))
+const ProductionPage = lazy(() => import('@/pages/ProductionPage'))
+const AnalyticsPage = lazy(() => import('@/pages/AnalyticsPage'))
+const TrainingPage = lazy(() => import('@/pages/TrainingPage'))
+const FormulaPage = lazy(() => import('@/pages/FormulaPage'))
+const TechniquePage = lazy(() => import('@/pages/TechniquePage'))
+const GraphPage = lazy(() => import('@/pages/GraphPage'))
+const PlatformPage = lazy(() => import('@/pages/PlatformPage'))
+const FounderVoicePage = lazy(() => import('@/pages/FounderVoicePage'))
+const FailureLibraryPage = lazy(() => import('@/pages/FailureLibraryPage'))
+const CompliancePage = lazy(() => import('@/pages/CompliancePage'))
+const ObservabilityPage = lazy(() => import('@/pages/ObservabilityPage'))
+const IndicatorPage = lazy(() => import('@/pages/IndicatorPage'))
+const CanvasPage = lazy(() => import('@/pages/CanvasPage'))
+const LearningPage = lazy(() => import('@/pages/LearningPage'))
+const AcademyPage = lazy(() => import('@/pages/AcademyPage'))
+const ActivityTrailPage = lazy(() => import('@/pages/ActivityTrailPage'))
+const EventRadarPage = lazy(() => import('@/pages/EventRadarPage'))
+const AudiencePage = lazy(() => import('@/pages/AudiencePage'))
+const PowerMapPage = lazy(() => import('@/pages/PowerMapPage'))
+const EvolutionPage = lazy(() => import('@/pages/EvolutionPage'))
+const ArcPage = lazy(() => import('@/pages/ArcPage'))
+const SocietyPage = lazy(() => import('@/pages/SocietyPage'))
+const DistributionPage = lazy(() => import('@/pages/DistributionPage'))
+const ThumbnailPage = lazy(() => import('@/pages/ThumbnailPage'))
+const CommunityPage = lazy(() => import('@/pages/CommunityPage'))
+const BudgetPage = lazy(() => import('@/pages/BudgetPage'))
+const LibraryPage = lazy(() => import('@/pages/LibraryPage'))
+const DramaPage = lazy(() => import('@/pages/DramaPage'))
+const SociologyPage = lazy(() => import('@/pages/SociologyPage'))
+const OpenSystemPage = lazy(() => import('@/pages/OpenSystemPage'))
+const TechResearchPage = lazy(() => import('@/pages/TechResearchPage'))
+const SopPage = lazy(() => import('@/pages/SopPage'))
+const EmployeeWorkflowPage = lazy(() => import('@/pages/EmployeeWorkflowPage'))
+const ControlCenterPage = lazy(() => import('@/pages/ControlCenterPage'))
+const TimelinePage = lazy(() => import('@/pages/TimelinePage'))
+const DepartmentPage = lazy(() => import('@/pages/DepartmentPage'))
+const TruthPage = lazy(() => import('@/pages/TruthPage'))
+const PoolingPage = lazy(() => import('@/pages/PoolingPage'))
+const CalendarPage = lazy(() => import('@/pages/CalendarPage'))
+const ReviewPage = lazy(() => import('@/pages/ReviewPage'))
+const MemoryMapPage = lazy(() => import('@/pages/MemoryMapPage'))
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'manager']
 
@@ -79,6 +86,7 @@ export default function App() {
               },
             }}
           />
+          <Suspense fallback={null}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route
@@ -96,6 +104,8 @@ export default function App() {
               {/* Universe Engine — 5-layer content factory */}
               <Route path="universe" element={<UniversePage />} />
               <Route path="orchestrator" element={<OrchestratorPage />} />
+              {/* Workflow — Bản đồ luồng dữ liệu toàn hệ thống */}
+              <Route path="workflow" element={<WorkflowPage />} />
               <Route path="production" element={<ProductionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               {/* Training Chatbot */}
@@ -116,6 +126,8 @@ export default function App() {
               <Route path="failure" element={<FailureLibraryPage />} />
               {/* Observability Layer — Kính hiển vi của hệ thống */}
               <Route path="observe" element={<ObservabilityPage />} />
+              {/* Chỉ Báo Hoạt Động — Dashboard đồ thị module nào đang chạy */}
+              <Route path="indicator" element={<IndicatorPage />} />
               {/* Canvas Intelligence — Bức tranh ghép của mỗi vũ trụ */}
               <Route path="canvas" element={<CanvasPage />} />
               {/* Active Learning Loop — Vòng lặp học tập chủ động */}
@@ -170,6 +182,8 @@ export default function App() {
               <Route path="calendar" element={<CalendarPage />} />
               {/* Review Tự Động — 3-tier LLM pipeline */}
               <Route path="review" element={<ReviewPage />} />
+              {/* Bản Đồ Ký Ức — Memory Map (graph sự kiện theo tập) */}
+              <Route path="memory" element={<MemoryMapPage />} />
               {/* Control Center — Admin Only */}
               <Route path="control" element={<ProtectedRoute adminOnly><ControlCenterPage /></ProtectedRoute>} />
               <Route
@@ -190,6 +204,7 @@ export default function App() {
               />
             </Route>
           </Routes>
+          </Suspense>
         </HashRouter>
       </AuthProvider>
     </ThemeProvider>

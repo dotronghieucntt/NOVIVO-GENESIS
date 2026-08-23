@@ -1,5 +1,5 @@
 """
-NOVIVO Training Chatbot — Database Models
+NOVIVO GENESIS Training Chatbot — Database Models
 3-phase flow: collect → extract → confirm
 """
 from database import Base

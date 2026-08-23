@@ -41,7 +41,7 @@ không cần giải thích kỹ thuật
 
 ```
 ┌─────────────────────────────────────┐
-│  NOVIVO CONTROL CENTER              │
+│  NOVIVO GENESIS CONTROL CENTER              │
 ├─────────────────────────────────────┤
 │                                     │
 │  📚 Nội dung          ⚙️ Vận hành  │

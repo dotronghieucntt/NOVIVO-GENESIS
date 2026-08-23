@@ -19,6 +19,7 @@ import {
   X, Shield, Crown, Megaphone, Filter, Activity,
 } from 'lucide-react'
 import { departmentApi, universeApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, SELECT, BTN_PRIMARY, BTN_GHOST } from '@/lib/uiTokens'
@@ -64,7 +65,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -98,7 +99,7 @@ function CopyBtn({ text, tooltip = 'Sao chép nội dung' }) {
     <Tooltip text={tooltip}>
       <button
         onClick={copy}
-        className="p-1 rounded-lg text-gray-600 hover:text-gray-300 transition-colors"
+        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-gray-600 hover:text-gray-300 transition-colors"
       >
         {copied ? <CheckCheck size={12} className="text-green-400" /> : <Copy size={12} />}
       </button>
@@ -141,7 +142,7 @@ function WorkflowDiagram({ tasks = [], session }) {
         if (isDirector && !needsDirector && !task) {
           // show as optional/dimmed
           return (
-            <div key={s.role} className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
+            <div key={s.role} className="flex items-center gap-1 shrink-0">
               <div className="h-px w-4 bg-gray-800" />
               <Tooltip text="Creative Director — chỉ được gọi khi cần escalate (tập đặc biệt hoặc force)" maxWidth={220}>
                 <div className="flex flex-col items-center gap-0.5 opacity-25">
@@ -209,16 +210,16 @@ function PersonaOutputPanel({ sessionDetail }) {
           <div key={key} className={`rounded-xl border overflow-hidden ${cfg.border} ${cfg.bg}`}>
             <button
               onClick={() => setOpenKey(isOpen ? null : key)}
-              className="w-full flex items-center justify-between px-3 py-2.5"
+              className="w-full flex items-center justify-between px-3 py-3"
             >
-              <div className="flex flex-row items-center gap-2">
-                <cfg.icon size={12} className={cfg.color} />
-                <span className={`text-xs font-semibold ${cfg.color}`}>{label}</span>
-                <span className="text-[10px] text-gray-600">
+              <div className="flex flex-row items-center gap-2 min-w-0 flex-1 mr-2">
+                <cfg.icon size={12} className={`${cfg.color} shrink-0`} />
+                <span className={`text-xs font-semibold ${cfg.color} truncate min-w-0`}>{label}</span>
+                <span className="text-[10px] text-gray-600 shrink-0">
                   {typeof displayContent === 'string' ? displayContent.length.toLocaleString() : 0} ký tự
                 </span>
               </div>
-              {isOpen ? <ChevronDown size={12} className="text-gray-600" /> : <ChevronRight size={12} className="text-gray-600" />}
+              {isOpen ? <ChevronDown size={12} className="text-gray-600 shrink-0" /> : <ChevronRight size={12} className="text-gray-600 shrink-0" />}
             </button>
             <AnimatePresence>
               {isOpen && (
@@ -337,7 +338,7 @@ function SessionCard({ session, universes }) {
         <div className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
         <div className="flex-1 min-w-0 text-left">
           <div className="flex flex-row flex-wrap items-center gap-1.5">
-            <p className="text-sm font-medium text-white truncate">{uName}</p>
+            <p className="text-sm font-medium text-white truncate min-w-0">{uName}</p>
             <span className={`text-[10px] px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.color} border ${cfg.border} shrink-0`}>
               {cfg.label}
             </span>
@@ -347,7 +348,7 @@ function SessionCard({ session, universes }) {
               </Tooltip>
             )}
           </div>
-          <div className="flex items-center gap-3 mt-1">
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1">
             {session.session_date && (
               <span className="text-[10px] text-gray-500 flex items-center gap-1">
                 <Clock size={9} /> {session.session_date}
@@ -394,7 +395,7 @@ function SessionCard({ session, universes }) {
                   {session.error_msg && (
                     <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-3 rounded-xl bg-red-500/8 border border-red-500/25">
                       <XCircle size={13} className="text-red-400 shrink-0 mt-0.5" />
-                      <p className="text-xs text-red-300">{session.error_msg}</p>
+                      <p className="text-xs text-red-300 min-w-0 break-words">{session.error_msg}</p>
                     </div>
                   )}
 
@@ -438,6 +439,8 @@ function SessionCard({ session, universes }) {
 
 // ─── Run Session Panel ─────────────────────────────────────────────────────────
 function RunSessionPanel({ universes, uid, setUid, onSuccess }) {
+  const { user }                          = useAuth()
+  const isAdmin                           = user?.role === 'admin'
   const [forceEscalate, setForceEscalate] = useState(false)
   const [running, setRunning]             = useState(false)
   const [showConfirm, setShowConfirm]     = useState(false)
@@ -450,7 +453,7 @@ function RunSessionPanel({ universes, uid, setUid, onSuccess }) {
       const uName = universes.find(u => String(u.id) === String(uid))?.name ?? uid
       toast.success(`Phòng ban đang làm việc cho "${uName}"…`, { duration: 5000 })
       setTimeout(onSuccess, 3000)
-    } catch { toast.error('Chạy phiên thất bại — kiểm tra backend') }
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Chạy phiên thất bại — kiểm tra backend') }
     finally { setRunning(false) }
   }
 
@@ -495,23 +498,25 @@ function RunSessionPanel({ universes, uid, setUid, onSuccess }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] text-gray-700">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p className="text-[11px] text-gray-700 leading-relaxed">
           {forceEscalate
             ? '⚠️ Creative Director sẽ được gọi bất kể tập nào'
             : 'Creative Director chỉ được gọi cho tập mốc hoặc khi QC escalate'
           }
         </p>
-        <Tooltip text={uid ? `Chạy full workflow AI cho "${universes.find(u => String(u.id) === uid)?.name ?? uid}"` : 'Chọn Universe trước'} position="top" maxWidth={260}>
-          <button
-            onClick={() => setShowConfirm(true)}
-            disabled={running || !uid}
-            className={BTN_PRIMARY}
-          >
-            {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-            {running ? 'Đang khởi động...' : 'Chạy AI Session'}
-          </button>
-        </Tooltip>
+        {isAdmin && (
+          <Tooltip text={uid ? `Chạy full workflow AI cho "${universes.find(u => String(u.id) === uid)?.name ?? uid}"` : 'Chọn Universe trước'} position="top" maxWidth={260} className="w-full sm:w-auto">
+            <button
+              onClick={() => setShowConfirm(true)}
+              disabled={running || !uid}
+              className={`${BTN_PRIMARY} w-full sm:w-auto shrink-0`}
+            >
+              {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+              {running ? 'Đang khởi động...' : 'Chạy AI Session'}
+            </button>
+          </Tooltip>
+        )}
       </div>
 
       <AnimatePresence>
@@ -597,6 +602,8 @@ function SessionsTab({ sessions, loading, onRefresh, universes }) {
 
 // ─── Trend Alerts Tab ─────────────────────────────────────────────────────────
 function TrendsTab({ universes }) {
+  const { user }                  = useAuth()
+  const isAdmin                   = user?.role === 'admin'
   const [alerts, setAlerts]       = useState([])
   const [loading, setLoading]     = useState(false)
   const [scanning, setScanning]   = useState(false)
@@ -606,12 +613,15 @@ function TrendsTab({ universes }) {
   const load = async () => {
     setLoading(true)
     try {
-      const params = {}
-      if (minScore > 0) params.min_score = minScore
+      // departmentApi.trends()/universeTrends() không nhận params lọc theo score
+      // (xem lib/api.js) — lọc min_score ở phía client để dropdown "Score tối thiểu"
+      // thực sự có tác dụng thay vì luôn hiển thị nguyên danh sách server trả về.
       const endpoint = uid ? departmentApi.universeTrends(uid) : departmentApi.trends()
       const r = await endpoint
       const data = r.data
-      setAlerts(data?.alerts ?? data ?? [])
+      let list = data?.alerts ?? data ?? []
+      if (minScore > 0) list = list.filter(a => (a.opportunity_score ?? 0) >= minScore)
+      setAlerts(list)
     } catch { toast.error('Không tải được trend alerts') }
     finally { setLoading(false) }
   }
@@ -634,9 +644,17 @@ function TrendsTab({ universes }) {
     try {
       await departmentApi.scanUniverseTrends(uid)
       const uName = universes.find(u => String(u.id) === uid)?.name ?? uid
-      toast.success(`Đang quét xu hướng cho "${uName}" — sẽ mất vài phút`, { duration: 5000 })
+      toast.success(`Đã quét xu hướng cho "${uName}"`, { duration: 5000 })
       setTimeout(load, 4000)
-    } catch { toast.error('Scan thất bại') }
+    } catch (e) {
+      // scan/{universe_id} chạy đồng bộ (web search + AI) — timeout phía client
+      // không có nghĩa là backend thất bại, có thể vẫn đang chạy xong.
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '')) {
+        toast('⏳ Hết thời gian chờ — có thể vẫn đang quét ở backend. Đợi rồi bấm Làm mới.', { duration: 8000 })
+      } else {
+        toast.error('Scan thất bại')
+      }
+    }
     finally { setScanning(false) }
   }
 
@@ -678,28 +696,32 @@ function TrendsTab({ universes }) {
             </Tooltip>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 pt-1">
-          <Tooltip text="Quét xu hướng mới nhất cho Universe đang chọn (một Universe). Nếu chưa chọn Universe, hãy chọn trước." position="top" maxWidth={280}>
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 md:gap-4 pt-1">
+          {isAdmin && (
+          <>
+          <Tooltip text="Quét xu hướng mới nhất cho Universe đang chọn (một Universe). Nếu chưa chọn Universe, hãy chọn trước." position="top" maxWidth={280} className="w-full sm:w-auto">
             <button
               onClick={scanOne}
               disabled={scanning || !uid}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 border border-orange-500/30 transition-all disabled:opacity-40"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 border border-orange-500/30 transition-all disabled:opacity-40"
             >
               {scanning ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
               Scan Universe này
             </button>
           </Tooltip>
-          <Tooltip text="Quét xu hướng cho TẤT CẢ universes đang hoạt động — chạy nền, kết quả có sau vài phút." position="top" maxWidth={280}>
+          <Tooltip text="Quét xu hướng cho TẤT CẢ universes đang hoạt động — chạy nền, kết quả có sau vài phút." position="top" maxWidth={280} className="w-full sm:w-auto">
             <button
               onClick={scanAll}
               disabled={scanning}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 border border-violet-500/30 transition-all disabled:opacity-40"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 border border-violet-500/30 transition-all disabled:opacity-40"
             >
               {scanning ? <Loader2 size={12} className="animate-spin" /> : <Radar size={12} />}
               Scan tất cả universes
             </button>
           </Tooltip>
-          <div className="ml-auto">
+          </>
+          )}
+          <div className="self-end sm:self-auto sm:ml-auto">
             <Tooltip text="Tải lại danh sách alerts" position="top">
               <button onClick={load} disabled={loading} className={BTN_GHOST}>
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
@@ -730,8 +752,8 @@ function TrendsTab({ universes }) {
               <div key={a.id} className="p-4 rounded-2xl bg-gray-900 border border-gray-800 space-y-2 sm:space-y-3 md:space-y-4">
                 <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1">
-                      <span className="text-[10px] px-2 py-0.5 rounded-lg bg-gray-800 text-gray-500 border border-gray-700">{uName}</span>
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-1">
+                      <span className="text-[10px] px-2 py-0.5 rounded-lg bg-gray-800 text-gray-500 border border-gray-700 max-w-[220px] truncate">{uName}</span>
                       {a.used_in_session_id && (
                         <Tooltip text={`Alert này đã được sử dụng trong phiên #${a.used_in_session_id}`} maxWidth={220}>
                           <span className="text-[10px] text-green-400 flex items-center gap-0.5 cursor-help">
@@ -740,7 +762,7 @@ function TrendsTab({ universes }) {
                         </Tooltip>
                       )}
                     </div>
-                    <p className="text-sm font-semibold text-white">{a.trend_title}</p>
+                    <p className="text-sm font-semibold text-white break-words">{a.trend_title}</p>
                   </div>
                   <Tooltip text={`Opportunity Score: ${score}/10 — mức độ phù hợp với Universe này`} maxWidth={220} position="left">
                     <div className="text-right shrink-0 cursor-help">
@@ -760,18 +782,18 @@ function TrendsTab({ universes }) {
                 </div>
 
                 {a.trend_description && (
-                  <p className="text-xs text-gray-400 leading-relaxed">{a.trend_description}</p>
+                  <p className="text-xs text-gray-400 leading-relaxed break-words">{a.trend_description}</p>
                 )}
                 {a.universe_fit && (
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4">
                     <CheckCircle2 size={11} className="text-green-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-green-300/70 leading-relaxed">{a.universe_fit}</p>
+                    <p className="text-xs text-green-300/70 leading-relaxed min-w-0 break-words">{a.universe_fit}</p>
                   </div>
                 )}
                 {a.recommended_action && (
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-2.5 bg-violet-500/8 rounded-xl border border-violet-500/20">
                     <Zap size={11} className="text-violet-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-violet-300/80 leading-relaxed">{a.recommended_action}</p>
+                    <p className="text-xs text-violet-300/80 leading-relaxed min-w-0 break-words">{a.recommended_action}</p>
                   </div>
                 )}
                 {a.scanned_at && (
@@ -874,15 +896,15 @@ function PersonasTab({ personas }) {
                     {/* Details grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
                       {p.personality && (
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Tính cách</p>
-                          <p className="text-xs text-gray-300">{p.personality}</p>
+                          <p className="text-xs text-gray-300 break-words">{p.personality}</p>
                         </div>
                       )}
                       {p.when_used && (
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-1">Khi nào dùng</p>
-                          <p className="text-xs text-gray-300">{p.when_used}</p>
+                          <p className="text-xs text-gray-300 break-words">{p.when_used}</p>
                         </div>
                       )}
                     </div>
@@ -904,8 +926,8 @@ function PersonasTab({ personas }) {
 
                     {p.model_note && (
                       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 px-2.5 py-2 bg-gray-800/60 rounded-xl border border-gray-700">
-                        <Cpu size={11} className="text-gray-500" />
-                        <p className="text-[11px] text-gray-400">{p.model_note}</p>
+                        <Cpu size={11} className="text-gray-500 shrink-0" />
+                        <p className="text-[11px] text-gray-400 min-w-0 break-words">{p.model_note}</p>
                       </div>
                     )}
                   </div>
@@ -1026,9 +1048,9 @@ function LiveMonitorTab({ sessions, universes, onRefresh }) {
       {target.error_msg && (
         <div className="flex items-start gap-2 sm:gap-3 md:gap-4 p-3 rounded-xl bg-red-500/8 border border-red-500/25">
           <XCircle size={13} className="text-red-400 shrink-0 mt-0.5" />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-red-400 mb-0.5">Lỗi phiên</p>
-            <p className="text-xs text-red-300">{target.error_msg}</p>
+            <p className="text-xs text-red-300 break-words">{target.error_msg}</p>
           </div>
         </div>
       )}
@@ -1096,20 +1118,20 @@ export default function DepartmentPage() {
             <p className="text-[10px] text-gray-600 mt-0.5">Multi-persona · Trend radar · AI workflow</p>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2 w-full lg:w-auto">
+        <div className="flex flex-row items-center gap-2 w-full lg:w-auto">
           {sessions.some(s => s.status === 'running') && (
             <Tooltip text="Đang có phiên chạy — chuyển qua tab Live Monitor để theo dõi" position="bottom" maxWidth={240}>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/15 border border-blue-500/30">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/15 border border-blue-500/30 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-                <span className="text-[11px] text-blue-300">Đang chạy</span>
+                <span className="text-[11px] text-blue-300 whitespace-nowrap">Đang chạy</span>
               </div>
             </Tooltip>
           )}
-          <Tooltip text="Tải lại danh sách phiên" position="bottom">
+          <Tooltip text="Tải lại danh sách phiên" position="bottom" className="ml-auto lg:ml-0 shrink-0">
             <button
               onClick={loadSessions}
               disabled={loading}
-              className="p-1.5 rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-gray-800/60 hover:bg-gray-800 text-gray-500 hover:text-gray-200 border border-gray-700 transition-all"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -1118,21 +1140,22 @@ export default function DepartmentPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 px-4 sm:px-6 py-2 border-b border-gray-800/60 shrink-0 overflow-x-auto">
+      <div className="grid grid-cols-4 gap-1 px-2 sm:px-6 py-2 border-b border-gray-800/60 shrink-0">
         {TABS.map(tab => (
-          <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={300}>
+          <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={300} className="w-full">
             <button
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all relative ${
+              className={`w-full inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-medium transition-all relative ${
                 activeTab === tab.id
                   ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30'
                   : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60 border border-transparent'
               }`}
             >
-              <tab.icon size={12} />
-              {tab.label}
+              <tab.icon size={15} className="sm:hidden shrink-0" />
+              <tab.icon size={12} className="hidden sm:block shrink-0" />
+              <span className="truncate max-w-full min-w-0 leading-tight">{tab.label}</span>
               {tab.id === 'monitor' && sessions.some(s => s.status === 'running') && (
-                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                <span className="absolute top-1 right-1/4 sm:top-0.5 sm:right-1.5 w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
               )}
             </button>
           </Tooltip>

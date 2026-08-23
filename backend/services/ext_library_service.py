@@ -4,10 +4,10 @@ KHO TƯ LIỆU THỰC TẾ — External Library Service
 Pipeline:
   1. crawl_for_universe()    — Tavily search + crawler_service → lưu ExtCrawlJob + ExtLibraryItem(raw)
   2. process_pending_items() — Gemini Flash: tóm tắt + gắn tag + đánh giá → status=processed
-  3. embed_processed_items() — ChromaDB `novivo_ext_library` → status=embedded
+  3. embed_processed_items() — ChromaDB `novivo_genesis_ext_library` → status=embedded
   4. get_ext_context_block() — Query ChromaDB → format block cho Orchestrator
 
-ChromaDB collection: `novivo_ext_library`
+ChromaDB collection: `novivo_genesis_ext_library`
 Metadata schema: { universe_id, doc_type, item_id, title, tags_str }
 """
 
@@ -27,14 +27,15 @@ from models.ext_library import (
     ExtDocType, ExtItemStatus, ExtLibraryItem,
 )
 from services import gemini_service as gemini
-from services.chroma_ef import get_embedding_function
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
+from services.chroma_compat import get_collection_with_legacy_fallback
 
 logger = logging.getLogger(__name__)
 
 # ─── ChromaDB ─────────────────────────────────────────────────────────────────
 
-_EXT_COLLECTION = "novivo_ext_library"
+_EXT_COLLECTION = "novivo_genesis_ext_library"
+_EXT_LEGACY_COLLECTION = "novivo" + "_ext_library"
 _client: Optional[chromadb.ClientAPI] = None
 _collection = None
 _chroma_ok: Optional[bool] = None
@@ -47,9 +48,10 @@ def _get_ext_collection():
     if _collection is not None:
         return _collection
     try:
-        _client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _collection = _client.get_or_create_collection(
+        _client = get_chroma_client()
+        _collection = get_collection_with_legacy_fallback(_client,
             name=_EXT_COLLECTION,
+            legacy_name=_EXT_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )
@@ -123,7 +125,7 @@ Phân tích nghiên cứu này và trả về JSON:
 {{
   "summary": "Tóm tắt kết luận chính",
   "ket_luan_chinh": "Luận điểm cốt lõi của nghiên cứu",
-  "ap_dung_vao": "Áp dụng vào phần nào của hệ thống NOVIVO",
+  "ap_dung_vao": "Áp dụng vào phần nào của hệ thống NOVIVO GENESIS",
   "module_lien_quan": ["cong_thuc_viral", "he_thong_cam_xuc"],
   "tags": ["tag1", "tag2"],
   "relevance_score": 0.0-1.0,
@@ -418,7 +420,7 @@ def query_ext_library(
     n: int = 5,
 ) -> list[dict]:
     """
-    Semantic search trong ChromaDB collection novivo_ext_library.
+    Semantic search trong ChromaDB collection novivo_genesis_ext_library.
     Returns list of {title, summary, doc_type, metadata_json}.
     """
     col = _get_ext_collection()

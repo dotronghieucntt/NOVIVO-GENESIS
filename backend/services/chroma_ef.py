@@ -10,6 +10,25 @@ logger = logging.getLogger(__name__)
 
 _ef = None
 _initialized = False
+_client = None
+
+
+def get_chroma_client():
+    """
+    Shared ChromaDB PersistentClient (one process-wide instance).
+    Disables anonymized telemetry — posthog's `capture()` signature mismatch with
+    the pinned chromadb version otherwise spams every collection call with
+    "Failed to send telemetry event" errors in the logs.
+    """
+    global _client
+    if _client is None:
+        import chromadb
+        from chromadb.config import Settings as ChromaSettings
+        _client = chromadb.PersistentClient(
+            path=settings.CHROMA_PERSIST_DIR,
+            settings=ChromaSettings(anonymized_telemetry=False),
+        )
+    return _client
 
 
 def _get_effective_gemini_key() -> str:

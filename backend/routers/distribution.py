@@ -94,7 +94,7 @@ def mark_posted(
     try:
         return dist_svc.mark_posted(db, schedule_id, body.post_url)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(400, str(e))
 
 
 @router.post("/schedules/{schedule_id}/failed")
@@ -106,7 +106,7 @@ def mark_failed(
     try:
         return dist_svc.mark_failed(db, schedule_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(400, str(e))
 
 
 @router.post("/schedules/{schedule_id}/cancel")
@@ -118,7 +118,7 @@ def cancel_schedule(
     try:
         return dist_svc.cancel_schedule(db, schedule_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(400, str(e))
 
 
 @router.patch("/schedules/{schedule_id}")

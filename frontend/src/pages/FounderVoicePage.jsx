@@ -27,11 +27,12 @@ import { founderVoiceApi, universeApi } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, SELECT, TEXTAREA, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
+import { INPUT, INPUT_LG, SELECT, SELECT_LG, TEXTAREA, TEXTAREA_LG, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
 
 // ─── Style tokens ───────────────────────────────────────────────────────────
 // BTN_PRIMARY giữ local — gradient violet→purple (accent riêng của Founder Voice)
-const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed'
+// min-h-[40px] đảm bảo touch target tối thiểu trên mobile, khớp với BTN_GHOST/ICON_BTN
+const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm min-h-[40px] bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed'
 
 // ─── Tooltip ─────────────────────────────────────────────────────────────────
 
@@ -50,7 +51,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -149,7 +150,7 @@ function VoiceEntryCard({ entry, onDelete, onEdit, isAdmin }) {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-0.5 flex-wrap">
-              <span className="text-xs font-semibold text-white">{entry.title}</span>
+              <span className="text-xs font-semibold text-white break-words">{entry.title}</span>
               {entry.universe_id == null && (
                 <Tooltip text="Áp dụng toàn cục — inject vào tất cả vũ trụ khi Orchestrator sinh kịch bản" position="top" maxWidth={240}>
                   <span className="text-[9px] text-purple-400/60 flex items-center gap-0.5 cursor-help">
@@ -159,13 +160,13 @@ function VoiceEntryCard({ entry, onDelete, onEdit, isAdmin }) {
               )}
               {entry.applies_to_genre && (
                 <Tooltip text={`Chỉ áp dụng cho thể loại: "${entry.applies_to_genre}" — các thể loại khác không nhận triết lý này`} position="top" maxWidth={240}>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-400 flex items-center gap-0.5 cursor-help">
-                    <Tag size={8} />{entry.applies_to_genre}
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-400 flex items-center gap-0.5 cursor-help break-words">
+                    <Tag size={8} className="flex-shrink-0" />{entry.applies_to_genre}
                   </span>
                 </Tooltip>
               )}
             </div>
-            <p className="text-[11px] text-gray-400 leading-relaxed">{entry.content}</p>
+            <p className="text-xs text-gray-400 leading-relaxed break-words">{entry.content}</p>
           </div>
 
           <div className="flex items-center gap-0.5 flex-shrink-0 ml-1">
@@ -215,19 +216,19 @@ function VoiceEntryCard({ entry, onDelete, onEdit, isAdmin }) {
               {entry.reasoning && (
                 <div className="flex items-start gap-1.5">
                   <span className="text-yellow-500/70 mt-0.5 flex-shrink-0">💡</span>
-                  <p className="text-gray-500"><span className="text-gray-500 font-medium">Vì: </span>{entry.reasoning}</p>
+                  <p className="text-gray-500 break-words min-w-0"><span className="text-gray-500 font-medium">Vì: </span>{entry.reasoning}</p>
                 </div>
               )}
               {entry.example && (
                 <div className="flex items-start gap-1.5">
                   <span className="text-emerald-500/70 mt-0.5 flex-shrink-0">✅</span>
-                  <p className="text-gray-500"><span className="text-emerald-400/70 font-medium">Ví dụ tốt: </span>{entry.example}</p>
+                  <p className="text-gray-500 break-words min-w-0"><span className="text-emerald-400/70 font-medium">Ví dụ tốt: </span>{entry.example}</p>
                 </div>
               )}
               {entry.anti_example && (
                 <div className="flex items-start gap-1.5">
                   <span className="text-red-500/70 mt-0.5 flex-shrink-0">⛔</span>
-                  <p className="text-gray-500"><span className="text-red-400/70 font-medium">Tránh: </span>{entry.anti_example}</p>
+                  <p className="text-gray-500 break-words min-w-0"><span className="text-red-400/70 font-medium">Tránh: </span>{entry.anti_example}</p>
                 </div>
               )}
             </div>
@@ -257,7 +258,7 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
           <Tooltip text="Chọn danh mục phù hợp — AI nhóm triết lý theo category để inject đúng ngữ cảnh trong Orchestrator" position="top" maxWidth={290} className="w-full">
             <label className={LABEL}>Danh mục *</label>
           </Tooltip>
-          <select value={form.category} onChange={e => set('category', e.target.value)} className={SELECT}>
+          <select value={form.category} onChange={e => set('category', e.target.value)} className={SELECT_LG}>
             {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </div>
@@ -266,7 +267,7 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
             <label className={LABEL}>Trọng số (1–10) *</label>
           </Tooltip>
           <input type="number" min={1} max={10} value={form.weight}
-            onChange={e => set('weight', e.target.value)} className={INPUT} />
+            onChange={e => set('weight', e.target.value)} className={INPUT_LG} />
         </div>
       </div>
 
@@ -275,7 +276,7 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
           <label className={LABEL}>Tiêu đề *</label>
         </Tooltip>
         <input value={form.title} onChange={e => set('title', e.target.value)}
-          placeholder="VD: Không bao giờ giải thích cảm xúc bằng lời thoại trực tiếp" className={INPUT} />
+          placeholder="VD: Không bao giờ giải thích cảm xúc bằng lời thoại trực tiếp" className={INPUT_LG} />
         <div className="flex justify-end mt-1">
           <span className={`text-[10px] ${form.title.length > 50 ? 'text-yellow-400' : 'text-gray-700'}`}>{form.title.length}/60</span>
         </div>
@@ -286,7 +287,7 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
           <label className={LABEL}>Nội dung *</label>
         </Tooltip>
         <textarea value={form.content} onChange={e => set('content', e.target.value)} rows={3}
-          placeholder="Mô tả chi tiết triết lý của bạn — điều bạn cảm nhận mạnh mẽ nhất về sáng tạo..." className={TEXTAREA} />
+          placeholder="Mô tả chi tiết triết lý của bạn — điều bạn cảm nhận mạnh mẽ nhất về sáng tạo..." className={TEXTAREA_LG} />
       </div>
 
       <div>
@@ -294,7 +295,7 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
           <label className={LABEL}>💡 Lý do (tùy chọn)</label>
         </Tooltip>
         <input value={form.reasoning} onChange={e => set('reasoning', e.target.value)}
-          placeholder="Tại sao bạn tin vào điều này? Trải nghiệm gì hình thành niềm tin?" className={INPUT} />
+          placeholder="Tại sao bạn tin vào điều này? Trải nghiệm gì hình thành niềm tin?" className={INPUT_LG} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
@@ -303,14 +304,14 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
             <label className={LABEL}>✅ Ví dụ tốt (tùy chọn)</label>
           </Tooltip>
           <input value={form.example} onChange={e => set('example', e.target.value)}
-            placeholder="Khi nào, ở đâu làm đúng?" className={INPUT} />
+            placeholder="Khi nào, ở đâu làm đúng?" className={INPUT_LG} />
         </div>
         <div>
           <Tooltip text="Điều cụ thể cần tránh — AI check output để đảm bảo không vi phạm nguyên tắc này trước khi xuất kịch bản" position="top" maxWidth={270} className="w-full">
             <label className={LABEL}>⛔ Điều cần tránh (tùy chọn)</label>
           </Tooltip>
           <input value={form.anti_example} onChange={e => set('anti_example', e.target.value)}
-            placeholder="Điều gì bạn ghét nhất trong kịch bản?" className={INPUT} />
+            placeholder="Điều gì bạn ghét nhất trong kịch bản?" className={INPUT_LG} />
         </div>
       </div>
 
@@ -319,13 +320,13 @@ function EntryForm({ initial, onSave, onCancel, saveLabel = 'Lưu', saving }) {
           <label className={LABEL}>Thể loại áp dụng (tùy chọn)</label>
         </Tooltip>
         <input value={form.applies_to_genre} onChange={e => set('applies_to_genre', e.target.value)}
-          placeholder="VD: romance, thriller, mystery... để trống = tất cả thể loại" className={INPUT} />
+          placeholder="VD: romance, thriller, mystery... để trống = tất cả thể loại" className={INPUT_LG} />
       </div>
 
-      <div className="flex gap-3 pt-1">
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-1">
         <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
         <Tooltip text="Lưu entry vào SQLite + tự động index vào ChromaDB RAG để AI tìm kiếm ngữ nghĩa" position="top" maxWidth={280} className="flex-1 w-full">
-          <button onClick={submit} disabled={saving || !form.title.trim() || !form.content.trim()} className={`w-full ${BTN_PRIMARY}`}>
+          <button onClick={submit} disabled={saving || !form.title.trim() || !form.content.trim()} className={`w-full ${BTN_PRIMARY} whitespace-nowrap`}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
             {saveLabel}
           </button>
@@ -374,7 +375,7 @@ function AddModal({ onClose, onSaved, universes }) {
           <Tooltip text="Gắn vào vũ trụ cụ thể — chỉ inject khi sinh kịch bản trong vũ trụ đó. Để trống = áp dụng toàn cục." position="top" maxWidth={280} className="w-full">
             <label className={LABEL}>Vũ trụ áp dụng</label>
           </Tooltip>
-          <select value={universeId} onChange={e => setUni(e.target.value)} className={SELECT}>
+          <select value={universeId} onChange={e => setUni(e.target.value)} className={SELECT_LG}>
             <option value="">🌐 Toàn cầu (tất cả vũ trụ)</option>
             {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
@@ -431,12 +432,12 @@ function StatsBar({ stats }) {
   const total = stats.total
   return (
     <div className="px-4 sm:px-5 py-2">
-      <div className="flex items-center justify-between mb-1.5">
+      <div className="flex items-start justify-between flex-wrap gap-y-1.5 mb-1.5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
           <BarChart2 size={11} className="text-gray-600" />
           <span className="text-[10px] text-gray-600 uppercase tracking-wider font-medium">{total} triết lý đang active</span>
         </div>
-        <div className="flex gap-2 sm:gap-3 md:gap-4">
+        <div className="flex flex-wrap gap-1.5 sm:gap-3 md:gap-4">
           {CATEGORIES.map(cat => {
             const count = stats.by_category?.[cat.value] || 0
             if (!count) return null
@@ -529,10 +530,10 @@ function RagQueryPanel({ filterUniverse }) {
               <div key={i} className={`p-2 rounded-lg ${meta.bg} border ${meta.border}`}>
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <Icon size={9} className={meta.color} />
-                  <span className="text-[10px] font-semibold text-white truncate">{r.title}</span>
+                  <span className="text-[10px] font-semibold text-white truncate min-w-0 flex-1">{r.title}</span>
                   <span className="text-[9px] text-gray-600 ml-auto">×{r.weight}</span>
                 </div>
-                <p className="text-[10px] text-gray-500 pl-3.5 leading-relaxed line-clamp-2">{r.content}</p>
+                <p className="text-[10px] text-gray-500 pl-3.5 leading-relaxed line-clamp-2 break-words">{r.content}</p>
               </div>
             )
           })}
@@ -563,7 +564,7 @@ function QuickAddPanel({ onSaved, universes }) {
         <Tooltip text="Gắn entry vào vũ trụ cụ thể hoặc để áp dụng toàn cầu — tất cả vũ trụ đều nhận triết lý này" position="top" maxWidth={270} className="w-full">
           <label className={LABEL}>Vũ trụ áp dụng</label>
         </Tooltip>
-        <select value={universeId} onChange={e => setUni(e.target.value)} className={SELECT}>
+        <select value={universeId} onChange={e => setUni(e.target.value)} className={SELECT_LG}>
           <option value="">🌐 Toàn cầu</option>
           {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
@@ -638,7 +639,7 @@ function VoiceBot({ onSaved, universes }) {
             <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${m.role === 'user' ? 'bg-purple-500/20' : 'bg-gray-800'}`}>
               {m.role === 'user' ? <User size={11} className="text-purple-400" /> : <Bot size={11} className="text-gray-500" />}
             </div>
-            <div className={`rounded-xl p-2.5 text-xs leading-relaxed max-w-[85%] whitespace-pre-line ${m.role === 'user' ? 'bg-purple-500/15 text-white' : 'bg-gray-900 text-gray-400'}`}>
+            <div className={`rounded-xl p-2.5 text-xs leading-relaxed max-w-[85%] min-w-0 whitespace-pre-line break-words ${m.role === 'user' ? 'bg-purple-500/15 text-white' : 'bg-gray-900 text-gray-400'}`}>
               {m.content}
             </div>
           </div>
@@ -671,41 +672,41 @@ function VoiceBot({ onSaved, universes }) {
             <div className="space-y-2 sm:space-y-3 md:space-y-4 mb-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
                 <div>
-                  <label className="text-[9px] text-gray-500 block mb-0.5">Danh mục</label>
+                  <label className="text-[10px] text-gray-500 block mb-0.5">Danh mục</label>
                   <select className={SELECT + ' py-1 text-xs'} value={draft.category || 'aesthetics'}
                     onChange={e => setDraft(p => ({ ...p, category: e.target.value }))}>
                     {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="text-[9px] text-gray-500 block mb-0.5">Trọng số (1-10)</label>
+                  <label className="text-[10px] text-gray-500 block mb-0.5">Trọng số (1-10)</label>
                   <input type="number" min={1} max={10} className={INPUT + ' py-1 text-xs'}
                     value={draft.weight ?? 5} onChange={e => setDraft(p => ({ ...p, weight: parseInt(e.target.value) || 5 }))} />
                 </div>
               </div>
               <div>
-                <label className="text-[9px] text-gray-500 block mb-0.5">Tiêu đề</label>
+                <label className="text-[10px] text-gray-500 block mb-0.5">Tiêu đề</label>
                 <input className={INPUT + ' py-1 text-xs'} value={draft.title || ''}
                   onChange={e => setDraft(p => ({ ...p, title: e.target.value }))} />
               </div>
               <div>
-                <label className="text-[9px] text-gray-500 block mb-0.5">Nội dung</label>
+                <label className="text-[10px] text-gray-500 block mb-0.5">Nội dung</label>
                 <textarea rows={2} className={TEXTAREA + ' py-1 text-xs'} value={draft.content || ''}
                   onChange={e => setDraft(p => ({ ...p, content: e.target.value }))} />
               </div>
               <div>
-                <label className="text-[9px] text-gray-500 block mb-0.5">💡 Lý do</label>
+                <label className="text-[10px] text-gray-500 block mb-0.5">💡 Lý do</label>
                 <input className={INPUT + ' py-1 text-xs'} value={draft.reasoning || ''}
                   onChange={e => setDraft(p => ({ ...p, reasoning: e.target.value }))} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
                 <div>
-                  <label className="text-[9px] text-emerald-500/70 block mb-0.5">✅ Ví dụ tốt</label>
+                  <label className="text-[10px] text-emerald-500/70 block mb-0.5">✅ Ví dụ tốt</label>
                   <input className={INPUT + ' py-1 text-xs'} value={draft.example || ''}
                     onChange={e => setDraft(p => ({ ...p, example: e.target.value }))} />
                 </div>
                 <div>
-                  <label className="text-[9px] text-red-500/70 block mb-0.5">⛔ Tránh</label>
+                  <label className="text-[10px] text-red-500/70 block mb-0.5">⛔ Tránh</label>
                   <input className={INPUT + ' py-1 text-xs'} value={draft.anti_example || ''}
                     onChange={e => setDraft(p => ({ ...p, anti_example: e.target.value }))} />
                 </div>
@@ -761,7 +762,7 @@ function VoiceBot({ onSaved, universes }) {
 // ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 export default function FounderVoicePage() {
   const { user }                            = useAuth()
-  const isAdmin                             = user?.role === 'admin'
+  const isAdmin                             = ['admin', 'superadmin', 'manager'].includes(user?.role)
   const [entries,        setEntries]        = useState([])
   const [loading,        setLoading]        = useState(true)
   const [universes,      setUniverses]      = useState([])
@@ -859,7 +860,7 @@ export default function FounderVoicePage() {
                   <Tooltip text="Thêm triết lý mới bằng form trực tiếp (không qua chatbot) — nhập đầy đủ tiêu đề, lý do, ví dụ tốt và điều cần tránh" position="bottom" maxWidth={280}>
                     <button
                       onClick={() => setShowAddModal(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-medium transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-medium transition-colors"
                     >
                       <Plus size={12} /> Thêm
                     </button>
@@ -878,7 +879,7 @@ export default function FounderVoicePage() {
               </Tooltip>
               <button
                 onClick={() => setShowRightPanel(v => !v)}
-                className="lg:hidden p-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 transition-all"
+                className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 transition-all"
               >
                 <ChevronRight size={14} className={showRightPanel ? 'rotate-180' : ''} />
               </button>
@@ -890,7 +891,7 @@ export default function FounderVoicePage() {
             <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
             <Tooltip text="Tìm kiếm text thông thường trong tiêu đề, nội dung và lý do. Dùng RAG Search ở dưới để tìm kiếm bằng AI." position="bottom" maxWidth={280} className="w-full">
               <input
-                className={INPUT + ' pl-8 pr-8'}
+                className={INPUT_LG + ' pl-8 pr-8'}
                 placeholder="Tìm theo tiêu đề, nội dung, lý do…"
                 value={search} onChange={e => setSearch(e.target.value)}
               />
@@ -907,7 +908,7 @@ export default function FounderVoicePage() {
           {/* Universe filter */}
           <div className="mb-2">
             <Tooltip text="Lọc entries theo vũ trụ. Khi chọn một vũ trụ, sẽ hiển thị cả entries toàn cầu (global) + entries riêng của vũ trụ đó." position="bottom" maxWidth={280} className="w-full">
-              <select className={SELECT + ' text-sm'} value={filterUniverse} onChange={e => setFilterUniverse(e.target.value)}>
+              <select className={SELECT_LG + ' text-sm'} value={filterUniverse} onChange={e => setFilterUniverse(e.target.value)}>
                 <option value="">🌐 Tất cả vũ trụ</option>
                 {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
@@ -951,9 +952,9 @@ export default function FounderVoicePage() {
               {[1, 2, 3, 4, 5].map(i => <SkeletonCard key={i} />)}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-20 text-gray-500">
+            <div className="text-center py-20 text-gray-500 px-4">
               <Mic size={40} className="mx-auto mb-3 sm:mb-4 md:mb-5 opacity-20" />
-              <p className="font-semibold text-sm">
+              <p className="font-semibold text-sm break-words">
                 {search ? `Không tìm thấy "${search}"` : 'Voice Journal còn trống.'}
               </p>
               {!search && (
@@ -963,7 +964,7 @@ export default function FounderVoicePage() {
               )}
             </div>
           ) : activeCategory ? (
-            <div className="flex flex-col gap-2 sm:gap-3 md:gap-4 pt-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3 md:gap-4 pt-2">
               {filtered.map(e => (
                 <VoiceEntryCard key={e.id} entry={e} isAdmin={isAdmin}
                   onDelete={id => setDeleteTarget(id)} onEdit={setEditTarget} />
@@ -987,7 +988,7 @@ export default function FounderVoicePage() {
                         <span className="text-[10px] bg-gray-800 rounded-full px-1.5 py-0.5 text-gray-500">{catEntries.length}</span>
                       </div>
                     </Tooltip>
-                    <div className="flex flex-col gap-2 sm:gap-3 md:gap-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
                       {catEntries.map(e => (
                         <VoiceEntryCard key={e.id} entry={e} isAdmin={isAdmin}
                           onDelete={id => setDeleteTarget(id)} onEdit={setEditTarget} />
@@ -1013,13 +1014,13 @@ export default function FounderVoicePage() {
                 <Tooltip key={tab.id} text={tab.tip} position="bottom" maxWidth={270} className="flex-1">
                   <button
                     onClick={() => setRightTab(tab.id)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                    className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                       rightTab === tab.id
                         ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow'
                         : 'text-gray-400 hover:text-white hover:bg-gray-800'
                     }`}
                   >
-                    <Icon size={12} />{tab.label}
+                    <Icon size={12} className="flex-shrink-0" /><span className="truncate">{tab.label}</span>
                   </button>
                 </Tooltip>
               )

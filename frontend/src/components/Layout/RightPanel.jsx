@@ -1,14 +1,15 @@
 import { X, Settings2, Video, Hash, Clock, AlignLeft, Cpu } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { create } from 'zustand'
+import { useLocation } from 'react-router-dom'
 
 // Global settings store accessible from any page
 export const useSettings = create((set) => ({
   numTopics: 3,
   channel: 'TikTok chung',
   duration: 60,
-  voiceTone: 'Vùi vẻ, thân thiện',
-  aiStyle: 'AI Avatar (HeyGen)',
+  voiceTone: 'Vui vẻ, thân thiện',
+  aiStyle: 'Seedance 2.0',
   setNumTopics: (v) => set({ numTopics: v }),
   setChannel: (v) => set({ channel: v }),
   setDuration: (v) => set({ duration: v }),
@@ -18,6 +19,8 @@ export const useSettings = create((set) => ({
 
 export default function RightPanel({ onClose }) {
   const { numTopics, channel, duration, voiceTone, aiStyle, setNumTopics, setChannel, setDuration, setVoiceTone, setAiStyle } = useSettings()
+  const location = useLocation()
+  const isPoolPage = location.pathname === '/pool'
 
   return (
     <motion.aside
@@ -40,7 +43,7 @@ export default function RightPanel({ onClose }) {
 
       <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5">
         {/* Number of videos */}
-        <div>
+        <div className={isPoolPage ? 'opacity-35 grayscale pointer-events-none select-none' : ''}>
           <label className="flex items-center gap-2 text-xs font-semibold text-secondary uppercase tracking-wide mb-2">
             <Video size={12} />
             Số lượng video
@@ -49,7 +52,8 @@ export default function RightPanel({ onClose }) {
             {[2, 3, 5, 7].map((n) => (
               <button
                 key={n}
-                onClick={() => setNumTopics(n)}
+                onClick={() => !isPoolPage && setNumTopics(n)}
+                disabled={isPoolPage}
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${
                   numTopics === n
                     ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/20'
@@ -61,6 +65,9 @@ export default function RightPanel({ onClose }) {
               </button>
             ))}
           </div>
+          {isPoolPage && (
+            <p className="text-[11px] text-secondary mt-2">Pool: mỗi ý tưởng tạo 1 kịch bản/tập, nên số lượng video không áp dụng ở đây.</p>
+          )}
         </div>
 
         {/* Channel */}
@@ -108,16 +115,19 @@ export default function RightPanel({ onClose }) {
             value={aiStyle}
             onChange={(e) => setAiStyle(e.target.value)}
           >
-            <option>AI Avatar (HeyGen)</option>
-            <option>Stock + AI Voice (ElevenLabs)</option>
-            <option>AI Image Slideshow (Midjourney)</option>
-            <option>Text Animation (CapCut AI)</option>
-            <option>AI Video Gen (Runway/Pika)</option>
+            <option value="Seedance 2.0">Seedance 2.0</option>
+            <option value="Google Veo 3">Google Veo 3</option>
+            <option value="OpenAI Sora 2">OpenAI Sora 2</option>
+            <option value="Kling 2.0">Kling 2.0</option>
+            <option value="Runway Gen-4">Runway Gen-4</option>
+            <option value="MiniMax Hailuo 02">MiniMax Hailuo 02</option>
+            <option value="Grok Imagine">Grok Imagine (ảnh)</option>
+            <option value="Gemini 3">Gemini 3 (narration/storyboard)</option>
           </select>
         </div>
 
         {/* Voice Tone */}
-        <div>
+        <div className={isPoolPage ? 'opacity-35 grayscale pointer-events-none select-none' : ''}>
           <label className="flex items-center gap-2 text-xs font-semibold text-secondary uppercase tracking-wide mb-2">
             <AlignLeft size={12} />
             Giọng văn
@@ -125,7 +135,8 @@ export default function RightPanel({ onClose }) {
           <select
             className="input-base"
             value={voiceTone}
-            onChange={(e) => setVoiceTone(e.target.value)}
+            onChange={(e) => !isPoolPage && setVoiceTone(e.target.value)}
+            disabled={isPoolPage}
           >
             <option>Vui vẻ, thân thiện</option>
             <option>Chuyên nghiệp, uy tín</option>
@@ -133,6 +144,9 @@ export default function RightPanel({ onClose }) {
             <option>Cảm xúc, chạm lòng</option>
             <option>Hướng dẫn, giáo dục</option>
           </select>
+          {isPoolPage && (
+            <p className="text-[11px] text-secondary mt-2">Pool dùng giọng tự động từ concept/vũ trụ, không dùng cấu hình Planning.</p>
+          )}
         </div>
 
         {/* Divider */}
@@ -144,7 +158,11 @@ export default function RightPanel({ onClose }) {
           style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}
         >
           <p className="font-semibold text-brand-300">💡 Mẹo sử dụng</p>
-          <p className="text-secondary">Nhấn "Lên kế hoạch hôm nay" để AI tự động tạo {numTopics} ý tưởng video không trùng lặp.</p>
+          {isPoolPage ? (
+            <p className="text-secondary">Trong Pool, chọn 1 ý tưởng rồi bấm tạo kịch bản; thời lượng, model AI và giọng văn ở đây sẽ áp vào kịch bản đó.</p>
+          ) : (
+            <p className="text-secondary">Nhấn "Lên kế hoạch hôm nay" để AI tự động tạo {numTopics} ý tưởng video không trùng lặp.</p>
+          )}
           <p className="text-secondary">Chat tự do với Agent để tìm trend AI video, viết lại kịch bản, hoặc lấy ý tưởng mới.</p>
         </div>
       </div>

@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Pooling Idea (Hồ Tổng Hợp)
+NOVIVO GENESIS Universe Engine — Pooling Idea (Hồ Tổng Hợp)
 
 3 models:
   PoolSignal   — mỗi module đẩy 1 tín hiệu vào đây (6 loại tín hiệu)

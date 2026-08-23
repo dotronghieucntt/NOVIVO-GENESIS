@@ -1,58 +1,15 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Users, BarChart3, Plus, Trash2, UserCheck, UserX,
-  Loader2, Shield, Activity, X, AlertTriangle,
+  Users, BarChart3, Plus,
+  Loader2, Shield, Activity,
 } from 'lucide-react'
 import { adminApi, authApi } from '@/lib/api'
-import { formatDate } from '@/lib/utils'
 import { unwrapList, asObject } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, LABEL, CARD } from '@/lib/uiTokens'
+import { INPUT_LG, SELECT_LG, BTN_PRIMARY, LABEL, CARD } from '@/lib/uiTokens'
 
 // ─── Style tokens — import từ @/lib/uiTokens ───
-// BTN_ICON giữ local (không có trong uiTokens)
-const BTN_ICON    = 'p-1.5 rounded-lg text-gray-400 hover:text-white transition-all disabled:opacity-40'
-
-// ─── Tooltip ──────────────────────────────────────────────────────────────────
-
-// ─── ConfirmModal ─────────────────────────────────────────────────────────────
-function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xác nhận', danger = true }) {
-  useEffect(() => {
-    const h = (e) => { if (e.key === 'Escape') onCancel() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [onCancel])
-  return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
-      style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
-      onClick={onCancel}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
-            <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
-          </div>
-          <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
-        </div>
-        <div className="flex gap-2 sm:gap-3 md:gap-4">
-          <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
-          <button
-            onClick={onConfirm}
-            className={`flex-1 inline-flex items-center justify-center gap-2 sm:gap-3 md:gap-4 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${danger ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-violet-600 hover:bg-violet-500 text-white'}`}
-          >{confirmLabel}</button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 const TABS = [
@@ -63,11 +20,12 @@ const TABS = [
 export default function AdminPage() {
   const [tab, setTab] = useState('stats')
   const [stats, setStats] = useState(null)
+  const [statsLoading, setStatsLoading] = useState(false)
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(false)
 
   // Forms
-  const [newUser, setNewUser] = useState({ username: '', email: '', password: '', full_name: '', role: 'staff' })
+  const [newUser, setNewUser] = useState({ username: '', email: '', password: '', full_name: '', role: 'employee' })
   const [submitting, setSubmitting] = useState(false)
 
   const [backupting, setBackupting] = useState(false)
@@ -75,7 +33,11 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (tab === 'stats') {
-      adminApi.getStats().then((r) => setStats(asObject(r.data))).catch(() => {})
+      setStatsLoading(true)
+      adminApi.getStats()
+        .then((r) => setStats(asObject(r.data)))
+        .catch(() => toast.error('Không tải được thống kê hệ thống'))
+        .finally(() => setStatsLoading(false))
     } else if (tab === 'users') {
       setLoading(true)
       authApi.listUsers()
@@ -86,11 +48,6 @@ export default function AdminPage() {
         .finally(() => setLoading(false))
     }
   }, [tab])
-
-  const toggleUser = async (user) => {
-    await adminApi.updateUser(user.id, { is_active: !user.is_active })
-    setUsers((prev) => prev.map((u) => u.id === user.id ? { ...u, is_active: !u.is_active } : u))
-  }
 
   const createBackup = async () => {
     setBackupting(true)
@@ -112,10 +69,10 @@ export default function AdminPage() {
         email: newUser.email,
         password: newUser.password,
         fullName: newUser.full_name,
-        role: newUser.role === 'admin' ? 'admin' : 'employee',
+        role: newUser.role,
       })
       toast.success('Tạo tài khoản thành công!')
-      setNewUser({ username: '', email: '', password: '', full_name: '', role: 'staff' })
+      setNewUser({ username: '', email: '', password: '', full_name: '', role: 'employee' })
       authApi.listUsers().then((r) => {
         setUsers(unwrapList(r.data))
       }).catch(() => {})
@@ -170,7 +127,13 @@ export default function AdminPage() {
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
         {/* ── STATS ── */}
-        {tab === 'stats' && stats && (
+        {tab === 'stats' && statsLoading && (
+          <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-violet-400" /></div>
+        )}
+        {tab === 'stats' && !statsLoading && !stats && (
+          <p className="text-sm text-gray-500 text-center py-8">Không tải được thống kê hệ thống.</p>
+        )}
+        {tab === 'stats' && !statsLoading && stats && (
           <div className="space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
               {[
@@ -178,7 +141,7 @@ export default function AdminPage() {
                 { label: 'Kịch bản', value: stats.total_scripts, icon: Activity },
                 { label: 'Ý tưởng', value: stats.total_topics, icon: BarChart3 },
               ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className={`${CARD} p-4`}>
+                <div key={label} className="bg-gray-900 rounded-2xl border border-gray-800 p-4">
                   <Icon size={18} className="text-violet-400 mb-2" />
                   <p className="text-xl sm:text-2xl font-bold text-white">{value}</p>
                   <p className="text-xs text-gray-400">{label}</p>
@@ -187,16 +150,16 @@ export default function AdminPage() {
             </div>
 
             <div className={`${CARD} p-5`}>
-              <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
-                <h3 className="font-semibold text-sm text-white">Kịch bản theo trạng thái</h3>
-                <Tooltip text="Tạo file sao lưu toàn bộ cơ sở dữ liệu." position="bottom" maxWidth={200}>
+              <div className="flex items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
+                <h3 className="font-semibold text-sm text-white min-w-0 truncate">Kịch bản theo trạng thái</h3>
+                <Tooltip text="Tạo file sao lưu toàn bộ cơ sở dữ liệu." position="bottom" maxWidth={200} className="shrink-0">
                   <button onClick={createBackup} disabled={backupting} className={BTN_PRIMARY}>
                     {backupting ? <><Loader2 size={14} className="animate-spin" /> Đang sao lưu...</> : 'Sao lưu hệ thống'}
                   </button>
                 </Tooltip>
               </div>
               {backupInfo && (
-                <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-3 mb-3 sm:mb-4 md:mb-5 text-xs text-green-100">
+                <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-3 mb-3 sm:mb-4 md:mb-5 text-xs text-green-100 break-words">
                   <div><strong>Backup:</strong> {backupInfo.backup_file}</div>
                   <div><strong>Kích thước:</strong> {(backupInfo.size / 1024).toFixed(1)} KB</div>
                   <div><strong>Thời gian:</strong> {new Date(backupInfo.created_at).toLocaleString()}</div>
@@ -205,7 +168,7 @@ export default function AdminPage() {
               <div className="space-y-3">
                 {Object.entries(stats.scripts_by_status || {}).map(([status, count]) => (
                   <div key={status} className="flex items-center gap-2 sm:gap-3 md:gap-4">
-                    <span className="text-sm text-gray-400 w-28">{status}</span>
+                    <span className="text-sm text-gray-400 w-28 shrink-0 truncate">{status}</span>
                     <div className="flex-1 h-2 rounded-full bg-gray-800">
                       <div
                         className="h-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-400 transition-all"
@@ -222,7 +185,7 @@ export default function AdminPage() {
 
         {/* ── USERS ── */}
         {tab === 'users' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6 items-start">
             {/* User list */}
             <div className={`${CARD} p-5`}>
               <h3 className="font-semibold text-sm text-white mb-2 sm:mb-4 md:mb-5">Danh sách tài khoản</h3>
@@ -232,14 +195,14 @@ export default function AdminPage() {
                 <div className="space-y-2 sm:space-y-3 md:space-y-4">
                   {users.map((u) => (
                     <div key={u._id || u.id || u.username} className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50">
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center text-xs font-bold text-white">
+                      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
                         {(u.username || u.userName || '?')[0]?.toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-gray-200 truncate">{u.fullName || u.full_name || u.username || u.userName}</p>
-                        <p className="text-xs text-gray-500 capitalize">{u.role} · {u.email}</p>
+                        <p className="text-xs text-gray-500 capitalize truncate">{u.role} · {u.email}</p>
                       </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
                         u.isActive === false ? 'bg-red-500/15 text-red-400' : 'bg-green-500/15 text-green-400'
                       }`}>
                         {u.isActive === false ? 'Inactive' : 'Active'}
@@ -262,14 +225,14 @@ export default function AdminPage() {
                 ].map(({ key, label, placeholder, type = 'text' }) => (
                   <div key={key}>
                     <label className={LABEL}>{label}</label>
-                    <input className={INPUT} type={type} placeholder={placeholder}
+                    <input className={INPUT_LG} type={type} placeholder={placeholder}
                       value={newUser[key]}
                       onChange={(e) => setNewUser((p) => ({ ...p, [key]: e.target.value }))} />
                   </div>
                 ))}
                 <div>
                   <label className={LABEL}>Vai trò</label>
-                  <select className={SELECT} value={newUser.role} onChange={(e) => setNewUser((p) => ({ ...p, role: e.target.value }))}>
+                  <select className={SELECT_LG} value={newUser.role} onChange={(e) => setNewUser((p) => ({ ...p, role: e.target.value }))}>
                     <option value="employee" style={{ background: '#030712' }}>Employee</option>
                     <option value="manager" style={{ background: '#030712' }}>Manager</option>
                     <option value="accountant" style={{ background: '#030712' }}>Accountant</option>

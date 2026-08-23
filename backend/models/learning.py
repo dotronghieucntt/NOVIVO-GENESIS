@@ -1,5 +1,5 @@
 """
-NOVIVO — Active Learning Loop Models (Module 12)
+NOVIVO GENESIS — Active Learning Loop Models (Module 12)
 
 "Không có câu hỏi = không có bài học = chỉ thu thập số liệu chứ không khôn lên."
 

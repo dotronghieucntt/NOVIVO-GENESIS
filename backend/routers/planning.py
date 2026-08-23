@@ -2,21 +2,64 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, timedelta, timezone
+import re
+from difflib import SequenceMatcher
 from database import get_db
 from models.user import User
-from models.content import ContentHistory, ContentStatus
+from models.content import ContentHistory
 from models.script import Script
 from core.deps import get_current_user
 from services.agent_service import generate_daily_topics, write_script
 
 router = APIRouter(prefix="/api/planning", tags=["planning"])
 
+_VI_STOPWORDS = {
+    "và", "của", "cho", "với", "trong", "ngoài", "một", "những", "các", "được",
+    "để", "khi", "nếu", "thì", "là", "về", "từ", "tại", "này", "kia", "đó",
+    "video", "tiktok", "reels", "shorts", "chủ", "đề", "câu", "chuyện", "cách",
+    "làm", "tạo", "bằng", "như", "mới", "nhất", "phần", "tập",
+}
+
+
+def _idea_tokens(text: str) -> set[str]:
+    words = re.findall(r"[\wÀ-ỹ]+", text.lower(), flags=re.UNICODE)
+    return {word for word in words if len(word) > 2 and word not in _VI_STOPWORDS}
+
+
+def _idea_similarity(a: str, b: str) -> float:
+    a_norm = " ".join(a.lower().split())
+    b_norm = " ".join(b.lower().split())
+    if not a_norm or not b_norm:
+        return 0.0
+    char_ratio = SequenceMatcher(None, a_norm, b_norm).ratio()
+    a_tokens = _idea_tokens(a_norm)
+    b_tokens = _idea_tokens(b_norm)
+    token_ratio = len(a_tokens & b_tokens) / len(a_tokens | b_tokens) if a_tokens and b_tokens else 0.0
+    return max(char_ratio, token_ratio)
+
+
+def _find_duplicate_idea(db: Session, owner_id: int, topic: str, angle: str = "", universe_id: Optional[int] = None, exclude_id: Optional[int] = None) -> Optional[ContentHistory]:
+    query = db.query(ContentHistory).filter(
+        ContentHistory.owner_id == owner_id,
+        ContentHistory.source == "planning",
+    )
+    if universe_id is not None:
+        query = query.filter(ContentHistory.universe_id == universe_id)
+    if exclude_id is not None:
+        query = query.filter(ContentHistory.id != exclude_id)
+    candidate = f"{topic} — {angle}" if angle else topic
+    for item in query.order_by(ContentHistory.created_at.desc()).limit(500).all():
+        existing = f"{item.topic} — {item.angle}" if item.angle else item.topic
+        if _idea_similarity(candidate, existing) >= 0.4:
+            return item
+    return None
+
 
 class PlanRequest(BaseModel):
     channel: str = "TikTok chung"
     num_topics: int = 3
     extra_context: str = ""
+    duration_seconds: int = 60
     universe_id: Optional[int] = None
 
 
@@ -33,9 +76,11 @@ class ScriptRequest(BaseModel):
     angle: str = ""
     duration_seconds: int = 60
     channel: str = ""
+    target_model: Optional[str] = None
     style_notes: str = ""
     save: bool = True
     universe_id: Optional[int] = None
+    episode_ref: Optional[str] = None
 
 
 class IdeaCreateRequest(BaseModel):
@@ -59,15 +104,19 @@ async def plan_topics(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Generate 2-3 anti-duplicate topic ideas for today."""
-    since = datetime.now(timezone.utc) - timedelta(days=30)
-    past_query = db.query(ContentHistory.topic).filter(
-        ContentHistory.created_at >= since,
+    """Generate 2-3 anti-duplicate topic ideas."""
+    past_query = db.query(ContentHistory.topic, ContentHistory.angle).filter(
         ContentHistory.owner_id == current_user.id,
+        ContentHistory.source == "planning",
     )
     if req.universe_id is not None:
         past_query = past_query.filter(ContentHistory.universe_id == req.universe_id)
-    past_topics = [row[0] for row in past_query.all()]
+    past_rows = past_query.order_by(ContentHistory.created_at.desc()).limit(500).all()
+    past_topics = [
+        f"{topic} — {angle}" if angle else topic
+        for topic, angle in past_rows
+        if topic
+    ]
 
     try:
         topics = await generate_daily_topics(
@@ -75,6 +124,7 @@ async def plan_topics(
             channel=req.channel,
             num_topics=req.num_topics,
             extra_context=req.extra_context,
+            duration_seconds=req.duration_seconds,
             universe_id=req.universe_id,
             db=db,
         )
@@ -101,6 +151,7 @@ async def create_script(
             angle=req.angle,
             duration_seconds=req.duration_seconds,
             channel=req.channel,
+            target_model=req.target_model,
             style_notes=req.style_notes,
             db=db,
             universe_id=req.universe_id,
@@ -119,6 +170,7 @@ async def create_script(
             topic=req.topic,
             angle=req.angle,
             channel=req.channel,
+            source="script",
             universe_id=req.universe_id,
             owner_id=current_user.id,
         )
@@ -134,6 +186,7 @@ async def create_script(
             channel=req.channel,
             tags=script_data.get("hashtags", []),
             universe_id=req.universe_id,
+            episode_ref=req.episode_ref,
             owner_id=current_user.id,
         )
         db.add(script)
@@ -188,7 +241,8 @@ def list_ideas(
 ):
     """List all ideas/topics with optional status and universe filter."""
     query = db.query(ContentHistory).filter(
-        ContentHistory.owner_id == current_user.id
+        ContentHistory.owner_id == current_user.id,
+        ContentHistory.source == "planning",
     ).order_by(ContentHistory.created_at.desc())
     if status:
         query = query.filter(ContentHistory.status == status)
@@ -206,11 +260,18 @@ def create_idea(
     current_user: User = Depends(get_current_user),
 ):
     """Manually create a new idea."""
+    duplicate = _find_duplicate_idea(db, current_user.id, req.topic, req.angle, req.universe_id)
+    if duplicate:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Ý tưởng quá giống mục đã có: {duplicate.topic}",
+        )
     h = ContentHistory(
         topic=req.topic,
         angle=req.angle,
         channel=req.channel,
-        universe_id=req.universe_id if hasattr(req, 'universe_id') else None,
+        source="planning",
+        universe_id=req.universe_id,
         owner_id=current_user.id,
     )
     db.add(h)
@@ -233,6 +294,14 @@ def update_idea(
     ).first()
     if not h:
         raise HTTPException(status_code=404, detail="Không tìm thấy ý tưởng")
+    next_topic = req.topic if req.topic is not None else h.topic
+    next_angle = req.angle if req.angle is not None else (h.angle or "")
+    duplicate = _find_duplicate_idea(db, current_user.id, next_topic, next_angle, h.universe_id, exclude_id=h.id)
+    if duplicate:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Ý tưởng quá giống mục đã có: {duplicate.topic}",
+        )
     if req.topic is not None:
         h.topic = req.topic
     if req.angle is not None:

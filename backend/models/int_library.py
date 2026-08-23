@@ -157,9 +157,14 @@ class LoreChronicleEvent(Base):
     importance      = Column(Integer, default=5)           # 1-10: độ quan trọng
 
     source          = Column(String(32), default="manual") # "auto" (AI extract) | "manual"
+    source_idea_id  = Column(Integer, nullable=True)       # ID IdeaResult gốc (nếu source=auto)
     characters_involved = Column(JSON, default=list)
     locations_involved  = Column(JSON, default=list)
     artifacts_involved  = Column(JSON, default=list)
+
+    # Liên kết tới các sự kiện khác trong bản đồ ký ức (cạnh của graph)
+    # [{"target_id": 12, "relation": "causes|continues|reveals|contradicts|parallel", "note": "..."}]
+    linked_events   = Column(JSON, default=list)
 
     chroma_id       = Column(String(128), nullable=True, unique=True)
     created_at      = Column(DateTime, default=lambda: datetime.now(timezone.utc))

@@ -36,17 +36,27 @@ def _add_path_to_zip(zip_file: zipfile.ZipFile, src_path: Path, arc_root: str) -
 def create_backup() -> dict:
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    backup_name = f'novivo-backup-{timestamp}.zip'
+    backup_name = f'novivo-genesis-backup-{timestamp}.zip'
     backup_path = BACKUP_DIR / backup_name
+    # Write to a temp file first and atomically rename into place — if the process
+    # dies mid-write (disk full, crash), the final backup filename never ends up
+    # holding a half-written/corrupt zip.
+    tmp_path = backup_path.with_name(backup_path.name + '.tmp')
 
     db_path = _get_db_path()
     chroma_dir = Path(settings.CHROMA_PERSIST_DIR).resolve()
 
-    with zipfile.ZipFile(backup_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
-        if db_path.exists():
-            zf.write(db_path, arcname=db_path.name)
-        if chroma_dir.exists() and chroma_dir.is_dir():
-            _add_path_to_zip(zf, chroma_dir, 'chroma_data')
+    try:
+        with zipfile.ZipFile(tmp_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+            if db_path.exists():
+                zf.write(db_path, arcname=db_path.name)
+            if chroma_dir.exists() and chroma_dir.is_dir():
+                _add_path_to_zip(zf, chroma_dir, 'chroma_data')
+        os.replace(tmp_path, backup_path)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink()
+        raise
 
     return {
         'backup_file': backup_name,
@@ -72,7 +82,12 @@ def list_backups() -> list[dict]:
 
 def get_backup_file_path(filename: str) -> str:
     target = (BACKUP_DIR / filename).resolve()
-    if not str(target).startswith(str(BACKUP_DIR)):
+    try:
+        # relative_to raises ValueError if target escapes BACKUP_DIR — a plain
+        # str.startswith(str(BACKUP_DIR)) check would wrongly accept a sibling like
+        # "backups-evil/x" too, since that string also starts with ".../backups".
+        target.relative_to(BACKUP_DIR)
+    except ValueError:
         raise ValueError('Invalid backup filename')
     if not target.exists():
         raise FileNotFoundError('Backup file not found')

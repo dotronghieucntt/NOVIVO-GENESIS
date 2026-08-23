@@ -122,7 +122,7 @@ def judge_and_notify(summary):
 
 ```
 ┌─────────────────────────────────────┐
-│  🤖 NOVIVO SYSTEM REVIEW            │
+│  🤖 NOVIVO GENESIS SYSTEM REVIEW            │
 │  Chu trình #47 — 14/01/2025 03:00  │
 ├─────────────────────────────────────┤
 │  🔴 CRITICAL (1):                   │

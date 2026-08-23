@@ -2,10 +2,10 @@ import { useEffect, useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Globe, Plus, Flame, BookOpen, Users, Trash2,
-  ChevronDown, ChevronRight, X, Check, Zap, RefreshCw,
+  X, Check, Zap, RefreshCw,
   Layers, Eye, AlertTriangle, Clock, Copy, Sparkles, Loader2,
-  Search, BarChart2, CheckCircle2, XCircle, Activity, Brain,
-  Shield, Star, Info, Target, ChevronUp, Lock, Save,
+  Search, CheckCircle2, XCircle, Activity, Brain,
+  Info, Target, Lock, Save,
 } from 'lucide-react'
 import { universeApi, graphApi, resetBackendCheck } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
@@ -32,7 +32,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
-          <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
+          <h3 className="text-sm font-semibold text-white text-center break-words">{title}</h3>
           <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
@@ -68,18 +68,23 @@ const TARGET_PLATFORMS = [
   { value: 'tiktok',         label: 'TikTok' },
   { value: 'instagram',      label: 'Instagram' },
 ]
-const STAGES       = ['khai_sinh', 'troi_day', 'cuc_thinh', 'bien_co', 'phuc_sinh']
+// Matches backend MACRO_STAGE_ORDER (models/universe.py) — canonical 6-stage Biblical arc.
+// Legacy values (troi_day, bien_co) can still appear on old records; falls back to raw slug via `|| stage`.
+const STAGES       = ['khai_sinh', 'sa_nga', 'dong_hoang', 'phuc_sinh', 'cuc_thinh', 'khai_huyen']
 const STAGE_LABELS = {
-  khai_sinh: 'Khai Sinh', troi_day: 'Trỗi Dậy', cuc_thinh: 'Cực Thịnh',
-  bien_co: 'Biến Cố', phuc_sinh: 'Phục Sinh',
+  khai_sinh: 'Khai Sinh', sa_nga: 'Sa Ngã', dong_hoang: 'Đồng Hoang',
+  phuc_sinh: 'Phục Sinh', cuc_thinh: 'Vương Quốc', khai_huyen: 'Khải Huyền',
+  troi_day: 'Trỗi Dậy', bien_co: 'Biến Cố',
 }
 const STAGE_COLORS = {
-  khai_sinh: 'text-blue-400', troi_day: 'text-green-400', cuc_thinh: 'text-yellow-400',
-  bien_co: 'text-red-400', phuc_sinh: 'text-purple-400',
+  khai_sinh: 'text-green-400', sa_nga: 'text-red-400', dong_hoang: 'text-orange-400',
+  phuc_sinh: 'text-violet-400', cuc_thinh: 'text-amber-400', khai_huyen: 'text-cyan-400',
+  troi_day: 'text-green-400', bien_co: 'text-red-400',
 }
 const STAGE_BG = {
-  khai_sinh: 'bg-blue-500/15', troi_day: 'bg-green-500/15', cuc_thinh: 'bg-yellow-500/15',
-  bien_co: 'bg-red-500/15', phuc_sinh: 'bg-purple-500/15',
+  khai_sinh: 'bg-green-500/15', sa_nga: 'bg-red-500/15', dong_hoang: 'bg-orange-500/15',
+  phuc_sinh: 'bg-violet-500/15', cuc_thinh: 'bg-amber-500/15', khai_huyen: 'bg-cyan-500/15',
+  troi_day: 'bg-green-500/15', bien_co: 'bg-red-500/15',
 }
 
 function targetPlatformLabel(v) {
@@ -136,15 +141,15 @@ function HistorySuggest({ history, onSelect, onClear }) {
     <div className="mb-4 p-3 rounded-xl border border-violet-500/20 bg-violet-500/5">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] text-violet-400 font-semibold uppercase tracking-wide">Lịch sử nhập gần đây</span>
-        <button onClick={onClear} className="text-[10px] text-gray-600 hover:text-gray-400 transition-colors">Xóa lịch sử</button>
+        <button onClick={onClear} className="text-[10px] text-gray-600 hover:text-gray-400 transition-colors py-1.5 -my-1.5">Xóa lịch sử</button>
       </div>
       <div className="flex flex-col gap-1">
         {history.map((entry, i) => (
           <button key={i} onClick={() => onSelect(entry)}
             className="text-left px-3 py-2 rounded-lg text-xs text-gray-300 hover:bg-white/8 hover:text-white transition-all flex items-center gap-2 group">
             <Clock size={11} className="text-gray-600 flex-shrink-0" />
-            <span className="font-medium text-violet-300 flex-shrink-0">{entry.form.name}</span>
-            <span className="text-gray-600 truncate">— {entry.form.genre}</span>
+            <span className="font-medium text-violet-300 min-w-0 truncate">{entry.form.name}</span>
+            <span className="text-gray-600 min-w-0 truncate">— {entry.form.genre}</span>
             <span className="ml-auto text-[10px] text-gray-700 group-hover:text-gray-500 flex-shrink-0">
               {new Date(entry.ts).toLocaleDateString('vi-VN')}
             </span>
@@ -227,17 +232,26 @@ function CreateUniverseModal({ onClose, onCreated }) {
     }
     if (!society.supreme_name.trim()) { toast.error('Tên Thượng Đế không được để trống'); return }
     setSaving(true)
+    let createdUniverse = null
     try {
       resetBackendCheck()
       const r = await universeApi.createUniverse(form)
       if (r?._offline || r?.data === null) throw new Error('Backend đang offline — vui lòng khởi động server và thử lại')
       if (!r?.data?.id) throw new Error('Server không trả về dữ liệu hợp lệ')
+      createdUniverse = r.data
       await universeApi.upsertSociety(r.data.id, society)
       saveHistory(form, society)
       toast.success('Đã tạo vũ trụ + Xã Hội Vạn Vật!')
       onCreated(r.data)
     } catch (e) {
-      toast.error(e?.response?.data?.detail || e?.message || 'Không thể tạo vũ trụ')
+      if (createdUniverse) {
+        // Universe was created but society upsert failed — don't strand it silently.
+        // Surface it in the list so the founder can finish setup from SocietyWizard instead of retrying and creating a duplicate.
+        toast.error('Đã tạo vũ trụ nhưng lưu Xã Hội Vạn Vật thất bại — mở lại vũ trụ để thiết lập Xã Hội Vạn Vật.')
+        onCreated(createdUniverse)
+      } else {
+        toast.error(e?.response?.data?.detail || e?.message || 'Không thể tạo vũ trụ')
+      }
     } finally { setSaving(false) }
   }
 
@@ -252,10 +266,12 @@ function CreateUniverseModal({ onClose, onCreated }) {
   )
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-stretch md:items-center justify-center md:p-4" onClick={onClose}>
       <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.18 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl"
+        className="bg-gray-900 border-0 md:border md:border-gray-700 rounded-none md:rounded-2xl w-full md:max-w-3xl h-full md:h-auto md:max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}>
+
+        <div className="md:hidden shrink-0 safe-area-top" />
 
         {/* Header */}
         <div className="px-4 sm:px-7 pt-6 pb-4 border-b border-gray-800 flex-shrink-0">
@@ -398,7 +414,7 @@ function CreateUniverseModal({ onClose, onCreated }) {
                 {/* Kẻ thù */}
                 <div className="col-span-2 p-3.5 rounded-xl border border-gray-700/60 bg-gray-800/30">
                   <label className="text-xs text-gray-400 font-semibold mb-2.5 block">⚔️ Tam Kẻ Thù</label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <p className="text-[10px] text-gray-600 mb-1">Bên ngoài</p>
                       <input className={INPUT} placeholder="VD: Gia đình vợ, thiên tai…"
@@ -433,6 +449,8 @@ function CreateUniverseModal({ onClose, onCreated }) {
               : step === 1 ? 'Tiếp Theo →' : '🌌 Tạo Vũ Trụ'}
           </button>
         </div>
+
+        <div className="md:hidden shrink-0 safe-area-bottom" />
       </motion.div>
     </div>
   )
@@ -507,13 +525,13 @@ function AddRuleForm({ onAdded }) {
 }
 
 // ─── RuleCard ────────────────────────────────────────────────────────────────
-function RuleCard({ rule, onToggle, onDelete }) {
+function RuleCard({ rule, onToggle, onDelete, isAdmin }) {
   return (
     <div className={`bg-gray-900 border border-gray-700 rounded-2xl p-3 flex items-start gap-3 ${!rule.is_active ? 'opacity-50' : ''}`}>
       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${RULE_CATEGORY_COLORS[rule.category] || 'text-gray-400 bg-gray-500/10'}`}>
         {RULE_CATEGORY_LABELS[rule.category] || rule.category}
       </span>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 break-words">
         <p className="text-sm font-semibold text-white">{rule.title}</p>
         <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{rule.description}</p>
         {rule.constraint && (
@@ -523,19 +541,21 @@ function RuleCard({ rule, onToggle, onDelete }) {
         )}
         <p className="text-[10px] text-gray-600 mt-1">Ưu tiên: {rule.priority}</p>
       </div>
+      {isAdmin && (
       <div className="flex flex-col gap-1 flex-shrink-0">
         <Tooltip text={rule.is_active ? 'Tắt luật này — AI sẽ bỏ qua luật khi sinh kịch bản.' : 'Bật luật — AI sẽ áp dụng luật này.'} position="left" maxWidth={220}>
           <button onClick={onToggle}
-            className={`text-xs px-2 py-0.5 rounded-lg font-semibold transition-colors ${rule.is_active ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20' : 'text-gray-400 bg-gray-500/10 hover:bg-gray-500/20'}`}>
+            className={`text-xs px-2 py-1.5 rounded-lg font-semibold transition-colors ${rule.is_active ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20' : 'text-gray-400 bg-gray-500/10 hover:bg-gray-500/20'}`}>
             {rule.is_active ? 'Bật' : 'Tắt'}
           </button>
         </Tooltip>
         <Tooltip text="Xóa luật này vĩnh viễn — không thể hoàn tác." position="left" maxWidth={200}>
-          <button onClick={onDelete} className="text-red-400 hover:text-red-300 p-1 rounded-lg hover:bg-red-500/10 transition-colors">
+          <button onClick={onDelete} className="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-colors">
             <Trash2 size={12} />
           </button>
         </Tooltip>
       </div>
+      )}
     </div>
   )
 }
@@ -549,7 +569,7 @@ function UniverseCard({ universe, onClick }) {
       <div className="flex items-start justify-between mb-2">
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-white group-hover:text-violet-300 transition-colors truncate">{universe.name}</h3>
-          <p className="text-xs text-gray-500 mt-0.5">{universe.genre || 'Chưa rõ thể loại'} · {targetPlatformLabel(universe.target_platform)}</p>
+          <p className="text-xs text-gray-500 mt-0.5 break-words">{universe.genre || 'Chưa rõ thể loại'} · {targetPlatformLabel(universe.target_platform)}</p>
         </div>
         <div className="flex flex-col items-end gap-1 ml-2 flex-shrink-0">
           <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${UNIVERSE_STATUS_COLORS[universe.status] || 'text-gray-400 bg-gray-500/10 border-gray-500/20'}`}>
@@ -664,10 +684,10 @@ function SocietyWizard({ universeId }) {
         {(soc.social_hierarchy || []).map((tier, i) => (
           <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-1 text-xs">
             <span className="w-6 text-center text-gray-500 font-bold">{tier.tier}</span>
-            <span className="flex-1 font-semibold text-white">{tier.name}</span>
-            <span className="text-gray-500 flex-1 truncate">{tier.description}</span>
+            <span className="flex-1 min-w-0 truncate font-semibold text-white">{tier.name}</span>
+            <span className="text-gray-500 flex-1 min-w-0 truncate">{tier.description}</span>
             {tier.count && <span className="text-yellow-400 text-[10px]">~{tier.count}</span>}
-            <Tooltip text="Xóa giai cấp này."><button onClick={() => removeTierEntry(i)} className="text-red-400 hover:text-red-300"><X size={10} /></button></Tooltip>
+            <Tooltip text="Xóa giai cấp này."><button onClick={() => removeTierEntry(i)} className="text-red-400 hover:text-red-300 p-1.5 -m-1.5 rounded-lg hover:bg-red-500/10 transition-colors flex-shrink-0"><X size={10} /></button></Tooltip>
           </div>
         ))}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1 mt-2">
@@ -688,8 +708,8 @@ function SocietyWizard({ universeId }) {
         <div className="flex flex-col gap-1 mb-2">
           {(soc.laws_normal || []).map((law, i) => (
             <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 text-xs bg-gray-900/50 rounded-lg px-2 py-1.5">
-              <span className="flex-1 text-gray-300">{law}</span>
-              <Tooltip text="Xóa luật này."><button onClick={() => removeLaw(i)} className="text-red-400 hover:text-red-300"><X size={10} /></button></Tooltip>
+              <span className="flex-1 min-w-0 text-gray-300 break-words">{law}</span>
+              <Tooltip text="Xóa luật này."><button onClick={() => removeLaw(i)} className="text-red-400 hover:text-red-300 p-1.5 -m-1.5 rounded-lg hover:bg-red-500/10 transition-colors flex-shrink-0"><X size={10} /></button></Tooltip>
             </div>
           ))}
         </div>
@@ -739,7 +759,7 @@ function SocietyWizard({ universeId }) {
                 <p className="text-xs font-semibold text-violet-400">Preview — Prompt block gửi vào AI:</p>
                 <Tooltip text="Đóng preview."><button onClick={() => setShowPreview(false)} className={ICON_BTN}><X size={12} /></button></Tooltip>
               </div>
-              <pre className="text-[10px] text-gray-500 whitespace-pre-wrap font-mono max-h-64 overflow-y-auto">{preview}</pre>
+              <pre className="text-[10px] text-gray-500 whitespace-pre-wrap break-words font-mono max-h-64 overflow-y-auto">{preview}</pre>
             </div>
           </motion.div>
         )}
@@ -749,7 +769,7 @@ function SocietyWizard({ universeId }) {
 }
 
 // ─── ArcPanel ────────────────────────────────────────────────────────────────
-function ArcPanel({ universeId }) {
+function ArcPanel({ universeId, isAdmin }) {
   const [macro, setMacro]         = useState(null)
   const [seasons, setSeasons]     = useState([])
   const [loading, setLoading]     = useState(true)
@@ -829,10 +849,10 @@ function ArcPanel({ universeId }) {
         </p>
         {macro ? (
           <>
-            <div className="flex gap-1 mb-3 sm:mb-4 md:mb-5 overflow-x-auto">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1 mb-3 sm:mb-4 md:mb-5">
               {STAGES.map((s, i) => (
                 <Tooltip key={s} text={`Giai đoạn ${i + 1}: ${STAGE_LABELS[s]}`} position="bottom" maxWidth={140}>
-                  <div className={`flex-1 min-w-[70px] text-center rounded-lg py-1.5 text-[10px] font-semibold cursor-default transition-colors
+                  <div className={`text-center rounded-lg py-1.5 text-[10px] font-semibold cursor-default transition-colors w-full
                     ${i === stageIdx ? `${STAGE_COLORS[s]} ${STAGE_BG[s]} ring-1 ring-violet-400/40` : i < stageIdx ? 'text-gray-600 bg-gray-900/50 opacity-60' : 'text-gray-500 bg-gray-900/30'}`}>
                     {STAGE_LABELS[s]}
                   </div>
@@ -850,14 +870,14 @@ function ArcPanel({ universeId }) {
               Giai đoạn hiện tại: <strong className={STAGE_COLORS[macro.current_stage]}>{STAGE_LABELS[macro.current_stage] || macro.current_stage}</strong>
               {' · '}Bắt đầu từ tập: <strong className="text-white">{macro.stage_started_ep}</strong>
             </p>
-            {macro.stage_notes && <p className="text-xs text-yellow-400 mt-1">📌 {macro.stage_notes}</p>}
+            {macro.stage_notes && <p className="text-xs text-yellow-400 mt-1 break-words">📌 {macro.stage_notes}</p>}
             {progress >= 85 && (
               <div className="mt-2 text-xs text-orange-400 bg-orange-500/10 rounded-lg px-3 py-2">
                 ⚠️ Giai đoạn này sắp hoàn thành. Chuẩn bị chuyển sang giai đoạn tiếp theo.
               </div>
             )}
             <div className="flex gap-2 sm:gap-3 md:gap-4 mt-3 flex-wrap">
-              {stageIdx < STAGES.length - 1 && (
+              {stageIdx < STAGES.length - 1 && isAdmin && (
                 <Tooltip text={`Chuyển vũ trụ sang giai đoạn "${STAGE_LABELS[STAGES[stageIdx + 1]]}" — Admin only. Thao tác không thể hoàn tác.`} position="top" maxWidth={280}>
                   <button onClick={() => setPendingAdvance(true)} disabled={advancing}
                     className={BTN_GHOST + ' text-xs text-orange-400 border-orange-500/30 hover:bg-orange-500/10'}>
@@ -883,7 +903,7 @@ function ArcPanel({ universeId }) {
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
             <div className="rounded-xl bg-gray-950 p-3 sm:p-4 md:p-5 border border-violet-500/20">
               <p className="text-xs font-semibold text-violet-400 mb-2">Arc State — Input thực tế của Orchestrator:</p>
-              <pre className="text-[10px] text-gray-400 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">{arcState.prompt_block || JSON.stringify(arcState, null, 2)}</pre>
+              <pre className="text-[10px] text-gray-400 font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto">{arcState.prompt_block || JSON.stringify(arcState, null, 2)}</pre>
             </div>
           </motion.div>
         )}
@@ -895,14 +915,16 @@ function ArcPanel({ universeId }) {
           <p className="text-xs font-bold text-violet-400 uppercase tracking-widest flex items-center gap-2 sm:gap-3 md:gap-4">
             <Layers size={12} /> SEASON ARCS
           </p>
+          {isAdmin && (
           <Tooltip text="Tạo Season mới — một chapter mới trong vũ trụ này với boss conflict riêng." position="left" maxWidth={240}>
             <button onClick={() => setShowNewSeason(p => !p)} className={BTN_GHOST + ' text-xs'}>
               <Plus size={10} /> Season mới
             </button>
           </Tooltip>
+          )}
         </div>
         <AnimatePresence>
-          {showNewSeason && (
+          {showNewSeason && isAdmin && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden">
               <div className="bg-gray-900 border border-gray-700 rounded-2xl p-3 mb-3 flex flex-col gap-2 sm:gap-3 md:gap-4">
@@ -922,14 +944,14 @@ function ArcPanel({ universeId }) {
             const arcPct = Math.round((s.arc_progress || 0) * 100)
             return (
               <div key={s.id} className={`rounded-xl p-3 text-xs ${!s.is_complete ? 'border border-violet-500/30 bg-violet-500/5' : 'bg-gray-900/50 border border-gray-800 opacity-70'}`}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-white">Season {s.season_number}: {s.title}</span>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="font-bold text-white break-words min-w-0">Season {s.season_number}: {s.title}</span>
                   {!s.is_complete
-                    ? <span className="text-emerald-400 text-[10px] flex items-center gap-0.5"><span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Đang chạy</span>
-                    : <span className="text-gray-400 text-[10px]">✓ Hoàn thành</span>}
+                    ? <span className="text-emerald-400 text-[10px] flex items-center gap-0.5 flex-shrink-0"><span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Đang chạy</span>
+                    : <span className="text-gray-400 text-[10px] flex-shrink-0">✓ Hoàn thành</span>}
                 </div>
-                {s.premise && <p className="text-gray-400 mb-1 leading-relaxed">{s.premise}</p>}
-                {s.boss_conflict && <p className="text-orange-400">⚔️ {s.boss_conflict}</p>}
+                {s.premise && <p className="text-gray-400 mb-1 leading-relaxed break-words">{s.premise}</p>}
+                {s.boss_conflict && <p className="text-orange-400 break-words">⚔️ {s.boss_conflict}</p>}
                 {!s.is_complete && arcPct > 0 && (
                   <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mt-2">
                     <div className="flex-1 h-1 bg-gray-800 rounded-full overflow-hidden">
@@ -938,8 +960,8 @@ function ArcPanel({ universeId }) {
                     <span className="text-[10px] text-gray-500">{arcPct}%</span>
                   </div>
                 )}
-                {s.is_complete && s.resolution && <p className="text-emerald-400 mt-1">→ {s.resolution}</p>}
-                {!s.is_complete && (
+                {s.is_complete && s.resolution && <p className="text-emerald-400 mt-1 break-words">→ {s.resolution}</p>}
+                {!s.is_complete && isAdmin && (
                   <Tooltip text="Đóng season này và ghi nhận cách giải quyết — Admin only." position="top" maxWidth={220}>
                     <button onClick={() => { setCompletingSeasonId(s.id); setSeasonResolution('') }}
                       className={BTN_GHOST + ' text-[10px] mt-2 text-red-400 border-red-500/30'}>
@@ -1069,7 +1091,7 @@ function ReadinessPanel({ universeId }) {
                 <Tooltip key={i} text={b.detail || ''} position="right" maxWidth={280}>
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4 bg-red-500/5 border border-red-500/20 rounded-xl px-3 py-2 text-xs cursor-default w-full">
                     <XCircle size={12} className="text-red-400 flex-shrink-0 mt-0.5" />
-                    <div>
+                    <div className="min-w-0 flex-1 break-words">
                       <span className="font-semibold text-red-300">{b.label}</span>
                       {b.detail && <p className="text-red-400/70 mt-0.5">{b.detail}</p>}
                     </div>
@@ -1087,7 +1109,7 @@ function ReadinessPanel({ universeId }) {
                 <Tooltip key={i} text={w.detail || ''} position="right" maxWidth={280}>
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4 bg-yellow-500/5 border border-yellow-500/20 rounded-xl px-3 py-2 text-xs cursor-default w-full">
                     <AlertTriangle size={12} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <div>
+                    <div className="min-w-0 flex-1 break-words">
                       <span className="font-semibold text-yellow-300">{w.label}</span>
                       {w.detail && <p className="text-yellow-400/70 mt-0.5">{w.detail}</p>}
                     </div>
@@ -1178,9 +1200,9 @@ function CloneModal({ universe, onClose, onCreated }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 md:p-5" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 md:p-5 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl my-auto"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
           <h2 className="text-base font-bold text-white flex items-center gap-2 sm:gap-3 md:gap-4">
@@ -1188,7 +1210,7 @@ function CloneModal({ universe, onClose, onCreated }) {
           </h2>
           <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
         </div>
-        <p className="text-xs text-gray-400 mb-2 sm:mb-4 md:mb-5">
+        <p className="text-xs text-gray-400 mb-2 sm:mb-4 md:mb-5 break-words">
           Sao chép cấu trúc, nhân vật, society, arc template từ <strong className="text-white">"{universe.name}"</strong> sang ngách mới.
           Không sao chép episodes hay metrics.
         </p>
@@ -1233,18 +1255,21 @@ function CloneModal({ universe, onClose, onCreated }) {
               {suggestions.map((s, i) => (
                 <div key={i} className="rounded-xl border border-gray-700 bg-gray-800/50 p-3 text-xs">
                   <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
-                    <div>
-                      <p className="font-bold text-white">{s.name || s.niche}</p>
-                      <p className="text-gray-500 mt-0.5">{s.description || s.reason}</p>
-                      {s.genre && <span className="text-amber-400">{s.genre}</span>}
+                    <div className="min-w-0 flex-1 break-words">
+                      <p className="font-bold text-white">{s.suggested_name || s.name || s.niche}</p>
+                      <p className="text-gray-500 mt-0.5">{s.reasoning || s.description || s.reason}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {s.genre && <span className="text-amber-400">{s.genre}</span>}
+                        {s.dna_match_percent != null && <span className="text-violet-400">DNA khớp {s.dna_match_percent}%</span>}
+                      </div>
                     </div>
                     <Tooltip text="Áp dụng gợi ý này vào form bên trên." position="left">
                       <button type="button"
                         onClick={() => setForm(f => ({
                           ...f,
-                          new_name: s.name || s.niche || f.new_name,
+                          new_name: s.suggested_name || s.name || s.niche || f.new_name,
                           new_genre: s.genre || f.new_genre,
-                          new_description: s.description || s.reason || f.new_description,
+                          new_description: s.reasoning || s.description || s.reason || f.new_description,
                         }))}
                         className="text-[10px] px-2 py-1 rounded-lg bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 flex-shrink-0">
                         Dùng
@@ -1336,10 +1361,13 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-end p-3 sm:p-4 md:p-5" onClick={onClose}>
-      <motion.div initial={{ x: 100, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xl h-[92vh] flex flex-col shadow-2xl"
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-end md:p-4 lg:p-5" onClick={onClose}>
+      <motion.div initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
+        className="bg-gray-900 border-0 md:border md:border-gray-700 rounded-none md:rounded-2xl w-full md:max-w-xl h-full md:h-[92vh] flex flex-col shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}>
+
+        {/* Safe-area spacer for notch phones — only needed edge-to-edge on mobile */}
+        <div className="md:hidden shrink-0 safe-area-top" />
 
         {/* Header */}
         <div className="flex items-start justify-between px-4 sm:px-6 pt-5 pb-3 flex-shrink-0 border-b border-gray-800">
@@ -1358,10 +1386,11 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
             </div>
             <div className="mt-2 flex items-center gap-2 sm:gap-3 md:gap-4">
               <span className="text-[11px] text-gray-400">Nền tảng:</span>
-              <Tooltip text="Nền tảng đích ảnh hưởng đến bộ quy tắc thuật toán được áp dụng khi sinh kịch bản." position="bottom" maxWidth={240} className="w-full">
+              <Tooltip text={isAdmin ? "Nền tảng đích ảnh hưởng đến bộ quy tắc thuật toán được áp dụng khi sinh kịch bản." : "Chỉ Admin mới được đổi nền tảng đích."} position="bottom" maxWidth={240} className="w-full">
                 <select value={universe.target_platform || 'youtube_shorts'}
                   onChange={e => updateField('target_platform', e.target.value)}
-                  className="px-2 py-0.5 bg-gray-800 border border-gray-700 rounded-lg text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50">
+                  disabled={!isAdmin}
+                  className="px-2 py-0.5 bg-gray-800 border border-gray-700 rounded-lg text-xs text-gray-200 cursor-pointer focus:outline-none focus:border-violet-500/50 disabled:opacity-50 disabled:cursor-not-allowed">
                   {TARGET_PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </select>
               </Tooltip>
@@ -1412,7 +1441,9 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
                   </Tooltip>
                 </div>
                 <div className="text-sm text-white bg-gray-900/50 rounded-xl p-3 min-h-[60px]">
-                  <InlineEdit value={universe.lore_summary || ''} onSave={v => updateField('lore_summary', v)} multiline />
+                  {isAdmin
+                    ? <InlineEdit value={universe.lore_summary || ''} onSave={v => updateField('lore_summary', v)} multiline />
+                    : (universe.lore_summary || <span className="text-gray-500 italic text-xs">Chưa có mô tả — chỉ Admin mới sửa được.</span>)}
                 </div>
               </section>
               <section>
@@ -1424,7 +1455,8 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
                 </div>
                 <input type="range" min={0} max={10} value={universe.conflict_level}
                   onChange={e => updateField('conflict_level', parseInt(e.target.value))}
-                  className="w-full accent-orange-400" />
+                  disabled={!isAdmin}
+                  className="w-full accent-orange-400 disabled:opacity-50 disabled:cursor-not-allowed" />
                 <div className="flex justify-between text-[10px] text-gray-600 mt-1">
                   <span>Nhẹ nhàng</span><span>Trung bình</span><span>Kịch tính cao</span>
                 </div>
@@ -1439,8 +1471,8 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
                 <div className="flex gap-2 sm:gap-3 md:gap-4">
                   {['active', 'paused', 'archived'].map(s => (
                     <Tooltip key={s} text={`Chuyển trạng thái sang "${s}" — Admin only.`} position="bottom">
-                      <button onClick={() => updateField('status', s)}
-                        className={`text-xs px-3 py-1.5 rounded-xl font-medium border transition-colors
+                      <button onClick={() => updateField('status', s)} disabled={!isAdmin}
+                        className={`text-xs px-3 py-1.5 rounded-xl font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed
                           ${universe.status === s ? UNIVERSE_STATUS_COLORS[s] : 'text-gray-500 border-gray-700 hover:border-gray-600'}`}>
                         {s}
                       </button>
@@ -1460,10 +1492,10 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
                     { v: 'external', label: '🌐 Kho tư liệu', desc: 'Dùng Kho tư liệu thực tế (ext library)' },
                     { v: 'none',     label: '🚫 Không dùng', desc: 'Bỏ qua thư viện — AI dùng kiến thức chung' },
                   ].map(opt => (
-                    <Tooltip key={opt.v} text={opt.desc} position="bottom" maxWidth={220}>
+                    <Tooltip key={opt.v} text={isAdmin ? opt.desc : 'Chỉ Admin mới đổi được nguồn thư viện.'} position="bottom" maxWidth={220}>
                       <button
-                        onClick={() => updateField('library_source', opt.v)}
-                        className={`text-xs px-3 py-1.5 rounded-xl font-medium border transition-colors
+                        onClick={() => updateField('library_source', opt.v)} disabled={!isAdmin}
+                        className={`text-xs px-3 py-1.5 rounded-xl font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed
                           ${(universe.library_source || 'external') === opt.v
                             ? 'text-violet-300 bg-violet-500/15 border-violet-500/40'
                             : 'text-gray-500 border-gray-700 hover:border-gray-600 hover:text-gray-400'}`}>
@@ -1535,17 +1567,19 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
                         {ROLE_LABELS[c.role] || c.role}
                       </span>
                     </Tooltip>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 break-words">
                       <p className="text-sm font-semibold text-white">{c.name}</p>
                       {c.description && <p className="text-xs text-gray-500 mt-0.5">{c.description}</p>}
                       {c.last_status && <p className="text-xs text-yellow-400 mt-0.5">↳ {c.last_status}</p>}
                       {c.is_alive === false && <p className="text-xs text-red-400 mt-0.5">⚠️ Đã mất/chết</p>}
                     </div>
-                    <Tooltip text={`Xóa nhân vật "${c.name}" — không thể hoàn tác.`} position="left" maxWidth={200}>
+                    {isAdmin && (
+                    <Tooltip text={`Xóa nhân vật "${c.name}" — không thể hoàn tác. Admin only.`} position="left" maxWidth={200}>
                       <button onClick={() => setConfirmDeleteChar(c)} className="p-1.5 text-red-400/60 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex-shrink-0">
                         <Trash2 size={12} />
                       </button>
                     </Tooltip>
+                    )}
                   </div>
                 ))}
                 {chars.length === 0 && (
@@ -1562,11 +1596,14 @@ function UniverseDetail({ universe, onClose, onUpdated, onCloneCreated, onDelete
           {detailTab === 'society' && <SocietyWizard universeId={universe.id} />}
 
           {/* ── Arc tab ── */}
-          {detailTab === 'arc' && <ArcPanel universeId={universe.id} />}
+          {detailTab === 'arc' && <ArcPanel universeId={universe.id} isAdmin={isAdmin} />}
 
           {/* ── Readiness tab ── */}
           {detailTab === 'readiness' && <ReadinessPanel universeId={universe.id} />}
         </div>
+
+        {/* Safe-area spacer — keeps content clear of the home indicator on mobile */}
+        <div className="md:hidden shrink-0 safe-area-bottom" />
       </motion.div>
 
       {/* Clone Modal */}
@@ -1651,21 +1688,21 @@ export default function UniversePage() {
   return (
     <div className="flex-1 overflow-y-auto">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800">
-        <div>
-          <h1 className="text-xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-2 sm:gap-3">
-            <Globe size={16} className="sm:size-[20px]" /> Tàng Kinh Các
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-2 sm:gap-3 truncate">
+            <Globe size={16} className="shrink-0 sm:size-[20px]" /> Tàng Kinh Các
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">Quản lý Vũ trụ nội dung · Bộ Luật Máu · Dòng thời gian</p>
+          <p className="hidden xs:block text-xs text-gray-500 mt-0.5 truncate">Quản lý Vũ trụ nội dung · Bộ Luật Máu · Dòng thời gian</p>
         </div>
-        <div className="flex flex-row items-center gap-2">
+        <div className="flex flex-row items-center gap-2 shrink-0">
           <Tooltip text="Tải lại dữ liệu từ server." position="bottom">
             <button onClick={reload} className={ICON_BTN}><RefreshCw size={12} className={`${loading ? 'animate-spin' : ''} sm:size-[14px]`} /></button>
           </Tooltip>
           {tab === 'universes' && (
             <Tooltip text="Tạo vũ trụ nội dung mới — wizard 2 bước: thông tin cơ bản + xã hội 7 tầng." position="bottom" maxWidth={240}>
               <button onClick={() => setShowCreate(true)} className={BTN_PRIMARY}>
-                <Plus size={16} /> Vũ trụ mới
+                <Plus size={16} /> <span className="hidden xs:inline">Vũ trụ mới</span>
               </button>
             </Tooltip>
           )}
@@ -1699,7 +1736,7 @@ export default function UniversePage() {
                 onChange={e => setSearch(e.target.value)}
               />
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 flex-wrap">
               {['', 'active', 'paused', 'archived'].map(s => (
                 <Tooltip key={s} text={s ? `Lọc: ${s}` : 'Tất cả trạng thái'} position="bottom">
                   <button onClick={() => setStatusFilter(s)}
@@ -1716,12 +1753,12 @@ export default function UniversePage() {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
             {[1, 2, 3].map(i => <div key={i} className={CARD + ' animate-pulse h-36'} />)}
           </div>
         ) : tab === 'universes' ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
               {filteredUniverses.map(u => (
                 <UniverseCard key={u.id} universe={u} onClick={() => setSelected(u)} />
               ))}
@@ -1752,7 +1789,7 @@ export default function UniversePage() {
               </div>
             )}
             {rules.map(r => (
-              <RuleCard key={r.id} rule={r} onToggle={() => toggleRule(r)} onDelete={() => setDeleteRuleTarget(r)} />
+              <RuleCard key={r.id} rule={r} onToggle={() => toggleRule(r)} onDelete={() => setDeleteRuleTarget(r)} isAdmin={isAdmin} />
             ))}
             {rules.length === 0 && (
               <div className="text-center py-20 text-gray-600">

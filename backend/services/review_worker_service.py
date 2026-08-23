@@ -1,5 +1,5 @@
 """
-NOVIVO — Tầng 1: Review Worker Service
+NOVIVO GENESIS — Tầng 1: Review Worker Service
 
 Worker LLM (Claude Haiku theo spec) — chạy liên tục, đọc từng file code/log/metric
 và lưu raw findings vào ReviewFinding table.
@@ -45,7 +45,7 @@ _LOG_PATTERNS= ["uvicorn_out.txt", "uvicorn_err.txt"]
 # ─── WORKER SYSTEM PROMPT ────────────────────────────────────────────────────
 
 _WORKER_SYSTEM = """
-Mày là senior code reviewer cho hệ thống AI production (NOVIVO Universe Engine).
+Mày là senior code reviewer cho hệ thống AI production (NOVIVO GENESIS Universe Engine).
 Stack: FastAPI + SQLAlchemy + Gemini AI + ChromaDB + SQLite.
 
 Đọc đoạn code/log/config được cung cấp và phân tích:
@@ -139,6 +139,23 @@ def _get_worker_model() -> str:
     return settings.REVIEW_WORKER_MODEL
 
 
+def _is_review_enabled() -> bool:
+    """Lay review_enabled tu DB (Settings UI có thể override), fallback config."""
+    try:
+        from database import SessionLocal
+        from models.setting import SystemSetting
+        _db = SessionLocal()
+        try:
+            row = _db.query(SystemSetting).filter(SystemSetting.key == "review_enabled").first()
+            if row and row.value:
+                return row.value.lower() not in ("false", "0", "")
+        finally:
+            _db.close()
+    except Exception:
+        pass
+    return settings.REVIEW_ENABLED
+
+
 async def _review_item(item: dict, cycle_id: int, cycle_number: int, db: Session) -> Optional[ReviewFinding]:
     """
     Gọi Claude Haiku để review 1 item và lưu ReviewFinding.
@@ -222,7 +239,7 @@ async def run_worker_cycle(db: Session) -> int:
     """
     import asyncio
 
-    if not settings.REVIEW_ENABLED:
+    if not _is_review_enabled():
         logger.info("[ReviewWorker] Review disabled — skip")
         return -1
 
@@ -249,6 +266,7 @@ async def run_worker_cycle(db: Session) -> int:
     critical_count = 0
     warning_count  = 0
     findings_count = 0
+    claude_errors  = 0   # items where the Claude call itself failed (_review_item returned None)
 
     for i, item in enumerate(queue):
         try:
@@ -259,6 +277,8 @@ async def run_worker_cycle(db: Session) -> int:
                     critical_count += 1
                 elif finding.severity == FindingSeverity.warning:
                     warning_count += 1
+            else:
+                claude_errors += 1
 
             # Delay nhỏ giữa các lần gọi API để tránh rate limit
             if i < len(queue) - 1:
@@ -266,18 +286,33 @@ async def run_worker_cycle(db: Session) -> int:
 
         except Exception as e:
             logger.warning(f"[ReviewWorker] Error processing {item.get('path', '?')}: {e}")
+            claude_errors += 1
             continue
 
     # Cập nhật chu trình
     cycle.findings_count = findings_count
     cycle.critical_count = critical_count
     cycle.warning_count  = warning_count
-    cycle.status = CycleStatus.aggregating
+
+    if queue and claude_errors == len(queue):
+        # Every single item failed the Claude call (bad API key, outage, quota) —
+        # don't silently hand an empty "0 findings" cycle to Aggregator/Judge,
+        # which would otherwise read as a fake "healthy" verdict. Same
+        # status/error_msg contract as the Aggregator and Judge failure paths.
+        cycle.status = CycleStatus.failed
+        cycle.error_msg = (
+            f"Worker: tất cả {len(queue)} file đều lỗi khi gọi Claude — "
+            f"kiểm tra API key/kết nối. Không có dữ liệu để Aggregator/Judge xử lý."
+        )
+        logger.error(f"[ReviewWorker] Chu trình #{cycle_number}: toàn bộ {len(queue)} item lỗi Claude call")
+    else:
+        cycle.status = CycleStatus.aggregating
     db.commit()
 
     logger.info(
         f"[ReviewWorker] Chu trình #{cycle_number} done: "
         f"{findings_count} findings ({critical_count} critical, {warning_count} warning)"
+        + (f", {claude_errors} claude errors" if claude_errors else "")
     )
     return cycle.id
 

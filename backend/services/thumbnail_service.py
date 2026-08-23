@@ -18,6 +18,63 @@ from models.universe import Episode, ThumbnailVariant
 
 log = logging.getLogger(__name__)
 
+_CP1252_REVERSE = {
+    0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84,
+    0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88,
+    0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C,
+    0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93,
+    0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+    0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B,
+    0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F,
+}
+
+
+def _cp1252_bytes(text: str) -> bytes | None:
+    out = bytearray()
+    for ch in text:
+        code = ord(ch)
+        if code <= 0xFF:
+            out.append(code)
+        elif code in _CP1252_REVERSE:
+            out.append(_CP1252_REVERSE[code])
+        else:
+            return None
+    return bytes(out)
+
+
+def _mojibake_score(text: str) -> int:
+    markers = ("Ã", "Ä", "Â", "Å", "Æ", "Ð", "ð", "áº", "á»", "â€")
+    return sum(text.count(m) for m in markers) + sum(0x80 <= ord(ch) <= 0x9F for ch in text)
+
+
+def _repair_mojibake(value):
+    if not isinstance(value, str) or not value:
+        return value
+    current = value
+    for _ in range(3):
+        raw = _cp1252_bytes(current)
+        if raw is None:
+            break
+        try:
+            decoded = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            break
+        if decoded == current or _mojibake_score(decoded) > _mojibake_score(current):
+            break
+        current = decoded
+    return current
+
+
+def _normalize_text_deep(value):
+    if isinstance(value, str):
+        return _repair_mojibake(value)
+    if isinstance(value, list):
+        return [_normalize_text_deep(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _normalize_text_deep(v) for k, v in value.items()}
+    return value
+
+
 _PSYCHOLOGY_TRIGGERS = [
     {
         "key":    "curiosity",
@@ -70,8 +127,18 @@ async def generate_variants(db: Session, episode_id: int) -> list[dict]:
     selected = random.sample(_PSYCHOLOGY_TRIGGERS, 2)
     trigger_a, trigger_b = selected[0], selected[1]
 
-    prompt = f"""Bạn là chuyên gia tối ưu thumbnail và tiêu đề video ngắn Việt Nam.
+    localization_block = ""
+    market_label = "thị trường mục tiêu"
+    if getattr(ep, "universe_id", None):
+        from services import audience_service as _aud_svc
+        localization_block = _aud_svc.get_localization_block(db, ep.universe_id)
+        market = _aud_svc.get_market_profile(db, ep.universe_id)
+        market_label = market.get("target_market") or market.get("target_country_name") or market_label
+
+    prompt = f"""Bạn là chuyên gia tối ưu thumbnail và tiêu đề video ngắn cho {market_label}.
 CTR (click-through rate) phụ thuộc 80% vào thumbnail + tiêu đề. Nhiệm vụ của bạn là sinh 2 phương án A/B đỉnh nhất.
+
+{localization_block}
 
 THÔNG TIN TẬP:
 - Tiêu đề nháp: {ep.title or '(chưa có)'}
@@ -138,6 +205,7 @@ Sinh 2 phương án theo đúng trigger được giao. Trả về JSON (CHỈ JS
     for variant_key, vdata in data.items():
         if variant_key not in ("A", "B"):
             continue
+        vdata = _normalize_text_deep(vdata)
         tv = ThumbnailVariant(
             episode_id=episode_id,
             variant=variant_key,
@@ -169,14 +237,19 @@ def get_variants(db: Session, episode_id: int) -> list[dict]:
 
 def select_variant(db: Session, episode_id: int, variant: str) -> dict:
     """Chọn variant (A hoặc B) để dùng cho bài đăng."""
+    variant = (variant or "").upper()
     variants = db.query(ThumbnailVariant)\
         .filter(ThumbnailVariant.episode_id == episode_id).all()
     if not variants:
         raise ValueError(f"No thumbnail variants for episode {episode_id}")
+    if not any(v.variant == variant for v in variants):
+        # Guard against a bad variant string (e.g. typo'd path param) silently
+        # deselecting every variant below without actually selecting anything.
+        raise ValueError(f"Variant '{variant}' not found for episode {episode_id}")
     for v in variants:
-        v.selected = (v.variant == variant.upper())
+        v.selected = (v.variant == variant)
     db.commit()
-    selected = next((v for v in variants if v.selected), variants[0])
+    selected = next(v for v in variants if v.selected)
     db.refresh(selected)
     return _variant_out(selected)
 
@@ -253,7 +326,7 @@ def list_all(db: Session, universe_id: int | None = None) -> list[dict]:
 
 
 def _variant_out(v: ThumbnailVariant) -> dict:
-    return {
+    return _normalize_text_deep({
         "id":                 v.id,
         "episode_id":         v.episode_id,
         "variant":            v.variant,
@@ -266,4 +339,4 @@ def _variant_out(v: ThumbnailVariant) -> dict:
         "selected":           v.selected,
         "ctr":                v.ctr,
         "created_at":         v.created_at.isoformat() if v.created_at else None,
-    }
+    })

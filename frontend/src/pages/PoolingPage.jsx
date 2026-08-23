@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Layers, Plus, Play, Zap, FileText, Lightbulb, ChevronDown, ChevronUp,
@@ -10,10 +10,17 @@ import {
   Edit2, Activity, Bell, Music, Hash, Mic, Wand2, Bot, X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { poolApi, universeApi, planningApi } from '../lib/api'
+import { useAuth } from '@/contexts/AuthContext'
+import { poolApi, universeApi } from '../lib/api'
 import { asArray, asStringArray } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
+import { useSettings } from '@/components/Layout/RightPanel'
 import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, ICON_BTN, LABEL } from '@/lib/uiTokens'
+
+function parseEpisodeNumber(value) {
+  const match = String(value || '').match(/\d+/)
+  return match ? Number(match[0]) : undefined
+}
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
 
@@ -32,15 +39,15 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
-          <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <h3 className="text-sm font-semibold text-white text-center break-words">{title}</h3>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
@@ -101,6 +108,7 @@ const STATUS_CONFIG = {
 
 export default function PoolingPage() {
   const { setRightPanelOpen } = useOutletContext()
+  const navigate = useNavigate()
 
   // Open the planning panel on mount, close on unmount
   useEffect(() => {
@@ -139,6 +147,7 @@ export default function PoolingPage() {
     pool: pendingCount,
     ideas: draftCount,
   }
+  const selectedUniverse = universes.find(u => u.id === selectedUniverseId) || null
 
   return (
     <div className="flex flex-col h-full bg-gray-950 text-white overflow-y-auto">
@@ -146,24 +155,24 @@ export default function PoolingPage() {
       {/* Header */}
       <div className="mb-3 sm:mb-4 md:mb-5 lg:mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center flex-shrink-0">
             <Layers size={22} className="text-white" />
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white">Pooling Idea — Hồ Tổng Hợp</h1>
-            <p className="text-sm text-gray-400">Siêu não của NOVIVO — nơi mọi tín hiệu hội tụ trước khi thành sáng tạo</p>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-white truncate">Pooling Idea — Hồ Tổng Hợp</h1>
+            <p className="text-xs sm:text-sm text-gray-400 line-clamp-2 sm:line-clamp-none">Siêu não của NOVIVO GENESIS — nơi mọi tín hiệu hội tụ trước khi thành sáng tạo</p>
           </div>
         </div>
 
         {universes.length > 0 && (
-          <div className="flex items-center gap-3 mt-4">
-            <Tooltip text="Chọn vũ trụ để xem Pool và chạy Engine cho vũ trụ đó." position="bottom" maxWidth={240}>
+          <div className="flex items-center gap-2 sm:gap-3 mt-4">
+            <Tooltip text="Chọn vũ trụ để xem Pool và chạy Engine cho vũ trụ đó." position="bottom" maxWidth={240} className="flex-shrink-0">
               <span className="text-sm text-gray-400 whitespace-nowrap">Vũ Trụ:</span>
             </Tooltip>
             <select
               value={selectedUniverseId || ''}
               onChange={e => setSelectedUniverseId(Number(e.target.value))}
-              className={`${SELECT} max-w-xs`}
+              className={`${SELECT} flex-1 min-w-0 sm:flex-none sm:max-w-xs truncate`}
             >
               {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
@@ -173,19 +182,24 @@ export default function PoolingPage() {
 
       {/* Architecture Banner */}
       <div className="mb-5 p-3 sm:p-4 md:p-5 rounded-xl bg-violet-500/10 border border-violet-500/30">
-        <p className="text-xs font-semibold text-violet-400 uppercase tracking-wider mb-2">Kiến Trúc Pooling Idea — 4 Bước</p>
-        <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 text-xs">
-          {['1. THU THẬP — mọi module đẩy vào Hồ', '2. LỌC & NÉN — AI loại trùng lặp, xếp nhóm',
-            '3. TỔNG HỢP — Gemini tạo Master Prompt', '4. SINH Ý TƯỞNG — Multi-agent Phòng Sáng Tạo'].map((step, i) => (
-            <div key={i} className="flex items-center gap-1.5 px-2.5 py-1 bg-violet-500/10 rounded-lg border border-violet-500/20">
-              <span className="text-violet-300">{step}</span>
+        <p className="text-xs font-semibold text-violet-400 uppercase tracking-wider mb-2 sm:mb-3">Kiến Trúc Pooling Idea — 4 Bước</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          {[
+            { n: '1', label: 'THU THẬP', desc: 'Mọi module đẩy vào Hồ' },
+            { n: '2', label: 'LỌC & NÉN', desc: 'AI loại trùng lặp, xếp nhóm' },
+            { n: '3', label: 'TỔNG HỢP', desc: 'AI tạo Master Prompt' },
+            { n: '4', label: 'SINH Ý TƯỞNG', desc: 'Multi-agent Phòng Sáng Tạo' },
+          ].map((step) => (
+            <div key={step.n} className="flex items-center gap-2 px-2.5 py-1.5 bg-violet-500/10 rounded-lg border border-violet-500/20 min-w-0">
+              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-violet-500/25 text-violet-300 text-[10px] font-bold flex items-center justify-center">{step.n}</span>
+              <span className="text-xs text-violet-300 min-w-0 truncate"><span className="font-semibold">{step.label}</span> — {step.desc}</span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-900 rounded-xl p-1 overflow-x-auto">
+      <div className="flex gap-1 mb-6 bg-gray-900 rounded-xl p-1 overflow-x-auto scrollbar-hide">
         {TABS.map(tab => {
           const TOOLTIPS = {
             dashboard: 'Thống kê Pool và chạy toàn bộ Engine 4 bước',
@@ -199,13 +213,13 @@ export default function PoolingPage() {
             <Tooltip key={tab.id} text={TOOLTIPS[tab.id]} position="bottom" maxWidth={220}>
               <button
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`relative flex-shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? 'bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow'
                     : 'text-gray-400 hover:text-white hover:bg-gray-800'
                 }`}
               >
-                <tab.icon size={14} />
+                <tab.icon size={14} className="flex-shrink-0" />
                 {tab.label}
                 {badgeCount > 0 && (
                   <span className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
@@ -229,11 +243,16 @@ export default function PoolingPage() {
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.2 }}
         >
-          {activeTab === 'dashboard' && <DashboardTab universeId={selectedUniverseId} onNavigate={setActiveTab} />}
+          {activeTab === 'dashboard' && <DashboardTab universeId={selectedUniverseId} universe={selectedUniverse} onNavigate={setActiveTab} />}
           {activeTab === 'pool'      && <PoolTab universeId={selectedUniverseId} modules={modules} />}
           {activeTab === 'push'      && <PushTab universeId={selectedUniverseId} modules={modules} />}
-          {activeTab === 'prompts'   && <PromptsTab universeId={selectedUniverseId} />}
-          {activeTab === 'ideas'     && <IdeasTab universeId={selectedUniverseId} />}
+          {activeTab === 'prompts'   && <PromptsTab universeId={selectedUniverseId} universe={selectedUniverse} />}
+          {activeTab === 'ideas'     && <IdeasTab universeId={selectedUniverseId} onOpenOrchestrator={(episodeId) => {
+            const query = episodeId
+              ? `universe_id=${selectedUniverseId}&episode_id=${episodeId}&status=scripted`
+              : `universe_id=${selectedUniverseId}&status=scripted`
+            navigate(`/orchestrator?${query}`)
+          }} />}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -242,10 +261,11 @@ export default function PoolingPage() {
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-function DashboardTab({ universeId, onNavigate }) {
+function DashboardTab({ universeId, universe, onNavigate }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
+  const [collecting, setCollecting] = useState(false)
   const [engineResult, setEngineResult] = useState(null)
   const [episodeRef, setEpisodeRef] = useState('')
   const [confirmRun, setConfirmRun] = useState(false)
@@ -266,19 +286,49 @@ function DashboardTab({ universeId, onNavigate }) {
 
   useEffect(() => { if (universeId) load() }, [load, universeId])
 
+  const collectNow = async () => {
+    if (!universeId) return toast.error('Chưa chọn vũ trụ')
+    setCollecting(true)
+    try {
+      const r = await poolApi.collect({ universe_id: universeId, force: false })
+      const d = r.data || {}
+      const n = d.collected ?? 0
+      const mods = d.by_module ? Object.keys(d.by_module).length : 0
+      if (n > 0) toast.success(`Đã thu thập ${n} tín hiệu từ ${mods} module`)
+      else toast(`Không có tín hiệu mới (đã thu thập trước đó) — ${d.skipped ?? 0} đã có trong Pool`)
+      load()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Lỗi khi thu thập')
+    }
+    setCollecting(false)
+  }
+
   const runEngine = async () => {
     if (!universeId) return toast.error('Chưa chọn vũ trụ')
-    if (stats?.pending === 0) return toast.error('Không có tín hiệu pending nào trong Pool')
     setConfirmRun(false)
     setRunning(true)
     setEngineResult(null)
     try {
-      const r = await poolApi.runEngine({ universe_id: universeId, episode_ref: episodeRef || undefined })
+      const targetEpisodeRef = episodeRef.trim() || `Tập ${(universe?.episode_count || 0) + 1}`
+      const r = await poolApi.runEngine({ universe_id: universeId, episode_ref: targetEpisodeRef })
       setEngineResult(r.data)
-      toast.success('Engine đã chạy xong! Ý tưởng đã được sinh.')
+      const ep = r.data?.episode_ref || (r.data?.target_episode_number ? `Tap ${r.data.target_episode_number}` : 'tap muc tieu')
+      if (r.data?.already_prepared) {
+        toast(`${ep} da co y tuong chua dung. Hay chon hoac tu choi/tao lai.`, { duration: 6000 })
+      } else {
+        const c = r.data?.collected
+        const suffix = c?.collected > 0 ? ` + thu thap ${c.collected} tin hieu` : ''
+        toast.success(`Da chuan bi ${r.data?.ideas?.length || 4} y tuong cho ${ep}${suffix}.`)
+      }
       load()
     } catch (e) {
-      toast.error(e?.response?.data?.detail || 'Lỗi khi chạy Engine')
+      // Timeout → backend vẫn có thể đang chạy (6 lời gọi AI liên tiếp rất chậm).
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '')) {
+        toast.error('Hết thời gian chờ (frontend) — engine có thể vẫn đang chạy ở backend. Đợi ~1-2 phút rồi bấm Làm mới.', { duration: 8000 })
+      } else {
+        const detail = e?.response?.data?.detail || e?.response?.data?.error || e?.response?.data?.message
+        toast.error(typeof detail === 'string' && detail ? detail : 'Lỗi khi chạy Engine')
+      }
     }
     setRunning(false)
   }
@@ -296,7 +346,7 @@ function DashboardTab({ universeId, onNavigate }) {
   return (
     <div className="space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6">
       {/* Row 1 – Primary stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-5">
         {[
           { label: 'Tổng Pool', value: total, icon: Database, color: 'text-violet-400', bg: 'from-violet-500/10 to-violet-500/5', tooltip: 'Tổng số tín hiệu trong Pool — kể cả đã xử lý và lưu trữ' },
           { label: '🔴 Khẩn cấp', value: stats?.khan_cap ?? 0, icon: AlertTriangle, color: 'text-red-400', bg: 'from-red-500/10 to-red-500/5', tooltip: 'Tín hiệu pending mức khẩn cấp — cần xử lý ngay hôm nay' },
@@ -355,7 +405,7 @@ function DashboardTab({ universeId, onNavigate }) {
             </button>
           </Tooltip>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 sm:gap-3 md:gap-4 mb-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 md:gap-4 mb-3">
           {[
             { label: 'Đang chờ', value: pending, color: 'text-yellow-400', dot: 'bg-yellow-500', tooltip: 'Tín hiệu chưa được xử lý — chờ Engine chạy' },
             { label: 'Đã tổng hợp', value: processed, color: 'text-blue-400', dot: 'bg-blue-500', tooltip: 'Đã đưa vào Master Prompt nhưng chưa sinh ý tưởng' },
@@ -395,7 +445,7 @@ function DashboardTab({ universeId, onNavigate }) {
                 const maxCount = Math.max(...Object.values(stats.module_breakdown))
                 return (
                   <div key={label} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                    <span className="text-xs text-gray-400 w-32 truncate">{label}</span>
+                    <span className="text-xs text-gray-400 w-full sm:w-32 truncate">{label}</span>
                     <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-500 rounded-full" style={{ width: `${(count/maxCount)*100}%` }} />
                     </div>
@@ -437,20 +487,30 @@ function DashboardTab({ universeId, onNavigate }) {
           <Cpu size={16} /> Chạy Toàn Bộ Engine (4 Bước)
         </h3>
         <p className="text-xs text-gray-500 mb-2 sm:mb-4 md:mb-5">Thu thập → Lọc &amp; Nén → Tổng hợp Master Prompt → Multi-agent sinh ý tưởng</p>
-        <div className="mb-2 sm:mb-4 md:mb-5">
-          <Tooltip text="Nhập tên tập tham chiếu (VD: 'Tập 47') để Engine gắn nhãn cho Master Prompt này. Để trống nếu tạo ý tưởng mới hoàn toàn." position="top" maxWidth={300} className="w-full">
+        <div className="mb-2 sm:mb-4 md:mb-5 flex flex-col sm:flex-row gap-2">
+          <Tooltip text="Nhập tên tập tham chiếu nếu muốn ghi đè. Để trống hệ thống sẽ tự dùng tập kế tiếp của vũ trụ." position="top" maxWidth={300} className="flex-1">
             <input
               value={episodeRef}
               onChange={e => setEpisodeRef(e.target.value)}
-              placeholder="Tập tham chiếu (VD: Tập 47) — tùy chọn"
+              placeholder={`Để trống = Tập ${(universe?.episode_count || 0) + 1}`}
               className={INPUT}
             />
           </Tooltip>
+          <Tooltip text="Bước 1 THU THẬP — quét các module đã setup (Bộ Luật Máu, Thư Viện Thất Bại, Sự kiện, Cộng đồng, Hệ Thống Mở, Quyền Lực, Nhân Khẩu, Xã Hội Vạn Vật) rồi đẩy tự động vào Pool. Nút 'Chạy Engine' cũng tự làm bước này trước khi chạy." position="top" maxWidth={340}>
+            <button
+              onClick={collectNow}
+              disabled={collecting || !universeId}
+              className={`${BTN_GHOST} whitespace-nowrap`}
+            >
+              {collecting ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+              Thu thập tự động
+            </button>
+          </Tooltip>
         </div>
-        <Tooltip text={`Chạy toàn bộ 4 bước: Thu thập ${pending} tín hiệu pending → Lọc & Nén (AI loại trùng lặp) → Tổng hợp Master Prompt → 3 agents song song sinh ý tưởng. Có thể mất 1-3 phút.`} position="top" maxWidth={360} className="w-full">
+        <Tooltip text={`Chạy toàn bộ 4 bước: Tự thu thập từ các module → Lọc & Nén (AI loại trùng lặp) → Tổng hợp Master Prompt → 3 agents song song sinh ý tưởng. Có thể mất 1-3 phút.`} position="top" maxWidth={360} className="w-full">
           <button
             onClick={() => setConfirmRun(true)}
-            disabled={running || !universeId || pending === 0}
+            disabled={running || !universeId}
             className={`w-full flex items-center justify-center gap-2 sm:gap-3 md:gap-4 py-3 ${BTN_PRIMARY}`}
           >
             {running ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
@@ -458,13 +518,13 @@ function DashboardTab({ universeId, onNavigate }) {
           </button>
         </Tooltip>
         {pending === 0 && !running && (
-          <p className="text-xs text-gray-500 text-center mt-2">Không có tín hiệu pending — hãy đẩy tín hiệu mới vào Pool trước</p>
+          <p className="text-xs text-gray-500 text-center mt-2">Pool đang rỗng — bấm <span className="text-violet-400 font-medium">Thu thập tự động</span> để fill Pool, hoặc bấm <span className="text-violet-400 font-medium">Chạy Engine</span> (sẽ tự thu thập trước khi chạy).</p>
         )}
         <AnimatePresence>
           {confirmRun && (
             <ConfirmModal
               title="Chạy Engine Pooling?"
-              message={`Sẽ thu thập ${pending} tín hiệu pending, lọc/nén bằng AI, tổng hợp Master Prompt, rồi sinh ý tưởng qua 3 agents song song. Có thể mất 1-3 phút.`}
+              message={`Tự thu thập từ các module → lọc/nén bằng AI (hiện có ${pending} pending) → tổng hợp Master Prompt → sinh ý tưởng qua 3 agents song song. Có thể mất 1-3 phút.`}
               onConfirm={runEngine} onCancel={() => setConfirmRun(false)}
               confirmLabel="Chạy Engine" danger={false}
             />
@@ -483,25 +543,25 @@ function DashboardTab({ universeId, onNavigate }) {
               {engineResult.ideas?.length} ý tưởng được sinh
             </p>
           </div>
-          {/* Show all ideas grouped by concept_label */}
-          {['Final', 'Concept', 'Trend'].map(label => {
+          {/* Show idea briefs grouped by concept_label */}
+          {['Concept', 'Trend', 'Character'].map(label => {
             const group = (engineResult.ideas || []).filter(i => i.concept_label === label)
             if (!group.length) return null
-            const borderMap = { Final: 'border-violet-500/40', Concept: 'border-blue-500/30', Trend: 'border-amber-500/30' }
-            const headerMap = { Final: 'text-violet-400', Concept: 'text-blue-400', Trend: 'text-amber-400' }
-            const headerLabel = { Final: 'Ý Tưởng Tổng Hợp (Final)', Concept: 'Concept Ideas', Trend: 'Trend Ideas' }
+            const borderMap = { Concept: 'border-blue-500/30', Trend: 'border-amber-500/30', Character: 'border-fuchsia-500/30' }
+            const headerMap = { Concept: 'text-blue-400', Trend: 'text-amber-400', Character: 'text-fuchsia-400' }
+            const headerLabel = { Concept: 'Concept chính', Trend: 'Trend angle', Character: 'Character twist' }
             return group.map(idea => (
               <div key={idea.id} className={`bg-gray-900 rounded-xl border ${borderMap[label]} p-5`}>
                 <p className={`text-xs font-semibold ${headerMap[label]} mb-2`}>{headerLabel[label]}</p>
-                <p className="text-sm font-semibold text-white mb-1">{idea.title}</p>
-                <p className="text-xs text-gray-500 mb-3">{idea.agent_role}</p>
-                <pre className="text-xs text-gray-300 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">
+                <p className="text-sm font-semibold text-white mb-1 break-words">{idea.title}</p>
+                <p className="text-xs text-gray-500 mb-3 break-words">{idea.agent_role}</p>
+                <pre className="text-xs text-gray-300 whitespace-pre-wrap break-words font-sans leading-relaxed max-h-48 overflow-y-auto">
                   {idea.body}
                 </pre>
                 {idea.qc_notes && (
                   <div className={`mt-3 flex items-start gap-2 sm:gap-3 md:gap-4 text-xs ${idea.qc_passed ? 'text-emerald-400' : 'text-red-400'}`}>
                     {idea.qc_passed ? <CheckCircle size={14} className="mt-0.5" /> : <XCircle size={14} className="mt-0.5" />}
-                    <span>QC: {idea.qc_notes}</span>
+                    <span className="min-w-0 break-words">QC: {idea.qc_notes}</span>
                   </div>
                 )}
               </div>
@@ -526,7 +586,7 @@ function DashboardTab({ universeId, onNavigate }) {
                   <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${typeConf?.bg || 'bg-gray-700 border-gray-600'} ${typeConf?.color || 'text-gray-400'}`}>
                     {typeConf?.label || s.loai_tin_hieu}
                   </span>
-                  <p className="text-xs text-gray-300 flex-1 truncate">{s.noi_dung}</p>
+                  <p className="text-xs text-gray-300 flex-1 min-w-0 truncate">{s.noi_dung}</p>
                   <span className="text-xs text-gray-600 flex-shrink-0">{s.created_at ? new Date(s.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                 </div>
               )
@@ -537,7 +597,7 @@ function DashboardTab({ universeId, onNavigate }) {
                 <span className="text-xs px-1.5 py-0.5 rounded border bg-violet-500/10 border-violet-500/30 text-violet-300 flex-shrink-0">
                   {i.concept_label || 'Idea'}
                 </span>
-                <p className="text-xs text-gray-300 flex-1 truncate">{i.title}</p>
+                <p className="text-xs text-gray-300 flex-1 min-w-0 truncate">{i.title}</p>
                 <span className="text-xs text-gray-600 flex-shrink-0">{i.created_at ? new Date(i.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
               </div>
             ))}
@@ -550,6 +610,8 @@ function DashboardTab({ universeId, onNavigate }) {
 
 // ── Pool Tab ──────────────────────────────────────────────────────────────────
 function PoolTab({ universeId, modules = {} }) {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [signals, setSignals] = useState([])
   const [loading, setLoading] = useState(false)
   const [filterStatus, setFilterStatus] = useState('')
@@ -662,7 +724,7 @@ function PoolTab({ universeId, modules = {} }) {
             </Tooltip>
           ))}
           {filterLoai && (
-            <button onClick={() => setFilterLoai('')} className="text-xs text-gray-500 hover:text-white flex items-center gap-1">
+            <button onClick={() => setFilterLoai('')} className="text-xs text-gray-500 hover:text-white flex items-center gap-1 py-1.5 px-1">
               <XCircle size={12} /> Xóa lọc
             </button>
           )}
@@ -763,7 +825,7 @@ function PoolTab({ universeId, modules = {} }) {
                 <RefreshCw size={11} /> Reset pending
               </button>
             </Tooltip>
-            <button onClick={clearSelection} className="ml-auto text-xs text-gray-500 hover:text-white transition-colors">
+            <button onClick={clearSelection} className="ml-auto text-xs text-gray-500 hover:text-white transition-colors p-1.5">
               <XCircle size={14} />
             </button>
           </motion.div>
@@ -772,19 +834,21 @@ function PoolTab({ universeId, modules = {} }) {
 
       {/* Toolbar: select all + cleanup */}
       {signals.length > 0 && (
-        <div className="flex items-center gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
           <Tooltip text="Chọn tất cả tín hiệu hiện tại." position="bottom" maxWidth={200}>
             <button onClick={selectedIds.size === signals.length ? clearSelection : selectAll}
-              className={BTN_GHOST + ' text-xs py-1'}>
+              className={BTN_GHOST + ' text-xs py-1 whitespace-nowrap'}>
               {selectedIds.size === signals.length ? <CheckSquare size={12} /> : <Square size={12} />}
               {selectedIds.size === signals.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
             </button>
           </Tooltip>
+          {isAdmin && (
           <Tooltip text="Xóa sạch tất cả tín hiệu đã lưu trữ (dọn rác). Chỉ admin." position="bottom" maxWidth={240}>
-            <button onClick={() => setConfirmCleanup(true)} className={BTN_GHOST + ' text-xs py-1 text-red-400 border-red-500/30 hover:bg-red-500/10'}>
+            <button onClick={() => setConfirmCleanup(true)} className={BTN_GHOST + ' text-xs py-1 text-red-400 border-red-500/30 hover:bg-red-500/10 whitespace-nowrap'}>
               <Trash2 size={12} /> Dọn rác (archived)
             </button>
           </Tooltip>
+          )}
         </div>
       )}
 
@@ -853,6 +917,8 @@ function PoolTab({ universeId, modules = {} }) {
 }
 
 function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatusChange, onDelete, onEdit }) {
+  const { user } = useAuth()
+  const canEdit = user?.role === 'admin' || (user?.company_tier ?? 4) <= 2
   const urgency = URGENCY_CONFIG[s.do_khan_cap] || URGENCY_CONFIG.tham_khao
   const typeConf = SIGNAL_TYPE_CONFIG[s.loai_tin_hieu] || {}
   const statusConf = STATUS_CONFIG[s.status] || {}
@@ -866,7 +932,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
           <Tooltip text="Chọn tín hiệu này để thực hiện hành động hàng loạt." position="right" maxWidth={200}>
             <button
               onClick={e => { e.stopPropagation(); onSelect() }}
-              className="mt-0.5 flex-shrink-0 text-gray-600 hover:text-violet-400 transition-colors"
+              className="mt-0.5 flex-shrink-0 p-1.5 -m-1.5 text-gray-600 hover:text-violet-400 transition-colors"
             >
               {selected ? <CheckSquare size={14} className="text-violet-400" /> : <Square size={14} />}
             </button>
@@ -897,7 +963,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
               )}
               <span className={`text-xs ml-auto ${statusConf.color || 'text-gray-400'}`}>{statusConf.label || s.status}</span>
             </div>
-            <p className="text-sm text-gray-200 line-clamp-2">{s.noi_dung}</p>
+            <p className="text-sm text-gray-200 line-clamp-2 break-words">{s.noi_dung}</p>
           </div>
           {/* Actions */}
           <div className="flex items-center gap-1 flex-shrink-0">
@@ -909,6 +975,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
                 <Edit2 size={12} />
               </button>
             </Tooltip>
+            {canEdit && (
             <Tooltip text="Xóa tín hiệu này vĩnh viễn (chỉ admin/editor)." position="left" maxWidth={200}>
               <button
                 onClick={e => { e.stopPropagation(); onDelete() }}
@@ -917,6 +984,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
                 <Trash2 size={12} />
               </button>
             </Tooltip>
+            )}
             <button onClick={onToggle} className={ICON_BTN}>
               {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
@@ -933,7 +1001,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
           >
             <div className="px-4 pb-4 border-t border-gray-800 pt-4 space-y-3">
               <div className="flex items-start justify-between gap-2 sm:gap-3 md:gap-4">
-                <p className="text-sm text-gray-200 leading-relaxed flex-1">{s.noi_dung}</p>
+                <p className="text-sm text-gray-200 leading-relaxed flex-1 min-w-0 break-words">{s.noi_dung}</p>
                 <Tooltip text="Sao chép nội dung tín hiệu vào clipboard." position="left" maxWidth={220}>
                   <button onClick={() => copy(`[${s.pool_id}] ${s.noi_dung}${s.de_xuat_hanh_dong ? '\n\n→ ' + s.de_xuat_hanh_dong : ''}`)} className={ICON_BTN}>
                     {copied ? <CheckCircle size={13} className="text-emerald-400" /> : <Copy size={13} />}
@@ -943,7 +1011,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
               {s.de_xuat_hanh_dong && (
                 <div>
                   <p className="text-xs font-semibold text-gray-500 mb-1">→ Đề xuất hành động</p>
-                  <p className="text-sm text-gray-300 bg-gray-950 rounded-lg p-3">{s.de_xuat_hanh_dong}</p>
+                  <p className="text-sm text-gray-300 bg-gray-950 rounded-lg p-3 break-words">{s.de_xuat_hanh_dong}</p>
                 </div>
               )}
               {Object.keys(s.du_lieu_ho_tro || {}).length > 0 && (
@@ -951,7 +1019,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
                   <p className="text-xs font-semibold text-gray-500 mb-1">Dữ liệu hỗ trợ</p>
                   <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4">
                     {Object.entries(s.du_lieu_ho_tro).map(([k, v]) => (
-                      <span key={k} className="text-xs px-2 py-0.5 bg-gray-800 rounded text-gray-300">{k}: {String(v)}</span>
+                      <span key={k} className="text-xs px-2 py-0.5 bg-gray-800 rounded text-gray-300 break-all">{k}: {String(v)}</span>
                     ))}
                   </div>
                 </div>
@@ -959,7 +1027,7 @@ function SignalCard({ signal: s, expanded, selected, onToggle, onSelect, onStatu
               {(s.tags || []).length > 0 && (
                 <div className="flex gap-1 flex-wrap">
                   {s.tags.map(t => (
-                    <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                    <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-500/20 max-w-full break-all">
                       <Tag size={9} className="inline mr-1" />{t}
                     </span>
                   ))}
@@ -1045,7 +1113,7 @@ function EditSignalModal({ signal, onClose, onSaved }) {
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
@@ -1194,7 +1262,7 @@ function PushTab({ universeId, modules }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2 sm:mb-3 md:mb-5">
           <div>
-            <Tooltip text="Chọn module NOVIVO mà tín hiệu này xuất phát từ. Ảnh hưởng đến cách AI phân loại và ưu tiên." position="top" maxWidth={260}>
+            <Tooltip text="Chọn module NOVIVO GENESIS mà tín hiệu này xuất phát từ. Ảnh hưởng đến cách AI phân loại và ưu tiên." position="top" maxWidth={260}>
               <label className={LABEL}>Module nguồn</label>
             </Tooltip>
             <select value={form.nguon_module} onChange={e => setField('nguon_module', e.target.value)} className={SELECT}>
@@ -1289,7 +1357,7 @@ function PushTab({ universeId, modules }) {
               <span className="text-xs text-gray-500">{modules[form.nguon_module] || form.nguon_module}</span>
               {form.is_real_time && <span className="text-xs text-cyan-400">⚡ Real-time</span>}
             </div>
-            <p className="text-xs text-gray-300 line-clamp-3">{form.noi_dung}</p>
+            <p className="text-xs text-gray-300 line-clamp-3 break-words">{form.noi_dung}</p>
           </div>
         )}
 
@@ -1326,7 +1394,9 @@ function PushTab({ universeId, modules }) {
 }
 
 // ── Master Prompts Tab ────────────────────────────────────────────────────────
-function PromptsTab({ universeId }) {
+function PromptsTab({ universeId, universe }) {
+  const { user } = useAuth()
+  const canEdit = user?.role === 'admin' || (user?.company_tier ?? 4) <= 2
   const [prompts, setPrompts] = useState([])
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -1361,12 +1431,19 @@ function PromptsTab({ universeId }) {
     if (!universeId) return toast.error('Chưa chọn vũ trụ')
     setSynthesizing(true)
     try {
-      const r = await poolApi.synthesize({ universe_id: universeId, episode_ref: episodeRef || undefined })
+      const targetEpisodeRef = episodeRef.trim() || `Tập ${(universe?.episode_count || 0) + 1}`
+      const r = await poolApi.synthesize({ universe_id: universeId, episode_ref: targetEpisodeRef })
       toast.success('Master Prompt đã được tạo!')
       load()
       setSelected(r.data)
     } catch (e) {
-      toast.error(e?.response?.data?.detail || 'Lỗi khi tổng hợp')
+      // Tổng hợp gọi AI trực tiếp (blocking) — timeout phía client không có nghĩa
+      // là backend thất bại, có thể vẫn đang chạy xong ở server.
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '')) {
+        toast('⏳ Hết thời gian chờ — có thể vẫn đang tổng hợp ở backend. Đợi rồi bấm Làm mới.', { duration: 8000 })
+      } else {
+        toast.error(e?.response?.data?.detail || 'Lỗi khi tổng hợp')
+      }
     }
     setSynthesizing(false)
   }
@@ -1384,7 +1461,13 @@ function PromptsTab({ universeId }) {
       const updated = updatedPrompts.find(p => p.id === mpId)
       if (updated) setSelected(updated)
     } catch (e) {
-      toast.error(e?.response?.data?.detail || 'Lỗi khi sinh ý tưởng')
+      // Sinh ý tưởng chạy 3 agent AI song song (blocking) — timeout phía client
+      // không có nghĩa là backend thất bại, có thể vẫn đang chạy xong ở server.
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '')) {
+        toast('⏳ Hết thời gian chờ — có thể vẫn đang sinh ý tưởng ở backend. Đợi rồi bấm Làm mới.', { duration: 8000 })
+      } else {
+        toast.error(e?.response?.data?.detail || 'Lỗi khi sinh ý tưởng')
+      }
     }
     setGenerating(false)
   }
@@ -1393,24 +1476,26 @@ function PromptsTab({ universeId }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
       {/* List */}
       <div>
-        <div className="flex gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-4 md:mb-5">
-          <Tooltip text="Nhập tên tập tham chiếu (VD: 'Tập 47') để gắn nhãn cho Master Prompt này. Để trống nếu tạo ý tưởng mới." position="top" maxWidth={280} className="w-full">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-4 md:mb-5">
+          <Tooltip text="Nhập tên tập tham chiếu nếu muốn ghi đè. Để trống hệ thống sẽ tự dùng tập kế tiếp của vũ trụ." position="top" maxWidth={280} className="w-full sm:flex-1">
             <input
               value={episodeRef}
               onChange={e => setEpisodeRef(e.target.value)}
-              placeholder="Tập tham chiếu (tùy chọn)"
+              placeholder={`Để trống = Tập ${(universe?.episode_count || 0) + 1}`}
               className={INPUT}
             />
           </Tooltip>
-          <Tooltip text="AI đọc tất cả tín hiệu pending rồi tổng hợp thành 1 Master Prompt đầy đủ ngữ cảnh. Các tín hiệu sử dụng sẽ chuyển sang trạng thái 'processed'." position="bottom" maxWidth={300}>
-            <button onClick={synthesize} disabled={synthesizing || !universeId} className={BTN_PRIMARY + ' whitespace-nowrap'}>
-              {synthesizing ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-              Tổng Hợp
-            </button>
-          </Tooltip>
-          <Tooltip text="Làm mới danh sách Master Prompts." position="bottom">
-            <button onClick={load} className={ICON_BTN}><RefreshCw size={14} /></button>
-          </Tooltip>
+          <div className="flex gap-2 sm:gap-3 md:gap-4">
+            <Tooltip text="AI đọc tất cả tín hiệu pending rồi tổng hợp thành 1 Master Prompt đầy đủ ngữ cảnh. Các tín hiệu sử dụng sẽ chuyển sang trạng thái 'processed'." position="bottom" maxWidth={300} className="flex-1 sm:flex-none">
+              <button onClick={synthesize} disabled={synthesizing || !universeId} className={BTN_PRIMARY + ' whitespace-nowrap w-full'}>
+                {synthesizing ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
+                Tổng Hợp
+              </button>
+            </Tooltip>
+            <Tooltip text="Làm mới danh sách Master Prompts." position="bottom">
+              <button onClick={load} className={ICON_BTN + ' shrink-0'}><RefreshCw size={14} /></button>
+            </Tooltip>
+          </div>
         </div>
 
         {loading ? (
@@ -1429,6 +1514,7 @@ function PromptsTab({ universeId }) {
                     <span className={`text-xs font-medium ${mp.token_count > 1000 ? 'text-red-400' : mp.token_count > 500 ? 'text-yellow-400' : 'text-gray-400'}`}>
                       {mp.token_count > 1000 && '⚠️ '}{mp.token_count?.toLocaleString()} tokens
                     </span>
+                    {canEdit && (
                     <Tooltip text="Xóa Master Prompt này và tất cả ý tưởng liên quan (chỉ admin/editor)." position="left" maxWidth={240}>
                       <button
                         onClick={e => { e.stopPropagation(); setDeleteTarget(mp) }}
@@ -1437,6 +1523,7 @@ function PromptsTab({ universeId }) {
                         <Trash2 size={11} />
                       </button>
                     </Tooltip>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 text-xs">
@@ -1495,7 +1582,7 @@ function PromptsTab({ universeId }) {
                 <p className="text-xs text-violet-300 italic">{selected.synthesis_notes}</p>
               </div>
             )}
-            <pre className="text-xs text-gray-300 whitespace-pre-wrap font-sans leading-relaxed max-h-96 overflow-y-auto bg-gray-950 rounded-lg p-3 sm:p-4 md:p-5">
+            <pre className="text-xs text-gray-300 whitespace-pre-wrap break-words font-sans leading-relaxed max-h-96 overflow-y-auto bg-gray-950 rounded-lg p-3 sm:p-4 md:p-5">
               {selected.body}
             </pre>
           </div>
@@ -1527,53 +1614,144 @@ function PromptsTab({ universeId }) {
 // ── Ideas Tab ─────────────────────────────────────────────────────────────────
 
 // ─── ScriptPanel (Quick Script Viewer) ────────────────────────────────────────
+function CopyBtn({ text, label = 'Copy' }) {
+  const { copied, copy } = useCopyToClipboard()
+  return (
+    <button
+      onClick={() => copy(text)}
+      className="flex items-center gap-1 text-xs px-2 py-1 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 rounded-lg border border-violet-500/30 transition-colors flex-shrink-0"
+    >
+      {copied ? <CheckCircle size={11} /> : <Copy size={11} />} {label}
+    </button>
+  )
+}
+
 function ScriptPanel({ script, onClose }) {
+  const isNew = Boolean(script.full_story || script.video_prompt)
+  const shots = asArray(script.shot_list)
+  const segments = asArray(script.segments)
   return (
     <div className="mt-3 rounded-xl border border-violet-500/30 bg-gray-950 p-4 space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         <FileText size={14} className="text-violet-400 flex-shrink-0" />
-        <h3 className="font-bold text-sm text-white flex-1">{script.title || 'K\u1ecbch b\u1ea3n'}</h3>
+        <h3 className="font-bold text-sm text-white flex-1 min-w-0 break-words">{script.title || 'K\u1ecbch b\u1ea3n'}</h3>
+        {isNew && script.target_model && (
+          <span className="text-xs px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 flex items-center gap-1"><Cpu size={10} /> {script.target_model}</span>
+        )}
         {script.total_duration && (
           <span className="text-xs text-gray-500 flex items-center gap-1"><Clock size={10} />{script.total_duration}s</span>
         )}
         <button onClick={onClose} className={ICON_BTN}><X size={13} /></button>
       </div>
 
-      {script.hook && (
-        <div className="rounded-xl px-3 py-2.5 bg-amber-500/8 border border-amber-500/20">
-          <p className="text-xs font-semibold text-amber-300 mb-1 flex items-center gap-1.5"><Zap size={11} /> Hook (3 gi\u00e2y \u0111\u1ea7u)</p>
-          <p className="text-sm text-white italic">\u201c{script.hook}\u201d</p>
+      {/* NEW FORMAT \u2014 Full Story (tr\u1ee5c ch\u00ednh) */}
+      {isNew && script.full_story && (
+        <div className="rounded-xl px-3 py-2.5 bg-amber-500/8 border border-amber-500/20 space-y-1">
+          <p className="text-xs font-semibold text-amber-300 mb-1 flex items-center gap-1.5"><Zap size={11} /> Full Story \u2014 c\u00e2u chuy\u1ec7n \u0111\u1ea7y \u0111\u1ee7 c\u1ee7a \u00fd t\u01b0\u1edfng</p>
+          <p className="text-sm text-gray-200 whitespace-pre-wrap break-words leading-relaxed">{script.full_story}</p>
         </div>
       )}
 
-      {asArray(script.segments).length > 0 && (
+      {/* NEW FORMAT \u2014 Video Prompt (deliverable ch\u00ednh, c\u00f3 Copy) */}
+      {isNew && script.video_prompt && (
+        <div className="rounded-xl p-3 bg-gray-900 border border-violet-500/30 space-y-2">
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold text-violet-300 flex items-center gap-1.5 flex-1 min-w-0 truncate"><Wand2 size={11} className="flex-shrink-0" /> Prompt cho {script.target_model || 'AI Video'} (copy & d\u00e1n v\u00e0o tool)</p>
+            <CopyBtn text={script.video_prompt} label="Copy prompt" />
+          </div>
+          <pre className="text-xs text-emerald-100 whitespace-pre-wrap break-words font-mono leading-relaxed bg-gray-950 rounded-lg p-2.5 border border-gray-800 max-h-60 overflow-y-auto">{script.video_prompt}</pre>
+        </div>
+      )}
+
+      {isNew && script.seedance_prompt_zh && (
+        <div className="rounded-xl p-3 bg-red-950/20 border border-red-500/30 space-y-2">
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold text-red-300 flex items-center gap-1.5 flex-1"><Wand2 size={11} /> Seedance Prompt \u4e2d\u6587</p>
+            <CopyBtn text={script.seedance_prompt_zh} label="Copy \u4e2d\u6587" />
+          </div>
+          <pre className="text-xs text-red-50 whitespace-pre-wrap break-words font-mono leading-relaxed bg-gray-950 rounded-lg p-2.5 border border-gray-800 max-h-60 overflow-y-auto">{script.seedance_prompt_zh}</pre>
+        </div>
+      )}
+
+      {/* NEW FORMAT \u2014 Shot list */}
+      {isNew && shots.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{script.segments.length} ph\u00e2n \u0111o\u1ea1n</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{shots.length} shot</p>
+          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+            {shots.map((sh, i) => (
+              <div key={i} className="bg-gray-900 rounded-xl p-3 space-y-1 border border-gray-800">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">Shot {sh.shot || i + 1}</span>
+                  {sh.duration && <span className="ml-auto text-xs text-gray-500">{sh.duration}s</span>}
+                </div>
+                {sh.visual && <p className="text-xs text-gray-300 break-words"><span className="text-amber-300/80">Visual:</span> {sh.visual}</p>}
+                {sh.camera && <p className="text-xs text-gray-400 break-words"><span className="text-cyan-300/80">Camera:</span> {sh.camera}</p>}
+                {sh.motion && <p className="text-xs text-gray-400 break-words"><span className="text-cyan-300/80">Motion:</span> {sh.motion}</p>}
+                {sh.dialogue && <p className="text-xs text-violet-200 break-words"><span className="text-violet-400">Dialogue:</span> {sh.dialogue}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* NEW FORMAT \u2014 Voiceover / Visual style / Negative prompt */}
+      {isNew && script.voiceover_script && (
+        <div className="rounded-xl p-3 bg-gray-900 border border-gray-800 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold text-violet-300 flex items-center gap-1.5 flex-1"><Mic size={11} /> Voiceover / Narration</p>
+            <CopyBtn text={script.voiceover_script} />
+          </div>
+          <p className="text-sm text-gray-200 whitespace-pre-wrap break-words">{script.voiceover_script}</p>
+        </div>
+      )}
+      {isNew && script.visual_style && (
+        <div className="rounded-xl p-3 bg-gray-900 border border-gray-800">
+          <p className="text-xs text-gray-500 mb-1 flex items-center gap-1.5"><Eye size={11} /> Visual style</p>
+          <p className="text-xs text-white break-words">{script.visual_style}</p>
+        </div>
+      )}
+      {isNew && script.negative_prompt && (
+        <div className="rounded-xl p-3 bg-gray-900 border border-gray-800">
+          <p className="text-xs text-gray-500 mb-1">Negative prompt</p>
+          <p className="text-xs text-red-200/80 break-words">{script.negative_prompt}</p>
+        </div>
+      )}
+
+      {/* LEGACY FALLBACK \u2014 k\u1ecbch b\u1ea3n c\u0169 d\u1ea1ng segments trong DB */}
+      {!isNew && script.hook && (
+        <div className="rounded-xl px-3 py-2.5 bg-amber-500/8 border border-amber-500/20">
+          <p className="text-xs font-semibold text-amber-300 mb-1 flex items-center gap-1.5"><Zap size={11} /> Hook (3 gi\u00e2y \u0111\u1ea7u)</p>
+          <p className="text-sm text-white italic break-words">"{script.hook}"</p>
+        </div>
+      )}
+      {!isNew && segments.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{segments.length} ph\u00e2n \u0111o\u1ea1n</p>
           <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-            {asArray(script.segments).map((seg, i) => (
+            {segments.map((seg, i) => (
               <div key={i} className="bg-gray-900 rounded-xl p-3 space-y-2 border border-gray-800">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">\u0110o\u1ea1n {seg.segment_number}</span>
                   <span className="ml-auto text-xs text-gray-500">{seg.duration}s</span>
                 </div>
                 {seg.voiceover && (
-                  <p className="text-sm">
+                  <p className="text-sm break-words">
                     <span className="text-violet-400 text-xs flex items-center gap-1 mb-0.5"><Mic size={10} /> L\u1eddi tho\u1ea1i AI</span>
-                    <span className="text-gray-200">\u201c{seg.voiceover}\u201d</span>
+                    <span className="text-gray-200">"{seg.voiceover}"</span>
                   </p>
                 )}
                 {seg.on_screen_text && (
-                  <p className="text-sm">
+                  <p className="text-sm break-words">
                     <span className="text-emerald-400 text-xs flex items-center gap-1 mb-0.5"><Eye size={10} /> Text m\u00e0n h\u00ecnh</span>
                     <span className="text-emerald-200">{seg.on_screen_text}</span>
                   </p>
                 )}
                 {seg.visual_prompt && (
-                  <p className="text-xs italic text-amber-200/70 flex items-start gap-1">
-                    <Wand2 size={10} className="mt-0.5 flex-shrink-0 text-amber-400" />{seg.visual_prompt}
+                  <p className="text-xs italic text-amber-200/70 flex items-start gap-1 break-words">
+                    <Wand2 size={10} className="mt-0.5 flex-shrink-0 text-amber-400" /><span className="min-w-0">{seg.visual_prompt}</span>
                   </p>
                 )}
-                {seg.transition && <p className="text-xs text-gray-600">Chuy\u1ec3n c\u1ea3nh: {seg.transition}</p>}
+                {seg.transition && <p className="text-xs text-gray-600 break-words">Chuy\u1ec3n c\u1ea3nh: {seg.transition}</p>}
               </div>
             ))}
           </div>
@@ -1584,14 +1762,14 @@ function ScriptPanel({ script, onClose }) {
         {script.background_music && (
           <div className="bg-gray-900 rounded-xl p-3 border border-gray-800">
             <p className="text-xs text-gray-500 mb-1 flex items-center gap-1.5"><Music size={11} /> Nh\u1ea1c n\u1ec1n</p>
-            <p className="text-xs text-white">{script.background_music}</p>
+            <p className="text-xs text-white break-words">{script.background_music}</p>
           </div>
         )}
         {asStringArray(script.hashtags).length > 0 && (
           <div className="bg-gray-900 rounded-xl p-3 border border-gray-800">
             <p className="text-xs text-gray-500 mb-1 flex items-center gap-1.5"><Hash size={11} /> Hashtags</p>
             <div className="flex flex-wrap gap-1">
-              {asStringArray(script.hashtags).map(h => <span key={h} className="text-xs text-violet-300">{h}</span>)}
+              {asStringArray(script.hashtags).map(h => <span key={h} className="text-xs text-violet-300 break-all">{h}</span>)}
             </div>
           </div>
         )}
@@ -1599,27 +1777,30 @@ function ScriptPanel({ script, onClose }) {
 
       {script.ai_tools && (
         <div className="rounded-xl p-3 text-xs bg-violet-500/8 border border-violet-500/20">
-          <p className="font-semibold text-violet-300 mb-1 flex items-center gap-1.5"><Bot size={11} /> C\u00f4ng c\u1ee5 AI g\u1ee3i \u00fd</p>
-          <p className="text-gray-400">{script.ai_tools}</p>
+          <p className="font-semibold text-violet-300 mb-1 flex items-center gap-1.5"><Bot size={11} /> Pipeline AI g\u1ee3i \u00fd</p>
+          <p className="text-gray-400 break-words">{script.ai_tools}</p>
         </div>
       )}
 
       <p className="text-xs text-gray-600 text-center">
-        \u2713 K\u1ecbch b\u1ea3n \u0111\u00e3 \u0111\u01b0\u1ee3c l\u01b0u v\u00e0o Kanban S\u1ea3n Xu\u1ea5t \u2014 xem l\u1ea1i t\u1ea1i trang <span className="text-violet-400">L\u00ean K\u1ebf Ho\u1ea1ch</span>
+        \u2713 \u0110\u00e3 l\u01b0u v\u00e0o Kanban S\u1ea3n Xu\u1ea5t \u2014 xem l\u1ea1i t\u1ea1i trang <span className="text-violet-400">L\u00ean K\u1ebf Ho\u1ea1ch</span>
       </p>
     </div>
   )
 }
 
-function IdeasTab({ universeId }) {
+function IdeasTab({ universeId, onOpenOrchestrator }) {
+  const { user } = useAuth()
+  const canEdit = user?.role === 'admin' || (user?.company_tier ?? 4) <= 2
   const [ideas, setIdeas] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedId, setExpandedId] = useState(null)
   const [filterStatus, setFilterStatus] = useState('')
   const [filterLabel, setFilterLabel] = useState('')
   const [searchText, setSearchText] = useState('')
-  const [scriptMap, setScriptMap] = useState({})
+  const [createdMap, setCreatedMap] = useState({})
   const [loadingScriptId, setLoadingScriptId] = useState(null)
+  const { duration, aiStyle, voiceTone } = useSettings()
   const { copy } = useCopyToClipboard()
 
   const load = useCallback(async () => {
@@ -1653,23 +1834,42 @@ function IdeasTab({ universeId }) {
   }
 
   const handleGenScript = async (idea) => {
+    if (!universeId) {
+      toast.error('Hãy chọn Universe trước khi tạo tập')
+      return
+    }
+    const targetEpisodeNumber = parseEpisodeNumber(idea.episode_ref)
+    if (!targetEpisodeNumber) {
+      toast.error('Ý tưởng này chưa gắn Tập tham chiếu. Hãy tạo Master Prompt có episode_ref rồi sinh lại idea.')
+      return
+    }
     setLoadingScriptId(idea.id)
     try {
-      const res = await planningApi.createScript({
-        topic: idea.title,
-        angle: idea.body ? idea.body.slice(0, 300) : '',
-        duration_seconds: 60,
-        channel: 'TikTok chung',
-        save: true,
-        universe_id: universeId || undefined,
+      const res = await poolApi.generateIdeaScript(idea.id, {
+        duration_seconds: duration,
+        channel: 'series',
+        target_model: aiStyle,
+        target_episode_number: targetEpisodeNumber,
+        style_notes: [
+          voiceTone,
+          targetEpisodeNumber ? `Tạo đúng Tập ${targetEpisodeNumber}` : '',
+          idea.episode_ref ? `Tập tham chiếu: ${idea.episode_ref}` : '',
+          'Luồng Pool tạo production script cho series dài hạn; Planning chỉ dùng cho video rời rạc.',
+        ].filter(Boolean).join(' | '),
       })
-      await poolApi.setIdeaStatus(idea.id, { status: 'used', why: 'Tạo kịch bản nhanh' })
-      setScriptMap(prev => ({ ...prev, [idea.id]: res.data.script }))
+      setCreatedMap(prev => ({ ...prev, [idea.id]: res.data.script || res.data }))
       setExpandedId(idea.id)
-      toast.success('Kịch bản đã tạo và lưu vào Kanban!')
+      toast.success(`Đã tạo bản nháp Tập ${res.data?.episode_number ?? targetEpisodeNumber ?? '?'} và gửi Bộ Não Điều Phối duyệt!`)
+      onOpenOrchestrator?.(res.data?.episode_id)
       load()
     } catch (e) {
-      toast.error(e?.response?.data?.detail || 'Không thể tạo kịch bản')
+      // write_script() có thể chạy lâu — timeout phía client không có nghĩa là
+      // backend thất bại, tập có thể vẫn được tạo xong ở server.
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(e?.message || '')) {
+        toast('⏳ Hết thời gian chờ — tập có thể vẫn đang được tạo ở backend. Đợi rồi bấm Làm mới.', { duration: 8000 })
+      } else {
+        toast.error(e?.response?.data?.detail?.message || e?.response?.data?.detail || 'Không thể tạo tập từ Pool')
+      }
     } finally {
       setLoadingScriptId(null)
     }
@@ -1685,17 +1885,18 @@ function IdeasTab({ universeId }) {
   const CONCEPT_COLORS = {
     'Concept': { border: 'border-l-blue-500',   badge: 'bg-blue-500/10 text-blue-300 border-blue-500/30' },
     'Trend':   { border: 'border-l-amber-500',  badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30' },
-    'Final':   { border: 'border-l-emerald-500', badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' },
+    'Character': { border: 'border-l-fuchsia-500', badge: 'bg-fuchsia-500/10 text-fuchsia-300 border-fuchsia-500/30' },
   }
 
+  const visibleIdeas = ideas.filter(i => !['Full Story', 'Final'].includes(i.concept_label))
   const filtered = searchText.trim()
-    ? ideas.filter(i => {
+    ? visibleIdeas.filter(i => {
         const q = searchText.toLowerCase()
         return i.title?.toLowerCase().includes(q) || i.body?.toLowerCase().includes(q)
       })
-    : ideas
+    : visibleIdeas
 
-  const draftCount = ideas.filter(i => i.status === 'draft').length
+  const draftCount = visibleIdeas.filter(i => i.status === 'draft').length
 
   if (loading) return <div className="flex items-center justify-center py-16"><Loader2 size={28} className="animate-spin text-violet-400" /></div>
 
@@ -1703,14 +1904,14 @@ function IdeasTab({ universeId }) {
     <div>
       {/* Filters */}
       <div className="flex flex-wrap gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 md:mb-5 items-center">
-        <Tooltip text="Tìm kiếm trong tiêu đề và nội dung ý tưởng." position="bottom" maxWidth={240}>
-          <div className="relative">
+        <Tooltip text="Tìm kiếm trong tiêu đề và nội dung ý tưởng." position="bottom" maxWidth={240} className="w-full sm:w-auto">
+          <div className="relative w-full sm:w-44">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
             <input
               value={searchText}
               onChange={e => setSearchText(e.target.value)}
               placeholder="Tìm ý tưởng..."
-              className={`${INPUT} pl-8 text-xs py-1.5 w-44`}
+              className={`${INPUT} pl-8 text-xs py-1.5 w-full`}
             />
           </div>
         </Tooltip>
@@ -1725,7 +1926,7 @@ function IdeasTab({ universeId }) {
             <option value="">Tất cả loại</option>
             <option value="Concept">Concept (Script Concepter)</option>
             <option value="Trend">Trend (Trend Researcher)</option>
-            <option value="Final">Final (Tổng hợp)</option>
+            <option value="Character">Character twist</option>
           </select>
         </Tooltip>
         <Tooltip text="Làm mới danh sách ý tưởng." position="bottom">
@@ -1743,7 +1944,7 @@ function IdeasTab({ universeId }) {
                   load()
                 } catch { toast.error('Lỗi từ chối hàng loạt') }
               }}
-              className={BTN_GHOST + ' text-xs py-1 text-red-400 border-red-500/30 hover:bg-red-500/10 ml-auto'}
+              className={BTN_GHOST + ' text-xs py-1 text-red-400 border-red-500/30 hover:bg-red-500/10 ml-auto whitespace-nowrap'}
             >
               <XCircle size={11} /> Từ chối tất cả nháp ({draftCount})
             </button>
@@ -1761,11 +1962,12 @@ function IdeasTab({ universeId }) {
           {filtered.map(idea => {
             const statusConf = IDEA_STATUS[idea.status] || IDEA_STATUS.draft
             const conceptConf = CONCEPT_COLORS[idea.concept_label] || { border: 'border-l-violet-500', badge: 'bg-violet-500/10 text-violet-300 border-violet-500/30' }
+            const isUsed = idea.status === 'used'
             return (
-              <div key={idea.id} className={`bg-gray-900 rounded-xl border border-gray-800 border-l-4 ${conceptConf.border} overflow-hidden`}>
+              <div key={idea.id} className={`bg-gray-900 rounded-xl border border-gray-800 border-l-4 ${conceptConf.border} overflow-hidden transition-opacity ${isUsed ? 'opacity-45 grayscale' : 'opacity-100'}`}>
                 <div className="p-4 cursor-pointer" onClick={() => setExpandedId(expandedId === idea.id ? null : idea.id)}>
                   <div className="flex items-start gap-2 sm:gap-3 md:gap-4">
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 mb-1">
                         <Tooltip text={`Trạng thái: ${statusConf.label}`} position="top" maxWidth={180}>
                           <span className={`text-xs px-1.5 py-0.5 rounded border ${statusConf.badge} cursor-default`}>{statusConf.label}</span>
@@ -1773,9 +1975,21 @@ function IdeasTab({ universeId }) {
                         <Tooltip text={`Loại: ${idea.concept_label} — Sinh bởi: ${idea.agent_role}`} position="top" maxWidth={250}>
                           <span className={`text-xs px-1.5 py-0.5 rounded border ${conceptConf.badge} cursor-default`}>{idea.concept_label}</span>
                         </Tooltip>
-                        <span className="text-xs text-gray-600 ml-auto">MP #{idea.master_prompt_id}</span>
+                        {idea.episode_ref ? (
+                          <span className="text-xs px-1.5 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 font-semibold">
+                            {/tap|ep|episode/i.test(String(idea.episode_ref)) ? idea.episode_ref : `Tap ${idea.episode_ref}`}
+                          </span>
+                        ) : (
+                          <span className="text-xs px-1.5 py-0.5 rounded border border-red-500/30 bg-red-500/10 text-red-300 font-semibold">Chua gan tap</span>
+                        )}
+                        {idea.status === 'selected' && (
+                          <span className="text-xs px-1.5 py-0.5 rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 font-semibold">
+                            Sẽ tạo {duration}s
+                          </span>
+                        )}
+                        <span className="text-xs text-gray-600 ml-auto">Master Prompt #{idea.master_prompt_id}</span>
                       </div>
-                      <p className="text-sm font-medium text-white">{idea.title}</p>
+                      <p className="text-sm font-medium text-white break-words">{idea.title}</p>
                       <p className="text-xs text-gray-500 mt-0.5 truncate">{idea.agent_role}</p>
                     </div>
                     <button className={ICON_BTN}>
@@ -1795,23 +2009,26 @@ function IdeasTab({ universeId }) {
                             <button onClick={() => copy(idea.body)} className={ICON_BTN}><Copy size={13} /></button>
                           </Tooltip>
                         </div>
-                        <pre className="text-xs text-gray-300 whitespace-pre-wrap font-sans leading-relaxed max-h-64 overflow-y-auto bg-gray-950 rounded-lg p-3">
+                        <pre className="text-xs text-gray-300 whitespace-pre-wrap break-words font-sans leading-relaxed max-h-64 overflow-y-auto bg-gray-950 rounded-lg p-3">
                           {idea.body}
                         </pre>
                         {idea.qc_notes && (
                           <div className={`flex items-start gap-2 sm:gap-3 md:gap-4 text-xs p-2 rounded-lg ${idea.qc_passed ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
                             {idea.qc_passed ? <CheckCircle size={12} className="mt-0.5 flex-shrink-0" /> : <XCircle size={12} className="mt-0.5 flex-shrink-0" />}
-                            <span>QC Haiku: {idea.qc_notes}</span>
+                            <span className="min-w-0 break-words">QC Haiku: {idea.qc_notes}</span>
                           </div>
                         )}
                         {idea.why_chosen && (
-                          <p className="text-xs text-violet-300 italic bg-violet-500/5 p-2 rounded-lg">Lý do chọn: {idea.why_chosen}</p>
+                          <p className="text-xs text-violet-300 italic bg-violet-500/5 p-2 rounded-lg break-words">Lý do chọn: {idea.why_chosen}</p>
                         )}
-                        {scriptMap[idea.id] && (
-                          <ScriptPanel
-                            script={scriptMap[idea.id]}
-                            onClose={() => setScriptMap(prev => { const n = { ...prev }; delete n[idea.id]; return n })}
-                          />
+                        {createdMap[idea.id] && (
+                          <div className="bg-gray-950 rounded-xl border border-cyan-500/20 p-3 text-xs space-y-1">
+                            <div className="flex items-center gap-2 text-cyan-300 font-semibold">
+                              <CheckCircle size={13} /> Đã tạo bản nháp {duration}s chờ duyệt
+                            </div>
+                            <p className="text-white font-medium break-words">{createdMap[idea.id].title}</p>
+                            {createdMap[idea.id].hook_text && <p className="text-gray-400 break-words">Hook: {createdMap[idea.id].hook_text}</p>}
+                          </div>
                         )}
                         {asArray(idea.signals_addressed).length > 0 && (
                           <Tooltip text={`Idea này giải quyết ${asArray(idea.signals_addressed).length} tín hiệu: ${asArray(idea.signals_addressed).slice(0, 3).join(', ')}${asArray(idea.signals_addressed).length > 3 ? '...' : ''}`} position="top" maxWidth={320}>
@@ -1848,18 +2065,31 @@ function IdeasTab({ universeId }) {
                               </button>
                             </Tooltip>
                           )}
-                          {idea.status === 'selected' && (
-                            <Tooltip text="Tạo kịch bản nhanh từ ý tưởng này, lưu vào Kanban và hoàn tất sản xuất." position="top" maxWidth={300}>
-                              <button
-                                onClick={() => handleGenScript(idea)}
-                                disabled={loadingScriptId === idea.id}
-                                className="flex items-center gap-1 text-xs px-2.5 py-1 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 rounded-lg border border-violet-500/30 transition-colors disabled:opacity-50">
-                                {loadingScriptId === idea.id
-                                  ? <><Loader2 size={11} className="animate-spin" /> Đang viết...</>
-                                  : <><Sparkles size={11} /> Tạo Kịch Bản &amp; Hoàn Tất</>}
+                          {idea.status === 'used' && (
+                            <Tooltip text="Khôi phục ý tưởng đã sản xuất để tạo lại tập sau khi bạn đã xóa bản cũ." position="top" maxWidth={280}>
+                              <button onClick={() => updateStatus(idea.id, 'selected', 'Khôi phục để tạo lại sau khi xóa tập')}
+                                className="flex items-center gap-1 text-xs px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 rounded-lg border border-cyan-500/30 transition-colors">
+                                <RefreshCw size={11} /> Khôi phục để tạo lại
                               </button>
                             </Tooltip>
                           )}
+                          {idea.status === 'selected' && (() => {
+                            const targetEpisodeNumber = parseEpisodeNumber(idea.episode_ref)
+                            const canGenerate = Boolean(targetEpisodeNumber)
+                            return (
+                            <Tooltip text={canGenerate ? `Tạo bản nháp Full Story + Production ${duration}s từ ý tưởng này trong Pool.` : 'Idea này chưa gắn Tập tham chiếu. Hãy tạo Master Prompt có episode_ref rồi sinh lại idea.'} position="top" maxWidth={300}>
+                              <button
+                                onClick={() => handleGenScript(idea)}
+                                disabled={loadingScriptId === idea.id || !canGenerate}
+                                className="flex items-center gap-1 text-xs px-2.5 py-1 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 rounded-lg border border-violet-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                {loadingScriptId === idea.id
+                                  ? <><Loader2 size={11} className="animate-spin" /> Đang tạo {duration}s...</>
+                                  : <><Sparkles size={11} /> Tạo Full Story &amp; Production ({duration}s)</>}
+                              </button>
+                            </Tooltip>
+                            )
+                          })()}
+                          {canEdit && (
                           <Tooltip text="Xóa ý tưởng này vĩnh viễn (chỉ admin/editor). Dùng khi ý tưởng sai hoặc không còn phù hợp." position="top" maxWidth={280}>
                             <button
                               onClick={() => deleteIdea(idea.id)}
@@ -1868,6 +2098,7 @@ function IdeasTab({ universeId }) {
                               <Trash2 size={10} />
                             </button>
                           </Tooltip>
+                          )}
                           <span className="ml-auto text-xs text-gray-600">
                             {idea.created_at ? new Date(idea.created_at).toLocaleString('vi-VN') : ''}
                           </span>

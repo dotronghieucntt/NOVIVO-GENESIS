@@ -1,7 +1,38 @@
+import shutil
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from config import settings
+
+
+def _sqlite_path_from_url(database_url: str) -> Path | None:
+    prefix = "sqlite:///"
+    if not database_url.startswith(prefix):
+        return None
+
+    raw_path = database_url[len(prefix):]
+    if raw_path.startswith("./"):
+        return Path(raw_path[2:])
+    return Path(raw_path)
+
+
+def _ensure_sqlite_legacy_fallback(database_url: str) -> None:
+    """Copy the legacy database into the NOVIVO GENESIS database path when needed."""
+    target = _sqlite_path_from_url(database_url)
+    if target is None or target.name != "novivo_genesis.db" or target.exists():
+        return
+
+    legacy = target.with_name("content" + "_planner.db")
+    fallback_legacy = Path("content" + "_planner.db")
+    if legacy.exists():
+        shutil.copy2(legacy, target)
+    elif fallback_legacy.exists():
+        shutil.copy2(fallback_legacy, target)
+
+
+_ensure_sqlite_legacy_fallback(settings.DATABASE_URL)
 
 engine_kwargs = {}
 if settings.DATABASE_URL.startswith("sqlite"):
@@ -51,6 +82,7 @@ def init_db():
     from models import truth                         # noqa: F401  ← UniversalTruth/UniverseTruthValue (Truth Engine)
     from models import pool                          # noqa: F401  ← SignalPool/MasterPlan/IdeaQueue
     from models import calendar                      # noqa: F401  ← ContentCalendar/CalendarEvent
+    from models import link_tracker                  # noqa: F401  ← LinkTracker/LinkTrackerLesson (Analytics auto-track link)
     Base.metadata.create_all(bind=engine)
     # Migration: add source_id column to knowledge_documents if not already present
     from sqlalchemy import text
@@ -73,6 +105,20 @@ def init_db():
         "ALTER TABLE users ADD COLUMN permissions TEXT DEFAULT NULL",
         # Tầng 1 Observability — track API response time per Orchestrator call
         "ALTER TABLE prompt_logs ADD COLUMN duration_ms INTEGER DEFAULT NULL",
+        # Memory Map — liên kết sự kiện + nguồn idea
+        "ALTER TABLE lore_chronicle_events ADD COLUMN source_idea_id INTEGER",
+        "ALTER TABLE lore_chronicle_events ADD COLUMN linked_events TEXT DEFAULT '[]'",
+        "ALTER TABLE scripts ADD COLUMN episode_ref VARCHAR(32)",
+        "ALTER TABLE scripts ADD COLUMN pool_idea_id INTEGER",
+        "ALTER TABLE content_history ADD COLUMN source VARCHAR(64) DEFAULT 'planning' NOT NULL",
+        "ALTER TABLE audience_profiles ADD COLUMN target_country_code VARCHAR(16)",
+        "ALTER TABLE audience_profiles ADD COLUMN target_country_name VARCHAR(100)",
+        "ALTER TABLE audience_profiles ADD COLUMN target_market VARCHAR(150)",
+        "ALTER TABLE audience_profiles ADD COLUMN primary_language VARCHAR(50)",
+        "ALTER TABLE audience_profiles ADD COLUMN local_references JSON DEFAULT '[]'",
+        "ALTER TABLE audience_profiles ADD COLUMN local_slang JSON DEFAULT '[]'",
+        "ALTER TABLE audience_profiles ADD COLUMN cultural_taboos JSON DEFAULT '[]'",
+        "ALTER TABLE audience_profiles ADD COLUMN localization_notes TEXT",
     ]
     for _sql in _alter_migrations:
         try:

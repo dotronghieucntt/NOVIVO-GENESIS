@@ -1,5 +1,5 @@
 """
-NOVIVO — Lịch Vũ Trụ Service
+NOVIVO GENESIS — Lịch Vũ Trụ Service
 
 Xử lý toàn bộ logic cho Universe Calendar:
   - ensure_calendar: auto-create empty calendar on first access
@@ -135,8 +135,14 @@ def ensure_calendar(db: Session, universe_id: int) -> UniverseCalendar:
     return cal
 
 
-def upsert_calendar(db: Session, universe_id: int, **kwargs) -> UniverseCalendar:
-    """Update Khai Sinh + Đích Đến fields. Creates calendar if missing."""
+def upsert_calendar(db: Session, universe_id: int, commit: bool = True, **kwargs) -> UniverseCalendar:
+    """
+    Update Khai Sinh + Đích Đến fields. Creates calendar if missing.
+
+    commit=False lets a caller (e.g. apply_template) batch this write together
+    with other writes in a single outer transaction for real atomicity — the
+    caller is then responsible for calling db.commit() (or db.rollback()).
+    """
     cal = ensure_calendar(db, universe_id)
     allowed = {
         "ngay_khai_sinh", "tap_dau_tien", "trang_thai_ban_dau",
@@ -149,8 +155,9 @@ def upsert_calendar(db: Session, universe_id: int, **kwargs) -> UniverseCalendar
         if k in allowed and v is not None:
             setattr(cal, k, v)
     cal.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(cal)
+    if commit:
+        db.commit()
+        db.refresh(cal)
     return cal
 
 
@@ -182,7 +189,8 @@ def get_full_calendar(db: Session, universe_id: int, current_ep: Optional[int] =
 
 # ─── Milestone CRUD ───────────────────────────────────────────────────────────
 
-def create_milestone(db: Session, universe_id: int, calendar_id: int, **kwargs) -> CalendarMilestone:
+def create_milestone(db: Session, universe_id: int, calendar_id: int, commit: bool = True, **kwargs) -> CalendarMilestone:
+    """commit=False lets a caller (e.g. apply_template) batch this into one outer transaction."""
     tap = kwargs.get("tap_moc", 0)
     m = CalendarMilestone(
         calendar_id=calendar_id,
@@ -199,8 +207,9 @@ def create_milestone(db: Session, universe_id: int, calendar_id: int, **kwargs) 
         ghi_chu=kwargs.get("ghi_chu"),
     )
     db.add(m)
-    db.commit()
-    db.refresh(m)
+    if commit:
+        db.commit()
+        db.refresh(m)
     return m
 
 
@@ -233,7 +242,8 @@ def delete_milestone(db: Session, milestone_id: int) -> bool:
 
 # ─── Weekly Plan CRUD ─────────────────────────────────────────────────────────
 
-def create_weekly_plan(db: Session, universe_id: int, calendar_id: int, **kwargs) -> WeeklyPlan:
+def create_weekly_plan(db: Session, universe_id: int, calendar_id: int, commit: bool = True, **kwargs) -> WeeklyPlan:
+    """commit=False lets a caller (e.g. apply_template) batch this into one outer transaction."""
     w = WeeklyPlan(
         calendar_id=calendar_id,
         universe_id=universe_id,
@@ -249,8 +259,9 @@ def create_weekly_plan(db: Session, universe_id: int, calendar_id: int, **kwargs
         ghi_chu_san_xuat=kwargs.get("ghi_chu_san_xuat"),
     )
     db.add(w)
-    db.commit()
-    db.refresh(w)
+    if commit:
+        db.commit()
+        db.refresh(w)
     return w
 
 
@@ -282,7 +293,8 @@ def delete_weekly_plan(db: Session, plan_id: int) -> bool:
 
 # ─── Special Event CRUD ───────────────────────────────────────────────────────
 
-def create_special_event(db: Session, universe_id: int, calendar_id: int, **kwargs) -> SpecialEvent:
+def create_special_event(db: Session, universe_id: int, calendar_id: int, commit: bool = True, **kwargs) -> SpecialEvent:
+    """commit=False lets a caller (e.g. apply_template) batch this into one outer transaction."""
     e = SpecialEvent(
         calendar_id=calendar_id,
         universe_id=universe_id,
@@ -295,8 +307,9 @@ def create_special_event(db: Session, universe_id: int, calendar_id: int, **kwar
         chuan_bi_truoc_bao_nhieu_tap=kwargs.get("chuan_bi_truoc_bao_nhieu_tap", 5),
     )
     db.add(e)
-    db.commit()
-    db.refresh(e)
+    if commit:
+        db.commit()
+        db.refresh(e)
     return e
 
 

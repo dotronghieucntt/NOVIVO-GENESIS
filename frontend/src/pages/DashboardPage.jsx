@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  CalendarPlus, MessageSquare, TrendingUp, Video, PanelRight, Brain,
-  ChevronRight, GraduationCap, Zap, Globe, Bot, Clapperboard, BarChart2,
-  Network, Mic, AlertOctagon, BookOpen, Footprints, Image, Calendar,
+  CalendarPlus, MessageSquare, Video, PanelRight, Brain,
+  ChevronRight, GraduationCap, Globe, Bot, Clapperboard, BarChart2,
+  Network, AlertOctagon, BookOpen, Footprints, Image, Calendar,
   Wifi, WifiOff, RefreshCw, CheckCircle2, Clock, Flame, Activity,
-  ArrowUpRight, Layers, Shield, LayoutDashboard,
+  ArrowUpRight, LayoutDashboard,
 } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   planningApi, learningApi, academyApi,
-  universeApi, orchestratorApi, observabilityApi, analyticsApi, isBackendOnline,
+  universeApi, orchestratorApi, observabilityApi, isBackendOnline,
 } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
 import { asString } from '@/lib/normalize'
@@ -45,12 +45,12 @@ function KpiCard({ label, value, icon: Icon, gradient, tip, onClick, loading }) 
     >
       <div className={`absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br ${gradient} opacity-[0.12] blur-2xl group-hover/kpi:opacity-[0.22] transition-opacity duration-300`} />
       <div className="relative flex items-start justify-between gap-2 mb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 leading-tight line-clamp-2">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 leading-snug line-clamp-2">{label}</p>
         <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center shadow-lg flex-shrink-0`}>
           <Icon size={18} className="text-white" />
         </div>
       </div>
-      <p className="relative text-2xl sm:text-3xl font-bold text-white mt-auto tabular-nums">{loading ? <span className="text-gray-500">—</span> : value}</p>
+      <p className="relative text-2xl sm:text-3xl font-bold text-white mt-auto tabular-nums truncate">{loading ? <span className="text-gray-500">—</span> : value}</p>
     </motion.div>
   )
   return tip ? <Tooltip text={tip} className="w-full h-full">{card}</Tooltip> : card
@@ -61,7 +61,7 @@ function PipelineBar({ episodes, loading, onStatusClick }) {
   if (loading) return (
     <div className="bg-gradient-to-br from-gray-900 to-gray-900/40 border border-gray-800 rounded-2xl p-3 sm:p-4 md:p-5 animate-pulse">
       <div className="h-4 bg-white/5 rounded mb-3 w-32" />
-      <div className="flex gap-1.5 sm:gap-2 md:gap-3">
+      <div className="flex gap-1 sm:gap-1.5 md:gap-3">
         {PIPELINE_STAGES.map(s => <div key={s} className="flex-1 h-16 bg-white/5 rounded-lg" />)}
       </div>
     </div>
@@ -77,7 +77,7 @@ function PipelineBar({ episodes, loading, onStatusClick }) {
         <h3 className="text-sm font-semibold text-white">Pipeline Tập Phim</h3>
         <span className="text-xs text-gray-400">{episodes.length} tổng</span>
       </div>
-      <div className="flex gap-1 sm:gap-1.5 md:gap-3 items-end h-20">
+      <div className="flex gap-1 sm:gap-1.5 md:gap-3 items-end h-28">
         {PIPELINE_STAGES.map(s => {
           const n = counts[s]
           const pct = Math.round((n / max) * 100)
@@ -86,9 +86,9 @@ function PipelineBar({ episodes, loading, onStatusClick }) {
             <Tooltip key={s} text={`${meta.label}: ${n} tập`}>
               <button
                 onClick={() => onStatusClick(s)}
-                className="flex-1 flex flex-col items-center gap-1 group/bar"
+                className="flex-1 min-w-0 flex flex-col items-center gap-1 group/bar"
               >
-                <span className="text-[10px] text-gray-400 group-hover/bar:text-white transition-colors font-medium">{n}</span>
+                <span className="text-xs text-gray-400 group-hover/bar:text-white transition-colors font-medium">{n}</span>
                 <div className="w-full rounded-t-md transition-all duration-300 group-hover/bar:opacity-80"
                   style={{
                     height: `${Math.max(4, pct * 0.56)}px`,
@@ -101,7 +101,7 @@ function PipelineBar({ episodes, loading, onStatusClick }) {
                                 'linear-gradient(to top, #64748b, #475569)',
                   }}
                 />
-                <span className="text-[9px] text-gray-400 truncate w-full text-center">{meta.label.split(' ')[0]}</span>
+                <span className="text-xs text-gray-400 truncate w-full text-center">{meta.label.split(' ')[0]}</span>
               </button>
             </Tooltip>
           )
@@ -136,15 +136,15 @@ function UniverseChip({ u, onClick }) {
           <div className={`w-6 h-6 rounded-md bg-gradient-to-br ${arcColors[stage] || 'from-violet-500 to-purple-600'} flex items-center justify-center flex-shrink-0`}>
             <Globe size={11} className="text-white" />
           </div>
-          <p className="text-xs font-semibold text-white truncate flex-1">{u.name}</p>
-          <ArrowUpRight size={11} className="text-gray-500 opacity-0 group-hover/uni:opacity-100 transition-opacity flex-shrink-0" />
+          <p className="text-xs font-semibold text-white truncate flex-1 min-w-0">{u.name}</p>
+          <ArrowUpRight size={11} className="text-gray-500 opacity-40 group-hover/uni:opacity-100 transition-opacity flex-shrink-0" />
         </div>
         <div className="flex flex-row flex-wrap items-center gap-1.5">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-full border bg-gradient-to-r ${arcColors[stage] || 'from-violet-500 to-purple-600'} bg-opacity-10 border-white/10 text-white/70`}>
+          <span className={`text-xs px-1.5 py-0.5 rounded-full border bg-gradient-to-r ${arcColors[stage] || 'from-violet-500 to-purple-600'} bg-opacity-10 border-white/10 text-white/70`}>
             {arcLabel[stage] || stage}
           </span>
           {u.episode_count != null && (
-            <span className="text-[10px] text-gray-400">{u.episode_count} tập</span>
+            <span className="text-xs text-gray-400">{u.episode_count} tập</span>
           )}
         </div>
       </button>
@@ -192,7 +192,7 @@ function AlertBanner({ icon: Icon, iconGradient, title, subtitle, tags, borderCo
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {tags.map((t, i) => (
-            <span key={i} className={`text-[10px] px-2 py-0.5 rounded-full border ${t.color}`}>{t.label}</span>
+            <span key={i} className={`text-xs px-2 py-0.5 rounded-full border ${t.color}`}>{t.label}</span>
           ))}
         </div>
       )}
@@ -243,6 +243,11 @@ export default function DashboardPage() {
       if (histR.status === 'fulfilled') setHistory(histR.value?.data?.items || [])
       if (checkinsR.status === 'fulfilled') setPendingCheckins(Array.isArray(checkinsR.value?.data) ? checkinsR.value.data : [])
       if (exsR.status === 'fulfilled') setPendingExercises(Array.isArray(exsR.value?.data) ? exsR.value.data : [])
+      // Re-sync with the shared health gate: if every call failed on a network error the
+      // axios interceptor already flipped it offline, but backendOnline was only ever set
+      // to `true` above — never back to `false` — so a fully-failed refresh used to leave
+      // the Online badge stuck showing the pre-refresh state.
+      if (pulseR.status !== 'fulfilled') setBackendOnline(isBackendOnline())
     }).finally(() => { setLoading(false); setRefreshing(false) })
   }
 
@@ -292,20 +297,20 @@ export default function DashboardPage() {
       <motion.div
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+        className="flex items-center justify-between gap-2"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center flex-shrink-0">
             <LayoutDashboard size={18} className="text-violet-400" />
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-white">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-white truncate">
               {greeting}, <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">{user?.full_name || user?.username}</span> 👋
             </h1>
-            <div className="flex items-center gap-3 mt-1">
-              <p className="text-xs text-gray-400">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            <div className="flex items-center gap-3 mt-1 min-w-0">
+              <p className="text-xs text-gray-400 truncate">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <Tooltip text={backendOnline ? 'Hệ thống backend đang chạy bình thường' : 'Backend offline — các tính năng AI tạm ngừng'}>
-                <div className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border cursor-help
+                <div className={`flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border cursor-help shrink-0
                   ${backendOnline
                     ? 'bg-green-500/10 border-green-500/20 text-green-400'
                     : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
@@ -316,7 +321,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-        <div className="flex flex-row flex-wrap items-center gap-2">
+        <div className="flex flex-row flex-wrap items-center gap-2 shrink-0">
           <Tooltip text="Tải lại toàn bộ dữ liệu dashboard">
             <button
               onClick={() => loadData(true)}
@@ -373,7 +378,7 @@ export default function DashboardPage() {
             exit={{ opacity: 0 }}
             className="space-y-2 sm:space-y-3 md:space-y-4"
           >
-            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Cần xử lý ngay</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Cần xử lý ngay</p>
             <div className="grid grid-cols-1 gap-2 sm:gap-3 md:gap-4 md:grid-cols-3">
               {pendingCheckins.length > 0 && (
                 <AlertBanner
@@ -431,7 +436,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-2 sm:mb-3 md:mb-5">
             <h3 className="text-sm font-semibold text-white">Vũ Trụ Đang Hoạt Động</h3>
             <Tooltip text="Mở Tàng Kinh Các để quản lý Universe">
-              <button onClick={() => navigate('/universe')} className="text-[11px] text-violet-400 hover:text-violet-300 flex items-center gap-1">
+              <button onClick={() => navigate('/universe')} className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1 py-2 -my-2 px-1 -mx-1">
                 Xem tất cả <ChevronRight size={11} />
               </button>
             </Tooltip>
@@ -444,7 +449,7 @@ export default function DashboardPage() {
             <div className="text-center py-6">
               <Globe size={28} className="text-gray-500 mx-auto mb-2 opacity-40" />
               <p className="text-xs text-gray-400">Chưa có Universe nào</p>
-              <button onClick={() => navigate('/universe')} className="mt-2 text-xs text-violet-400 hover:underline">
+              <button onClick={() => navigate('/universe')} className="mt-2 text-xs text-violet-400 hover:underline py-2 px-1">
                 Tạo Universe đầu tiên →
               </button>
             </div>
@@ -460,7 +465,7 @@ export default function DashboardPage() {
 
       {/* ── Quick Actions ── */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-3">Truy cập nhanh</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Truy cập nhanh</p>
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3 md:gap-4">
           {QUICK_ACTIONS.map(a => (
             <QuickAction key={a.path} {...a} onClick={() => navigate(a.path)} />
@@ -477,7 +482,7 @@ export default function DashboardPage() {
               Trạng thái hệ thống
             </h3>
             <Tooltip text="Xem toàn bộ metrics hệ thống trong Observability">
-              <button onClick={() => navigate('/observe')} className="text-[11px] text-violet-400 hover:text-violet-300 flex items-center gap-1">
+              <button onClick={() => navigate('/observe')} className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1 py-2 -my-2 px-1 -mx-1">
                 Chi tiết <ChevronRight size={11} />
               </button>
             </Tooltip>
@@ -492,8 +497,8 @@ export default function DashboardPage() {
               <Tooltip key={label} text={tip} className="w-full h-full">
                 <div className="relative overflow-hidden bg-gradient-to-br from-white/[0.05] to-white/[0.01] border border-white/[0.08] rounded-2xl p-4 sm:p-5 h-[136px] w-full flex flex-col cursor-help transition-colors hover:border-white/[0.16]">
                   <div className="absolute -top-8 -right-8 w-20 h-20 rounded-full bg-violet-500/10 blur-2xl" />
-                  <p className="relative text-xs text-gray-400 uppercase tracking-wide mb-3 leading-tight line-clamp-2">{label}</p>
-                  <p className="relative text-xl sm:text-2xl font-bold text-white mt-auto tabular-nums">{value}</p>
+                  <p className="relative text-xs text-gray-400 uppercase tracking-wide mb-3 leading-snug line-clamp-2">{label}</p>
+                  <p className="relative text-xl sm:text-2xl font-bold text-white mt-auto tabular-nums truncate">{value}</p>
                 </div>
               </Tooltip>
             ))}
@@ -505,9 +510,9 @@ export default function DashboardPage() {
       {history.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Ý tưởng gần đây</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Ý tưởng gần đây</p>
             <Tooltip text="Xem toàn bộ lịch sử ý tưởng và kế hoạch">
-              <button onClick={() => navigate('/planning')} className="text-[11px] text-violet-400 hover:text-violet-300 flex items-center gap-1">
+              <button onClick={() => navigate('/planning')} className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1 py-2 -my-2 px-1 -mx-1">
                 Xem tất cả <ChevronRight size={11} />
               </button>
             </Tooltip>
@@ -527,10 +532,10 @@ export default function DashboardPage() {
                   {h.angle && <p className="text-xs text-gray-400 truncate mt-0.5">{h.angle}</p>}
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-shrink-0">
-                  <span className="text-[10px] px-2 py-0.5 rounded-full border bg-gray-800 border-gray-700 text-gray-400">
+                  <span className="text-xs px-2 py-0.5 rounded-full border bg-gray-800 border-gray-700 text-gray-400 truncate max-w-[100px] sm:max-w-[140px] inline-block">
                     {h.status || 'Ý tưởng'}
                   </span>
-                  <span className="text-[11px] text-gray-400 hidden md:block">{formatDate(h.created_at)}</span>
+                  <span className="text-xs text-gray-400 hidden md:block">{formatDate(h.created_at)}</span>
                 </div>
               </motion.div>
             ))}

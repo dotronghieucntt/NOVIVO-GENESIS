@@ -122,9 +122,10 @@ def add_item(
     universe_id: int,
     body: AddItemBody,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
     """Thêm tài liệu thủ công vào kho (không qua crawl)."""
+    _require_manager(user)
     item = ExtLibraryItem(
         universe_id=universe_id,
         doc_type=body.doc_type,
@@ -178,16 +179,24 @@ async def trigger_process(
     universe_id: int,
     background_tasks: BackgroundTasks,
     batch: int = Query(20, ge=1, le=100),
-    db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """Trigger AI processing for all pending (raw) items in this universe."""
     _require_manager(user)
 
     async def _bg():
-        ok = await svc.process_pending_items(db, universe_id=universe_id, batch=batch)
-        svc.embed_processed_items(db, universe_id=universe_id)
-        logger.info("[ExtLibrary] bg process done: %d items for universe %d", ok, universe_id)
+        # Own DB session — the request-scoped `db` dependency is closed once
+        # this endpoint's response is sent, which races with (and can precede)
+        # this task actually running. Reusing it here caused intermittent
+        # "closed session" failures in the background job.
+        from database import SessionLocal
+        bg_db = SessionLocal()
+        try:
+            ok = await svc.process_pending_items(bg_db, universe_id=universe_id, batch=batch)
+            svc.embed_processed_items(bg_db, universe_id=universe_id)
+            logger.info("[ExtLibrary] bg process done: %d items for universe %d", ok, universe_id)
+        finally:
+            bg_db.close()
 
     background_tasks.add_task(asyncio.ensure_future, _bg())
     return {"ok": True, "message": f"AI processing started (batch={batch})"}
@@ -198,14 +207,19 @@ async def trigger_crawl(
     universe_id: int,
     background_tasks: BackgroundTasks,
     doc_types: Optional[list[str]] = Query(None),
-    db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """Trigger manual crawl for this universe. doc_types=None → crawl all types."""
     _require_manager(user)
 
     async def _bg():
-        await svc.crawl_for_universe(universe_id, db, doc_types=doc_types)
+        # Own DB session — see note in trigger_process above.
+        from database import SessionLocal
+        bg_db = SessionLocal()
+        try:
+            await svc.crawl_for_universe(universe_id, bg_db, doc_types=doc_types)
+        finally:
+            bg_db.close()
 
     background_tasks.add_task(asyncio.ensure_future, _bg())
     return {"ok": True, "message": "Crawl started in background", "universe_id": universe_id}

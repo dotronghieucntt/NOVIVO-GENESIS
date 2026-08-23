@@ -850,7 +850,7 @@ export default function LoginPage() {
       >
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
           <div className="flex flex-col items-center mb-8">
-            <img src={logoIcon} alt="NOVIVO" className="w-20 h-20 object-contain mb-4" />
+            <img src={logoIcon} alt="NOVIVO GENESIS" className="w-20 h-20 object-contain mb-4" />
             <p className="text-sm text-gray-400">Đăng nhập để bắt đầu sáng tạo</p>
           </div>
 

@@ -97,7 +97,7 @@ Khi sinh tập 22: kéo 2 summary + full tập 21 → đủ bối cảnh, không
 
 ---
 
-## 🗺️ ÁP VÀO NOVIVO CỤ THỂ
+## 🗺️ ÁP VÀO NOVIVO GENESIS CỤ THỂ
 
 ```
 Mỗi lần Agent sinh kịch bản:
@@ -800,7 +800,7 @@ Nhìn vào là biết ngay hệ thống đang ổn không:
 
 ```
 ┌─────────────────────────────────────┐
-│  NOVIVO SYSTEM HEALTH               │
+│  NOVIVO GENESIS SYSTEM HEALTH               │
 ├──────────────┬──────────────────────┤
 │ Module       │ Trạng thái           │
 ├──────────────┼──────────────────────┤
@@ -1713,7 +1713,7 @@ Họ nhớ CẢM GIÁC khi đọc
 → Hy vọng khi đọc về phục sinh
 → Xấu hổ khi đối chiếu với chính mình
 
-NOVIVO làm điều tương tự:
+NOVIVO GENESIS làm điều tương tự:
 Khán giả không nhớ nội dung video
 Họ nhớ CẢM GIÁC khi xem
 → Và quay lại để tìm lại cảm giác đó
@@ -2119,7 +2119,7 @@ Ví dụ:
 
 Hệ thống liên tục hỏi:
   "Ngành X giải quyết vấn đề Y thế nào?
-   NOVIVO có vấn đề tương tự không?
+   NOVIVO GENESIS có vấn đề tương tự không?
    Có thể mượn giải pháp đó không?"
 ```
 
@@ -3514,7 +3514,7 @@ Mày nhận thông báo dạng này qua Telegram:
 
 ```
 ┌─────────────────────────────────────┐
-│  🤖 NOVIVO SYSTEM REVIEW            │
+│  🤖 NOVIVO GENESIS SYSTEM REVIEW            │
 │  Chu trình #47 — 14/01/2025 03:00  │
 ├─────────────────────────────────────┤
 │                                     │

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from database import get_db
 from models.user import User, UserRole
 from core.security import verify_password, get_password_hash, create_access_token
-from core.deps import get_current_user
+from core.deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -27,7 +27,7 @@ class UserOut(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
-    # Local shadow fields (NOVIVO SSO vẫn là nguồn role/full_name; local bổ sung tier + permissions)
+    # Local shadow fields (NOVIVO GENESIS SSO vẫn là nguồn role/full_name; local bổ sung tier + permissions)
     company_tier: int = 4
     permissions: dict = {}
 
@@ -59,7 +59,14 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
-def register(data: UserCreate, db: Session = Depends(get_db)):
+def register(data: UserCreate, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    # NOTE: this local endpoint is unreachable from the app's own UI (account creation goes
+    # through the external NOVIVO GENESIS SSO — see authApi.register in frontend/src/lib/api.js),
+    # but it stays live on the backend and previously had NO auth check at all — anyone with
+    # network access could self-register a local account, then log in via /api/auth/token and
+    # use the resulting local JWT to bypass the external SSO gate on every protected endpoint.
+    # Bootstrap admin is created separately by main.py's _seed_admin(), so gating this behind
+    # require_admin does not create a chicken-and-egg lockout.
     if db.query(User).filter(User.username == data.username).first():
         raise HTTPException(status_code=400, detail="Username đã tồn tại")
     if db.query(User).filter(User.email == data.email).first():

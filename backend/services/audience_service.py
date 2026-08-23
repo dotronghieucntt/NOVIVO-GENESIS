@@ -1,5 +1,5 @@
 """
-NOVIVO Audience Service — Nhân khẩu học (Module 18)
+NOVIVO GENESIS Audience Service — Nhân khẩu học (Module 18)
 
 "Nội dung không chỉ hay về mặt kỹ thuật
  mà hay đúng với người sẽ xem nó."
@@ -113,6 +113,81 @@ EVENT_FILTER_BY_DEMO = {
     },
 }
 
+MARKET_PRESETS = {
+    "VN": {
+        "country_name": "Việt Nam",
+        "language": "vi",
+        "writing_style": "Tự nhiên như người Việt, gần gũi, cụ thể, tránh văn dịch máy hoặc quá Tây hóa.",
+        "cultural_lens": "Ưu tiên gia đình, sĩ diện, cộng đồng, công việc, đời sống thực tế và social proof.",
+        "platform_notes": "TikTok, Facebook Reels, YouTube Shorts; hook nhanh nhưng CTA nên mềm và đời thường.",
+        "avoid": "Tránh đùa nhạy cảm vùng miền, reference Mỹ hóa không quen thuộc, giọng bán hàng quá gắt.",
+    },
+    "US": {
+        "country_name": "United States",
+        "language": "en-US",
+        "writing_style": "Direct, benefit-first, punchy, personal agency oriented, no translated Vietnamese framing.",
+        "cultural_lens": "Use individual stakes, identity, freedom, achievement, controversy and clear practical payoff.",
+        "platform_notes": "TikTok, Reels, Shorts; strong first-person hooks, concise payoff, clear CTA.",
+        "avoid": "Avoid Vietnam-only examples, collectivist guilt framing, or unfamiliar local references without context.",
+    },
+    "GB": {
+        "country_name": "United Kingdom",
+        "language": "en-GB",
+        "writing_style": "Sharper, understated, witty, less hype-heavy than US English.",
+        "cultural_lens": "Use class, dry humour, practicality and sceptical trust-building where relevant.",
+        "platform_notes": "Short-form hooks should be clever and clear, not over-aggressive.",
+        "avoid": "Avoid US-only slang, excessive motivational language, and hard-sell CTA.",
+    },
+    "JP": {
+        "country_name": "Japan",
+        "language": "ja",
+        "writing_style": "Tinh tế, tôn trọng ngữ cảnh, ít phóng đại, ưu tiên clarity và cảm xúc ngầm.",
+        "cultural_lens": "Nhấn vào sự hài hòa, nỗ lực, chi tiết, danh dự, cải thiện bản thân và thẩm mỹ.",
+        "platform_notes": "Visual/text phải sạch, rõ, không quá ồn nếu không đúng niche.",
+        "avoid": "Tránh quá lố, mỉa mai nặng, direct shaming hoặc claim quá phóng đại.",
+    },
+    "KR": {
+        "country_name": "South Korea",
+        "language": "ko",
+        "writing_style": "Trend-sensitive, visual-first, cảm xúc nhanh, lifestyle/status aware.",
+        "cultural_lens": "Dùng aspiration, beauty/lifestyle, speed, fandom, social comparison khéo léo.",
+        "platform_notes": "Hook phải rất nhanh, thumbnail/title cần đẹp và bắt trend.",
+        "avoid": "Tránh reference cũ, hình ảnh kém polish, hoặc tone quá chậm.",
+    },
+    "TH": {
+        "country_name": "Thailand",
+        "language": "th",
+        "writing_style": "Mềm, vui, cảm xúc, social-friendly, tránh quá đối đầu.",
+        "cultural_lens": "Ưu tiên humor, cộng đồng, cảm xúc nhẹ, đời sống gần gũi và sự duyên dáng.",
+        "platform_notes": "Caption/CTA nên thân thiện, dễ comment, dễ share.",
+        "avoid": "Tránh tone công kích mạnh, hard-sell hoặc reference quá ngoại lai.",
+    },
+    "ID": {
+        "country_name": "Indonesia",
+        "language": "id",
+        "writing_style": "Thân thiện, cộng đồng, thực tế, tôn trọng văn hóa và tôn giáo.",
+        "cultural_lens": "Gia đình, cộng đồng, niềm tin, thực dụng và social proof có sức nặng.",
+        "platform_notes": "TikTok/Reels/Shorts; caption nên rõ lợi ích và dễ chia sẻ.",
+        "avoid": "Tránh chủ đề nhạy cảm tôn giáo/chính trị hoặc humor xúc phạm cộng đồng.",
+    },
+    "PH": {
+        "country_name": "Philippines",
+        "language": "en-PH / Filipino",
+        "writing_style": "Warm, expressive, community/family oriented, emotionally direct but friendly.",
+        "cultural_lens": "Gia đình, resilience, humor, aspiration, social belonging và creator intimacy.",
+        "platform_notes": "Hook giàu cảm xúc, caption thân thiện, CTA khuyến khích comment/share.",
+        "avoid": "Avoid cold corporate tone or jokes that punch down.",
+    },
+    "GLOBAL": {
+        "country_name": "Global",
+        "language": "en",
+        "writing_style": "Clear, simple, culturally neutral, avoid country-specific assumptions unless supplied.",
+        "cultural_lens": "Use universal emotions, practical stakes, simple metaphors and globally understandable examples.",
+        "platform_notes": "Prioritize clarity over slang; explain local references if used.",
+        "avoid": "Avoid unexplained local idioms, politics, and culture-specific jokes.",
+    },
+}
+
 
 # ─── CRUD ─────────────────────────────────────────────────────────────────────
 
@@ -135,7 +210,9 @@ def upsert_profile(db: Session, universe_id: int, data: dict) -> dict:
 
     allowed = {
         # Tier 1
-        "age_range_min", "age_range_max", "gender", "locations", "income_level",
+        "age_range_min", "age_range_max", "gender", "target_country_code",
+        "target_country_name", "target_market", "primary_language", "local_references",
+        "local_slang", "cultural_taboos", "localization_notes", "locations", "income_level",
         "occupations", "education", "devices", "peak_hours", "platforms",
         # Tier 2
         "biggest_fears", "deepest_desires", "self_image", "desired_image",
@@ -151,7 +228,7 @@ def upsert_profile(db: Session, universe_id: int, data: dict) -> dict:
     }
 
     for key, value in data.items():
-        if key in allowed and value is not None:
+        if key in allowed:
             setattr(profile, key, value)
 
     profile.confidence_score = _compute_confidence(profile)
@@ -167,6 +244,10 @@ def _compute_confidence(profile) -> int:
     # Tier 1 (25 pts)
     tier1 = [profile.age_range_min, profile.gender, profile.platforms, profile.peak_hours]
     score += sum(5 for f in tier1 if f is not None) + (5 if profile.occupations else 0)
+    if profile.target_country_code or profile.target_market:
+        score += 5
+    if profile.primary_language or profile.local_references or profile.cultural_taboos:
+        score += 5
 
     # Tier 2 (30 pts)
     tier2 = [profile.biggest_fears, profile.deepest_desires, profile.watch_motivation,
@@ -186,6 +267,95 @@ def _compute_confidence(profile) -> int:
 
 
 # ─── Orchestrator block ───────────────────────────────────────────────────────
+
+def _as_list(value) -> list:
+    if not value:
+        return []
+    if isinstance(value, list):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [str(value).strip()]
+
+
+def get_market_profile(db: Session, universe_id: int) -> dict:
+    """Return explicit profile fields merged with lightweight market defaults."""
+    profile = get_profile(db, universe_id)
+    if not profile:
+        return {"has_market": False}
+
+    code = (profile.target_country_code or "").upper().strip()
+    preset = MARKET_PRESETS.get(code, {}) if code else {}
+    country_name = profile.target_country_name or preset.get("country_name")
+    primary_language = profile.primary_language or preset.get("language")
+    target_market = profile.target_market or country_name
+
+    has_market = any([
+        code, country_name, target_market, primary_language,
+        profile.local_references, profile.local_slang,
+        profile.cultural_taboos, profile.localization_notes,
+    ])
+
+    return {
+        "has_market": bool(has_market),
+        "target_country_code": code or None,
+        "target_country_name": country_name,
+        "target_market": target_market,
+        "primary_language": primary_language,
+        "local_references": _as_list(profile.local_references),
+        "local_slang": _as_list(profile.local_slang),
+        "cultural_taboos": _as_list(profile.cultural_taboos),
+        "localization_notes": profile.localization_notes,
+        "preset": preset,
+    }
+
+
+def get_localization_block(db: Session, universe_id: int) -> str:
+    """Compact prompt block for target country / market writing strategy."""
+    market = get_market_profile(db, universe_id)
+    if not market.get("has_market"):
+        return ""
+
+    preset = market.get("preset") or {}
+    label_parts = [p for p in [
+        market.get("target_country_code"),
+        market.get("target_country_name"),
+        market.get("target_market"),
+    ] if p]
+
+    lines = [
+        "LOCALIZATION — TARGET COUNTRY / MARKET",
+        f"- Market: {' — '.join(label_parts) if label_parts else 'Chưa đặt rõ'}",
+    ]
+    if market.get("primary_language") or preset.get("writing_style"):
+        style = "; ".join(p for p in [market.get("primary_language"), preset.get("writing_style")] if p)
+        lines.append(f"- Language/style: {style}")
+    if preset.get("cultural_lens"):
+        lines.append(f"- Cultural lens: {preset['cultural_lens']}")
+    if preset.get("platform_notes"):
+        lines.append(f"- Platform norms: {preset['platform_notes']}")
+    if market.get("local_references"):
+        lines.append(f"- Local references to prefer: {', '.join(market['local_references'][:6])}")
+    if market.get("local_slang"):
+        lines.append(f"- Local slang/meme language: {', '.join(market['local_slang'][:6])}")
+    avoid_items = _as_list(preset.get("avoid")) + market.get("cultural_taboos", [])
+    if avoid_items:
+        lines.append(f"- Avoid/taboos: {'; '.join(avoid_items[:6])}")
+    if market.get("localization_notes"):
+        lines.append(f"- Founder notes: {market['localization_notes']}")
+    lines.append("- Priority: nếu mâu thuẫn với generic locations/culture, target country/market thắng. Không bê câu chuyện, ví dụ, idiom của nước khác sang nếu thị trường không hiểu.")
+    return "\n".join(lines)
+
+
+def get_market_search_suffix(db: Session, universe_id: int) -> str:
+    """Short suffix for trend/search queries."""
+    market = get_market_profile(db, universe_id)
+    if not market.get("has_market"):
+        return ""
+    return " ".join(str(p) for p in [
+        market.get("target_market"),
+        market.get("target_country_name"),
+        market.get("primary_language"),
+    ] if p)
+
 
 def get_audience_block(db: Session, universe_id: int) -> str:
     """
@@ -214,6 +384,10 @@ def get_audience_block(db: Session, universe_id: int) -> str:
         "  mà phải hay đúng với người sẽ xem nó.",
         "",
     ]
+
+    localization_block = get_localization_block(db, universe_id)
+    if localization_block:
+        lines += [localization_block, ""]
 
     # Tier 1 — Hard Data
     age_str = ""
@@ -407,6 +581,16 @@ def get_full_profile_for_tool(db: Session, universe_id: int) -> dict:
 
     return {
         "confidence": profile.confidence_score,
+        "localization": {
+            "target_country_code": profile.target_country_code,
+            "target_country_name": profile.target_country_name,
+            "target_market": profile.target_market,
+            "primary_language": profile.primary_language,
+            "local_references": profile.local_references,
+            "local_slang": profile.local_slang,
+            "cultural_taboos": profile.cultural_taboos,
+            "localization_notes": profile.localization_notes,
+        },
         "tier1": {
             "age": f"{profile.age_range_min or '?'}-{profile.age_range_max or '?'}",
             "gender": profile.gender,
@@ -449,6 +633,8 @@ def get_cross_module_guide(db: Session, universe_id: int) -> dict:
     return {
         "implications": implications,
         "writing_rules": [
+            "Nếu có target country/market, mọi ví dụ, slang, CTA, caption và cultural reference phải native với thị trường đó",
+            "Target market thắng nếu mâu thuẫn với locations hoặc cultural_refs generic",
             "Mỗi từ ngữ phải qua bộ lọc: 'Nhóm này có hiểu không?'",
             "Hook 3 giây phải chạm vào NỖI SỢ hoặc KHAO KHÁT cụ thể của nhóm này",
             "Subculture reference tạo ra cảm giác 'channel này hiểu tao' — dùng khéo 1 lần/tập",
@@ -457,6 +643,7 @@ def get_cross_module_guide(db: Session, universe_id: int) -> dict:
         ],
         "red_flags": [
             f"Tránh: {implications.get('emotion', {}).get('avoid', 'không rõ')}",
+            "Đừng bê câu chuyện, idiom hoặc ví dụ Việt Nam sang Mỹ/Nhật/Hàn/Thái nếu target market không hiểu",
             "Đừng dùng reference văn hóa không thuộc subculture của nhóm này",
             "Đừng thiết kế kỹ xảo sai age group — làm giảm completion rate",
         ],
@@ -476,6 +663,14 @@ def _profile_to_dict(p) -> dict:
         "age_range_min": p.age_range_min,
         "age_range_max": p.age_range_max,
         "gender": p.gender,
+        "target_country_code": p.target_country_code,
+        "target_country_name": p.target_country_name,
+        "target_market": p.target_market,
+        "primary_language": p.primary_language,
+        "local_references": p.local_references,
+        "local_slang": p.local_slang,
+        "cultural_taboos": p.cultural_taboos,
+        "localization_notes": p.localization_notes,
         "locations": p.locations,
         "income_level": p.income_level,
         "occupations": p.occupations,

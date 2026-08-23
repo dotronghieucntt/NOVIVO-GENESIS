@@ -1,6 +1,6 @@
 import sqlite3
 
-conn = sqlite3.connect('content_planner.db')
+conn = sqlite3.connect('novivo_genesis.db')
 cur = conn.cursor()
 
 # Fix macro_arcs: 'rising' -> 'khai_sinh'

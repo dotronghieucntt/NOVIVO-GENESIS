@@ -13,7 +13,7 @@ class ContentStatus(str, enum.Enum):
 
 
 class ContentHistory(Base):
-    """Tracks all topics/ideas generated — used for anti-duplication."""
+    """Tracks content planning history."""
     __tablename__ = "content_history"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -21,6 +21,7 @@ class ContentHistory(Base):
     angle = Column(String(512), nullable=True)
     channel = Column(String(128), nullable=True)
     status = Column(SAEnum(ContentStatus), default=ContentStatus.idea)
+    source = Column(String(64), default="planning", nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     universe_id = Column(Integer, ForeignKey("universes.id"), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

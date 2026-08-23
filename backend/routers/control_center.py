@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from core.deps import get_db, get_current_user, require_tier
+from core.deps import get_db, require_tier
 from services import control_center_service as svc
 
 router = APIRouter(prefix="/api/control", tags=["control-center"])
@@ -345,7 +345,7 @@ def control_center_overview(
     _=Depends(require_tier(2)),
 ):
     """
-    NOVIVO Control Center — tổng quan nhanh.
+    NOVIVO GENESIS Control Center — tổng quan nhanh.
     Trả về: active_rules, active_formulas, universes, recent_changes.
     """
     from models.universe import Universe, ViralRule, ViralFormula

@@ -38,7 +38,7 @@ Agent đang dùng công thức lỗi thời → Founder không biết
 
 ```
 ┌─────────────────────────────────────┐
-│  NOVIVO SYSTEM HEALTH               │
+│  NOVIVO GENESIS SYSTEM HEALTH               │
 ├──────────────┬──────────────────────┤
 │ Module       │ Trạng thái           │
 ├──────────────┼──────────────────────┤

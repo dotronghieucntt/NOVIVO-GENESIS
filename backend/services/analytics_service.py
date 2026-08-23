@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Analytics & Feedback Loop Service (Tầng 4: Vòng Lặp Tiến Hóa)
+NOVIVO GENESIS Universe Engine — Analytics & Feedback Loop Service (Tầng 4: Vòng Lặp Tiến Hóa)
 
 Responsibilities:
   1. Ingest performance metrics (manual entry or future scraper integration)
@@ -80,7 +80,6 @@ async def ingest_metric(
     # ── Auto-index metric summary into Universe Memory ───────────────────────
     try:
         from services import universe_memory_service as memory
-        from models.universe import Universe
         uni = db.query(Universe).filter(Universe.id == ep.universe_id).first()
         slug = uni.slug if uni else str(ep.universe_id)
         summary = (
@@ -318,22 +317,28 @@ def get_global_analytics(db: Session) -> dict[str, Any]:
         .scalar() or 0
     )
 
+    # Batch per-universe episode counts + view sums (thay vì 2 query/universe — tránh N+1)
+    ep_counts = dict(
+        db.query(Episode.universe_id, func.count(Episode.id))
+        .group_by(Episode.universe_id)
+        .all()
+    )
+    view_sums = dict(
+        db.query(Episode.universe_id, func.sum(PerformanceMetric.views))
+        .join(PerformanceMetric, PerformanceMetric.episode_id == Episode.id)
+        .group_by(Episode.universe_id)
+        .all()
+    )
+
     universe_summaries = []
     for u in universes:
-        ep_count = db.query(func.count(Episode.id)).filter(Episode.universe_id == u.id).scalar() or 0
-        views = (
-            db.query(func.sum(PerformanceMetric.views))
-            .join(Episode, Episode.id == PerformanceMetric.episode_id)
-            .filter(Episode.universe_id == u.id)
-            .scalar() or 0
-        )
         universe_summaries.append({
             "id":       u.id,
             "name":     u.name,
             "slug":     u.slug,
             "status":   u.status.value,
-            "episodes": ep_count,
-            "views":    views,
+            "episodes": ep_counts.get(u.id, 0),
+            "views":    view_sums.get(u.id) or 0,
             "conflict_level": u.conflict_level,
         })
 

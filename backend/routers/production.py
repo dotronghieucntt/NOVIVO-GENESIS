@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Production Router (Tầng 3: Nhà Máy Lắp Ráp)
+NOVIVO GENESIS Universe Engine — Production Router (Tầng 3: Nhà Máy Lắp Ráp)
 
 Kiến trúc kiểm soát đầu ra — 5 bước:
   Bước 1: Máy tự kiểm checklist kỹ thuật (Layer 1 — Tự Động)
@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from core.deps import get_current_user, require_admin
+from core.deps import get_current_user, require_admin, require_menu
 from database import get_db
 from models.user import User, UserRole
 from models.universe import (
@@ -390,7 +390,7 @@ def approve_episode(
     body: ApproveRequest,
     background: BackgroundTasks,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_menu("/production")),
 ):
     """
     Layer 3-4 — Xuất xưởng.

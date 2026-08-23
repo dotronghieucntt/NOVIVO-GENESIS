@@ -183,11 +183,14 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
   const isRejected   = event.status === 'rejected'
   const isApproved   = event.status === 'approved'
   const isIntegrated = event.status === 'integrated'
+  const isExpired    = event.status === 'expired'
 
   // Can generate a script manually:
   // - Level 1 events at any active status (auto-integrated, but manual is allowed)
   // - Level 2 events ONLY after Founder approval
-  const canGenerateScript = !isRejected && !isLevel3 && (isLevel1 ? !isIntegrated : isApproved)
+  // Mirrors the backend's guard in generate_script_from_event (realworld_event.py):
+  // blocks high_risk, blocks needs_review-without-approval, and blocks rejected/expired.
+  const canGenerateScript = !isRejected && !isExpired && !isLevel3 && (isLevel1 ? !isIntegrated : isApproved)
 
   const [expanded, setExpanded]         = useState(false)
   const [scriptUniverseId, setScriptUniverseId] = useState('')
@@ -277,7 +280,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
         </div>
 
         {/* Title */}
-        <h3 className="text-gray-100 font-semibold text-sm leading-snug mb-1.5">{event.title}</h3>
+        <h3 className="text-gray-100 font-semibold text-sm leading-snug mb-1.5 break-words">{event.title}</h3>
 
         {/* Summary */}
         {event.summary && (
@@ -319,8 +322,9 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
                 maxWidth={300}
                 position={i === 0 ? 'bottom' : 'bottom'}
               >
-                <span className="text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-full cursor-help">
-                  🌐 {m.universe_name} <span className="opacity-60">({m.match_score?.toFixed(1)})</span>
+                <span className="inline-flex items-center gap-1 max-w-[200px] text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-full cursor-help">
+                  <span className="truncate min-w-0">🌐 {m.universe_name}</span>
+                  <span className="opacity-60 shrink-0">({m.match_score?.toFixed(1)})</span>
                 </span>
               </Tooltip>
             ))}
@@ -332,7 +336,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
 
         {/* Suggested angle — top match */}
         {event.universe_matches?.[0]?.suggested_angle && (
-          <div className="bg-gray-800/60 rounded-lg p-2.5 text-gray-400 text-xs mb-3 border border-gray-700/60">
+          <div className="bg-gray-800/60 rounded-lg p-2.5 text-gray-400 text-xs mb-3 border border-gray-700/60 break-words">
             <span className="text-gray-600">💡 Angle gợi ý: </span>
             {event.universe_matches[0].suggested_angle}
           </div>
@@ -365,7 +369,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
                     {asArray(event.universe_matches).map((m, i) => (
                       <div key={i} className="flex items-start gap-2 sm:gap-3 md:gap-4 py-0.5 border-b border-blue-500/10 last:border-0">
                         <span className="text-blue-300 font-medium shrink-0 w-28 truncate">{m.universe_name}</span>
-                        <span className="text-gray-600 flex-1 leading-relaxed">{m.match_reason || 'match tự động'}</span>
+                        <span className="text-gray-600 flex-1 min-w-0 leading-relaxed break-words">{m.match_reason || 'match tự động'}</span>
                         <span className="text-blue-400 shrink-0 font-bold">{m.match_score?.toFixed(1)}pt</span>
                       </div>
                     ))}
@@ -376,7 +380,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
                 {event.universe_matches?.[0] && (
                   <div className="bg-gray-800/50 rounded-lg p-2.5 text-xs border border-gray-700/50">
                     <div className="text-gray-500 font-semibold mb-1 flex items-center gap-1"><BookOpen size={10} /> Angle tích hợp gợi ý:</div>
-                    <div className="text-gray-400">{event.universe_matches[0].suggested_angle || 'Chưa có gợi ý cụ thể'}</div>
+                    <div className="text-gray-400 break-words">{event.universe_matches[0].suggested_angle || 'Chưa có gợi ý cụ thể'}</div>
                   </div>
                 )}
               </div>
@@ -415,7 +419,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
               <button
                 onClick={() => onApprove(event.id)}
                 disabled={approvingId === event.id}
-                className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 text-xs font-medium hover:bg-green-500/25 transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-1.5 py-1.5 min-h-[40px] rounded-lg bg-green-500/15 border border-green-500/30 text-green-400 text-xs font-medium hover:bg-green-500/25 transition-colors disabled:opacity-50"
               >
                 {approvingId === event.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
                 Duyệt — tích hợp
@@ -428,7 +432,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
               <button
                 onClick={() => onReject(event.id)}
                 disabled={rejectingId === event.id}
-                className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-medium hover:bg-red-500/25 transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-1.5 py-1.5 min-h-[40px] rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-medium hover:bg-red-500/25 transition-colors disabled:opacity-50"
               >
                 {rejectingId === event.id ? <Loader2 size={12} className="animate-spin" /> : <XCircle size={12} />}
                 Từ chối
@@ -451,7 +455,7 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
               >
                 <button
                   onClick={() => setShowScriptForm(true)}
-                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 min-h-[40px] rounded-lg text-xs font-medium transition-colors ${
                     isApproved
                       ? 'bg-violet-500/15 border border-violet-500/30 text-violet-400 hover:bg-violet-500/25'
                       : 'bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
@@ -490,20 +494,20 @@ function EventCard({ event, onApprove, onReject, approvingId, rejectingId, unive
                   <input
                     type="number" min="1" max="72" value={scriptUrgency}
                     onChange={e => setScriptUrgency(parseInt(e.target.value) || 2)}
-                    className="w-16 px-2 py-1 bg-gray-950 border border-gray-700 rounded-lg text-xs text-gray-200 text-center focus:outline-none focus:border-blue-500/50"
+                    className="w-16 px-2 py-1 min-h-[40px] bg-gray-950 border border-gray-700 rounded-lg text-xs text-gray-200 text-center focus:outline-none focus:border-blue-500/50"
                   />
                   <span className="text-xs text-gray-500">giờ</span>
-                  <span className="text-xs text-gray-700 ml-auto">(1-72h)</span>
+                  <span className="text-xs text-gray-700 sm:ml-auto">(1-72h)</span>
                 </div>
                 <div className="flex gap-2 sm:gap-3 md:gap-4">
                   <button
                     onClick={() => setShowScriptForm(false)}
-                    className="flex-1 text-xs py-1.5 rounded-lg text-gray-400 hover:bg-gray-800 border border-gray-700 transition-colors"
+                    className="flex-1 text-xs py-1.5 min-h-[40px] rounded-lg text-gray-400 hover:bg-gray-800 border border-gray-700 transition-colors"
                   >Huỷ</button>
                   <button
                     onClick={handleGenerateScript}
                     disabled={generatingScript || !scriptUniverseId}
-                    className="flex-1 text-xs py-1.5 rounded-lg bg-violet-500/20 text-violet-400 hover:bg-violet-500/30 flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    className="flex-1 text-xs py-1.5 min-h-[40px] rounded-lg bg-violet-500/20 text-violet-400 hover:bg-violet-500/30 flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                   >
                     {generatingScript ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                     {generatingScript ? 'Đang sinh...' : 'Sinh ngay'}
@@ -544,7 +548,7 @@ function UpcomingCard({ event }) {
       <div className="flex-1 min-w-0">
         {/* Row 1: name + status badge */}
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-0.5 flex-wrap">
-          <span className="text-gray-200 text-sm font-medium">{event.name}</span>
+          <span className="text-gray-200 text-sm font-medium break-words">{event.name}</span>
           <Tooltip text={`Trạng thái: ${cfg.label} — ${event.days_until > 0 ? `Còn ${event.days_until} ngày` : 'Đang diễn ra'}`} position="right">
             <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${cfg.color} ${cfg.bg} cursor-help shrink-0`}>
               {cfg.label}
@@ -623,7 +627,7 @@ function UpcomingCard({ event }) {
                         {event.content_angles.map((a, i) => (
                           <div key={i} className="text-xs text-gray-500 flex items-start gap-1.5 leading-relaxed">
                             <span className="text-gray-700 shrink-0 mt-0.5">•</span>
-                            <span>{a}</span>
+                            <span className="min-w-0 break-words">{a}</span>
                           </div>
                         ))}
                       </div>
@@ -657,8 +661,9 @@ function CreateEventModal({ onClose, onCreated }) {
       toast.success('Đã ghi nhận sự kiện — hệ thống sẽ match với Universe và phân tích phản ứng.')
       onCreated()
       onClose()
-    } catch {
-      toast.error('Không thể tạo sự kiện — kiểm tra kết nối backend.')
+    } catch (e) {
+      const detail = e?.response?.data?.detail
+      toast.error(typeof detail === 'string' ? detail : 'Không thể tạo sự kiện — kiểm tra kết nối backend.')
     } finally {
       setSaving(false)
     }
@@ -670,7 +675,7 @@ function CreateEventModal({ onClose, onCreated }) {
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
       >
         <div className="flex items-center gap-3 mb-5">
           <div className="w-9 h-9 rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0">
@@ -805,12 +810,12 @@ function CreateEventModal({ onClose, onCreated }) {
 
         <div className="flex gap-3 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-gray-700 text-gray-400 text-sm hover:border-gray-600 hover:text-gray-300 transition-colors">
+            className="flex-1 py-2 min-h-[44px] rounded-xl border border-gray-700 text-gray-400 text-sm hover:border-gray-600 hover:text-gray-300 transition-colors">
             Hủy
           </button>
           <Tooltip text="Ghi nhận và hệ thống sẽ tự động: 1) Phân tích cấp độ rủi ro 2) Match với Universe phù hợp 3) Đề xuất phản ứng." maxWidth={280} position="top">
             <button onClick={handleSubmit} disabled={saving}
-              className="flex-1 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-500 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 sm:gap-3 md:gap-4">
+              className="flex-1 py-2 min-h-[44px] rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-500 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 sm:gap-3 md:gap-4">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <PlusCircle size={14} />}
               {saving ? 'Đang ghi nhận...' : 'Ghi nhận & Phân tích'}
             </button>
@@ -835,6 +840,7 @@ export default function EventRadarPage() {
   const [rejectingId, setRejectingId] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [universes, setUniverses]   = useState([])
+  const [loadingMoreAll, setLoadingMoreAll] = useState(false)
 
   // Active tab controls
   const [activeSort, setActiveSort]                   = useState('newest')
@@ -870,6 +876,19 @@ export default function EventRadarPage() {
 
   useEffect(() => { fetchData() }, [fetchData])
 
+  const handleLoadMoreAll = async () => {
+    setLoadingMoreAll(true)
+    try {
+      const r = await eventRadarApi.list({ limit: 100, skip: allEvents.items.length })
+      const more = unwrapList(r.data)
+      setAll(prev => ({ ...prev, items: [...prev.items, ...more] }))
+    } catch {
+      toast.error('Không thể tải thêm sự kiện')
+    } finally {
+      setLoadingMoreAll(false)
+    }
+  }
+
   const handleScan = async () => {
     setScanning(true)
     try {
@@ -903,8 +922,9 @@ export default function EventRadarPage() {
       await eventRadarApi.approve(id)
       toast.success('Đã phê duyệt — Agent sẽ tích hợp vào kịch bản tiếp theo trong 2h')
       await fetchData(true)
-    } catch {
-      toast.error('Không thể phê duyệt')
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Không thể phê duyệt')
+      await fetchData(true)
     } finally {
       setApprovingId(null)
     }
@@ -916,8 +936,9 @@ export default function EventRadarPage() {
       await eventRadarApi.reject(id)
       toast.success('Đã từ chối — sự kiện sẽ không được đưa vào kịch bản')
       await fetchData(true)
-    } catch {
-      toast.error('Không thể từ chối')
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Không thể từ chối')
+      await fetchData(true)
     } finally {
       setRejectingId(null)
     }
@@ -968,21 +989,21 @@ export default function EventRadarPage() {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-4 border-b border-gray-800 shrink-0">
         <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/15 flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0">
               <Radar className="text-blue-400" size={18} />
             </div>
-            <div>
-              <h1 className="text-white font-bold text-lg leading-tight">Radar Thực Tế</h1>
+            <div className="min-w-0">
+              <h1 className="text-white font-bold text-lg leading-tight truncate">Radar Thực Tế</h1>
               <p className="text-white/30 text-xs">Module 17 — Không chạy theo trend — lồng trend vào Vũ trụ đang có sẵn</p>
             </div>
           </div>
-          <div className="flex flex-row sm:flex-row items-center gap-1.5 sm:gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <Tooltip text="Làm mới dữ liệu mà không quét web — tải lại từ database." position="bottom" maxWidth={220}>
               <button
                 onClick={handleRefresh}
                 disabled={refreshing || loading}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-500 text-sm hover:bg-gray-800 hover:text-gray-300 transition-colors disabled:opacity-40"
+                className="flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-500 text-sm hover:bg-gray-800 hover:text-gray-300 transition-colors disabled:opacity-40"
               >
                 <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
               </button>
@@ -990,7 +1011,7 @@ export default function EventRadarPage() {
             <Tooltip text="Ghi nhận sự kiện thủ công — nhập thông tin sự kiện không qua AI scan. Hệ thống sẽ tự phân tích và match Universe." position="bottom" maxWidth={280}>
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-xs sm:text-sm hover:bg-gray-700 transition-colors"
+                className="flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-xs sm:text-sm hover:bg-gray-700 transition-colors"
               >
                 <PlusCircle size={14} />
                 <span className="hidden sm:inline">Ghi nhận thủ công</span>
@@ -1005,7 +1026,7 @@ export default function EventRadarPage() {
               <button
                 onClick={handleScan}
                 disabled={scanning}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600/80 text-white text-xs sm:text-sm font-medium hover:bg-blue-600 transition-colors disabled:opacity-60"
+                className="flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600/80 text-white text-xs sm:text-sm font-medium hover:bg-blue-600 transition-colors disabled:opacity-60"
               >
                 {scanning ? <Loader2 size={14} className="animate-spin" /> : <Radar size={14} />}
                 {scanning ? 'Đang quét...' : 'Quét Radar'}
@@ -1015,7 +1036,7 @@ export default function EventRadarPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 mt-3 sm:mt-4 flex-wrap">
+        <div className="flex gap-1.5 mt-3 sm:mt-4 overflow-x-auto pb-1">
           {[
             {
               id: 'active',   label: 'Đang hoạt động', count: activeEvents.length,
@@ -1033,7 +1054,7 @@ export default function EventRadarPage() {
             <Tooltip key={t.id} text={t.tooltip} position="bottom" maxWidth={260}>
               <button
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition-colors ${
+                className={`flex items-center gap-1.5 shrink-0 px-2.5 sm:px-3 py-1.5 min-h-[40px] rounded-lg text-xs sm:text-sm transition-colors ${
                   tab === t.id
                     ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                     : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800'
@@ -1150,7 +1171,7 @@ export default function EventRadarPage() {
 
             {/* Upcoming tab */}
             {tab === 'upcoming' && (
-              <div className="max-w-2xl">
+              <div className="max-w-2xl xl:max-w-4xl 2xl:max-w-5xl">
                 <div className="mb-3 sm:mb-4 md:mb-5">
                   <div className="text-white/70 text-sm font-semibold mb-0.5">
                     Lịch sự kiện định kỳ — 60 ngày tới
@@ -1273,19 +1294,33 @@ export default function EventRadarPage() {
                     <p className="text-xs mt-1 text-gray-700">Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
-                    {filteredAll.map(ev => (
-                      <EventCard
-                        key={ev.id}
-                        event={ev}
-                        onApprove={handleApprove}
-                        onReject={handleReject}
-                        approvingId={approvingId}
-                        rejectingId={rejectingId}
-                        universes={universes}
-                      />
-                    ))}
-                  </div>
+                  <>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
+                      {filteredAll.map(ev => (
+                        <EventCard
+                          key={ev.id}
+                          event={ev}
+                          onApprove={handleApprove}
+                          onReject={handleReject}
+                          approvingId={approvingId}
+                          rejectingId={rejectingId}
+                          universes={universes}
+                        />
+                      ))}
+                    </div>
+                    {allEvents.items.length < allEvents.total && (
+                      <div className="flex justify-center mt-4">
+                        <button
+                          onClick={handleLoadMoreAll}
+                          disabled={loadingMoreAll}
+                          className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50"
+                        >
+                          {loadingMoreAll ? <Loader2 size={12} className="animate-spin" /> : null}
+                          Tải thêm ({allEvents.items.length}/{allEvents.total})
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}

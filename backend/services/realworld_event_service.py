@@ -1,5 +1,5 @@
 """
-NOVIVO Real World Events Service — Hệ thống Sự kiện Thực tế
+NOVIVO GENESIS Real World Events Service — Hệ thống Sự kiện Thực tế
 
 Radar quét thế giới bên ngoài và kéo nó vào Vũ trụ của bạn.
 
@@ -13,7 +13,6 @@ Flow:
 """
 
 from __future__ import annotations
-import json
 import logging
 import datetime
 from sqlalchemy.orm import Session
@@ -626,23 +625,51 @@ def create_event(
 
 
 def approve_event(db: Session, event_id: int) -> dict:
+    """Founder duyệt sự kiện. Chỉ hợp lệ khi đang ở detected/matched (chưa duyệt/từ chối/dùng/hết hạn).
+
+    Dùng UPDATE...WHERE nguyên tử để approve và reject bắn cùng lúc vào 1 event
+    không thể cùng thành công — chỉ request tới trước mới thắng.
+    """
     from models.realworld_event import RealWorldEvent, EventStatus
     ev = db.query(RealWorldEvent).filter(RealWorldEvent.id == event_id).first()
-    if ev:
-        ev.status = EventStatus.approved
-        db.commit()
-        db.refresh(ev)
-    return _event_to_dict(ev) if ev else {}
+    if not ev:
+        return {}
+    updated = (
+        db.query(RealWorldEvent)
+        .filter(
+            RealWorldEvent.id == event_id,
+            RealWorldEvent.status.in_([EventStatus.detected, EventStatus.matched]),
+        )
+        .update({"status": EventStatus.approved}, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError(f"Không thể phê duyệt sự kiện đang ở trạng thái '{ev.status.value}'")
+    db.commit()
+    db.refresh(ev)
+    return _event_to_dict(ev)
 
 
 def reject_event(db: Session, event_id: int) -> dict:
+    """Founder từ chối sự kiện. Chỉ hợp lệ khi đang ở detected/matched (chưa duyệt/từ chối/dùng/hết hạn)."""
     from models.realworld_event import RealWorldEvent, EventStatus
     ev = db.query(RealWorldEvent).filter(RealWorldEvent.id == event_id).first()
-    if ev:
-        ev.status = EventStatus.rejected
-        db.commit()
-        db.refresh(ev)
-    return _event_to_dict(ev) if ev else {}
+    if not ev:
+        return {}
+    updated = (
+        db.query(RealWorldEvent)
+        .filter(
+            RealWorldEvent.id == event_id,
+            RealWorldEvent.status.in_([EventStatus.detected, EventStatus.matched]),
+        )
+        .update({"status": EventStatus.rejected}, synchronize_session=False)
+    )
+    if not updated:
+        db.rollback()
+        raise ValueError(f"Không thể từ chối sự kiện đang ở trạng thái '{ev.status.value}'")
+    db.commit()
+    db.refresh(ev)
+    return _event_to_dict(ev)
 
 
 def mark_integrated(db: Session, event_id: int) -> None:

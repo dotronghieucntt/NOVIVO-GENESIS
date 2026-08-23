@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Assembly Line Service (Tầng 3: Nhà Máy Lắp Ráp Tự Động)
+NOVIVO GENESIS Universe Engine — Assembly Line Service (Tầng 3: Nhà Máy Lắp Ráp Tự Động)
 
 Pipeline stages:
   Stage A — Asset Generation:  reads timeline.json → calls voice/image/sfx APIs → saves files
@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 # CONFIGURATION
 # ──────────────────────────────────────────────
 
-MEDIA_ROOT = Path(os.environ.get("NOVIVO_MEDIA_ROOT", "./media"))
+MEDIA_ROOT = Path(os.environ.get("NOVIVO_GENESIS_MEDIA_ROOT", "./media"))
 FFMPEG_BIN = os.environ.get("FFMPEG_BIN", "ffmpeg")
 
 # Hard-coded defaults used when no real generation API is configured

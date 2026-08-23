@@ -478,6 +478,17 @@ def _gather_system_context(db: Session, universe_id: int | None) -> str:
 # AI GENERATION — Nguồn 1-5
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _safe_confidence(value, default: int = 5) -> int:
+    """Coerce an AI-returned ai_confidence field to an int in [0,10].
+    The LLM occasionally returns a non-numeric value (e.g. null, "high") —
+    without this, int(value) raises and the whole generation call 500s
+    instead of falling back to a sane default."""
+    try:
+        return min(10, max(0, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
 async def ai_generate_proposals(
     db: Session,
     universe_id: int | None = None,
@@ -508,7 +519,7 @@ async def ai_generate_proposals(
         for k, v in list(CROSS_INDUSTRY_DOMAINS.items())[:6]
     )
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — Module 16 Hệ thống Mở.
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — Module 16 Hệ thống Mở.
 
 DỮ LIỆU HỆ THỐNG HIỆN TẠI:
 {system_context}
@@ -520,7 +531,7 @@ NGÀNH THAM KHẢO:
 {domains_text}
 
 NHIỆM VỤ: Tạo đúng {count} ý tưởng độc đáo, mỗi cái dùng 1 trong 5 kỹ thuật:
-  1. CROSS_INDUSTRY — lấy công thức/nguyên lý từ 1 ngành KHÁC áp vào content NOVIVO
+  1. CROSS_INDUSTRY — lấy công thức/nguyên lý từ 1 ngành KHÁC áp vào content NOVIVO GENESIS
   2. PARADOX — đảo ngược 1 thứ đang làm → xem điều thú vị gì xuất hiện
   3. COMBINATION — kết hợp 2 thứ KHÔNG ai nghĩ sẽ đi cùng nhau
   4. PERIPHERAL — vùng content trống, nhu cầu có nhưng chưa ai phục vụ
@@ -539,7 +550,7 @@ Xuất ĐÚNG JSON (không markdown, không giải thích):
       "title": "Tên ý tưởng — ngắn, gợi cảm hứng, dễ nhớ",
       "description": "Mô tả 2-3 câu — tại sao ý tưởng này hoạt động",
       "combination_elements": ["element_A", "element_B"],
-      "inspiration_chain": "A từ ngành/module X gặp B từ NOVIVO/thực tế → tạo ra C",
+      "inspiration_chain": "A từ ngành/module X gặp B từ NOVIVO GENESIS/thực tế → tạo ra C",
       "potential_angle": "Có thể trở thành Universe/content series/format gì cụ thể",
       "ai_confidence": 1
     }}
@@ -580,7 +591,7 @@ Xuất ĐÚNG JSON (không markdown, không giải thích):
             inspiration_chain=pd.get("inspiration_chain"),
             potential_angle=pd.get("potential_angle"),
             founder_verdict="PENDING",
-            ai_confidence=min(10, max(0, int(pd.get("ai_confidence", 5)))),
+            ai_confidence=_safe_confidence(pd.get("ai_confidence", 5)),
         )
         db.add(proposal)
         db.flush()
@@ -603,7 +614,7 @@ async def ai_cross_combine(
     """
     from services.gemini_service import generate_text as _gen
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật KẾT HỢP KHÔNG TƯỞNG (Nguồn 3).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật KẾT HỢP KHÔNG TƯỞNG (Nguồn 3).
 
 Phần tử A: {element_a}
 Phần tử B: {element_b}
@@ -656,7 +667,7 @@ Xuất JSON:
         inspiration_chain=data.get("inspiration_chain"),
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -678,7 +689,7 @@ async def ai_apply_paradox(
     """
     from services.gemini_service import generate_text as _gen
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật NGHỊCH LÝ CÓ CHỦ ĐÍCH (Nguồn 2).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật NGHỊCH LÝ CÓ CHỦ ĐÍCH (Nguồn 2).
 
 Đang làm: {element}
 
@@ -733,7 +744,7 @@ Xuất JSON:
         inspiration_chain=json.dumps(data.get("inversions", []), ensure_ascii=False)[:500],
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -757,7 +768,7 @@ async def ai_future_backward(
 
     current_year = 2026
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật TƯƠNG LAI NGƯỢC (Nguồn 5).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật TƯƠNG LAI NGƯỢC (Nguồn 5).
 
 Chủ đề: {topic}
 Tương lai: Năm {target_year}
@@ -813,7 +824,7 @@ Xuất JSON:
         inspiration_chain=data.get("future_scenario"),
         potential_angle=data.get("potential_angle"),
         founder_verdict="PENDING",
-        ai_confidence=min(10, max(0, int(data.get("ai_confidence", 5)))),
+        ai_confidence=_safe_confidence(data.get("ai_confidence", 5)),
     )
     db.add(proposal)
     db.commit()
@@ -839,7 +850,7 @@ async def ai_peripheral_scan(
     )
     domain_str = f"Tập trung vào domain: {domain}" if domain else "Quét toàn bộ vùng ngoại vi"
 
-    prompt = f"""Mày là hệ thống sáng tạo NOVIVO — kỹ thuật LẮNG NGHE VÙNG NGOẠI VI (Nguồn 4).
+    prompt = f"""Mày là hệ thống sáng tạo NOVIVO GENESIS — kỹ thuật LẮNG NGHE VÙNG NGOẠI VI (Nguồn 4).
 
 {domain_str}
 
@@ -849,7 +860,7 @@ VÙNG NGOẠI VI TIỀM NĂNG:
 NGUYÊN TẮC: Nhu cầu tồn tại TRƯỚC content — không phải ngược lại.
 Chỗ nào không có content → chỗ đó là cơ hội vì khán giả đang tự tìm mà không thấy.
 
-NHIỆM VỤ: Tìm 3 vùng ngoại vi CÓ TIỀM NĂNG NHẤT cho NOVIVO.
+NHIỆM VỤ: Tìm 3 vùng ngoại vi CÓ TIỀM NĂNG NHẤT cho NOVIVO GENESIS.
 
 Xuất JSON:
 {{
@@ -898,7 +909,7 @@ Xuất JSON:
             inspiration_chain=f"Vùng trống: {opp.get('why_empty', '')}",
             potential_angle=opp.get("content_angle"),
             founder_verdict="PENDING",
-            ai_confidence=min(10, max(0, int(opp.get("ai_confidence", 5)))),
+            ai_confidence=_safe_confidence(opp.get("ai_confidence", 5)),
         )
         db.add(proposal)
         db.flush()

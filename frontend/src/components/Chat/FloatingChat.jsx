@@ -1,12 +1,22 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MessageSquare, X, Minimize2, Maximize2, Send, Loader2, Sparkles } from 'lucide-react'
+import { MessageSquare, X, Minimize2, Maximize2, Send, Loader2, Sparkles, Trash2 } from 'lucide-react'
 import { streamChat } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import { useLocation } from 'react-router-dom'
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
 
 function MarkdownText({ text }) {
-  const html = text
+  // Escape raw HTML first — `text` can contain AI output (including scraped web
+  // content from trend search) that must never be injected as live markup.
+  const html = escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code class="bg-gray-800 px-1 rounded text-violet-300 text-[11px]">$1</code>')
@@ -15,6 +25,7 @@ function MarkdownText({ text }) {
 }
 
 export default function FloatingChat() {
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [messages, setMessages] = useState([
@@ -53,8 +64,12 @@ export default function FloatingChat() {
 
     try {
       for await (const chunk of streamChat({ message: text, history })) {
+        // Backend JSON-encodes each chunk so embedded newlines survive the SSE
+        // line-based framing intact (see routers/chat.py) — decode it back here.
+        let piece
+        try { piece = JSON.parse(chunk) } catch { piece = chunk }
         setMessages(prev =>
-          prev.map((m, i) => i === prev.length - 1 ? { ...m, content: m.content + chunk } : m)
+          prev.map((m, i) => i === prev.length - 1 ? { ...m, content: m.content + piece } : m)
         )
       }
       setMessages(prev => prev.map((m, i) => i === prev.length - 1 ? { ...m, streaming: false } : m))
@@ -74,12 +89,26 @@ export default function FloatingChat() {
     }
   }
 
+  const handleClearChat = () => {
+    if (streaming) return
+    if (messages.length <= 1) return
+    if (!confirm('Xóa toàn bộ lịch sử chat?')) return
+    setMessages([
+      { role: 'assistant', content: 'Xin chào! Tôi là **AI Content Agent** 🚀\nHỏi tôi bất cứ điều gì về nội dung, kịch bản, hay kế hoạch.' }
+    ])
+    toast.success('Đã xóa lịch sử chat')
+  }
+
   const panelW = expanded
     ? 'w-[calc(100vw-2rem)] sm:w-[480px] max-w-[480px]'
     : 'w-[calc(100vw-2rem)] sm:w-[360px] max-w-[360px]'
   const panelH = expanded
     ? 'h-[70vh] sm:h-[600px] max-h-[600px]'
     : 'h-[60vh] sm:h-[480px] max-h-[480px]'
+
+  // Workspace page already embeds a full AI Content Agent chat (the "AI Agent" tab) —
+  // showing the floating bubble there too duplicates it and covers the Kanban board on mobile.
+  if (['/technique', '/thumbnail', '/workspace'].includes(pathname)) return null
 
   return (
     <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end gap-3">
@@ -113,8 +142,17 @@ export default function FloatingChat() {
               <button
                 onClick={() => setExpanded(e => !e)}
                 className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-300 hover:bg-white/[0.06] transition-colors"
+                title={expanded ? 'Thu nhỏ' : 'Phóng to'}
               >
                 {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              </button>
+              <button
+                onClick={handleClearChat}
+                disabled={streaming || messages.length <= 1}
+                className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                title="Xóa lịch sử chat"
+              >
+                <Trash2 size={13} />
               </button>
               <button
                 onClick={() => setOpen(false)}

@@ -13,7 +13,7 @@ Endpoints:
   AI evaluation:
   POST /api/tech/entries/{id}/evaluate   — AI fills evaluation JSON
   POST /api/tech/entries/{id}/test-plan  — AI generates test plan
-  POST /api/tech/entries/{id}/impact     — AI maps to affected NOVIVO modules
+  POST /api/tech/entries/{id}/impact     — AI maps to affected NOVIVO GENESIS modules
   POST /api/tech/entries/{id}/test-result— record a sandbox test result
   POST /api/tech/entries/{id}/integrate  — mark as integrated + set affected modules
 
@@ -109,7 +109,7 @@ def get_reference(_user=Depends(get_current_user)):
     Static reference data:
     - Domain catalog (4 domains with sub-areas)
     - Status flow (lifecycle transitions)
-    - Module map (which NOVIVO modules exist)
+    - Module map (which NOVIVO GENESIS modules exist)
     - Domain → default affected modules mapping
     """
     return {
@@ -224,7 +224,7 @@ async def evaluate_entry(
 ):
     """
     AI answers 4 evaluation questions for this entry:
-    1. Có thể áp vào NOVIVO không?
+    1. Có thể áp vào NOVIVO GENESIS không?
     2. Output có tốt hơn không?
     3. Chi phí có xứng không?
     4. Đối thủ đã dùng chưa?
@@ -259,7 +259,7 @@ async def assess_module_impact(
     _user=Depends(get_current_user),
 ):
     """
-    AI identifies which NOVIVO modules are affected by this technology.
+    AI identifies which NOVIVO GENESIS modules are affected by this technology.
     Returns updated affected_modules with specific impact descriptions.
     """
     try:
@@ -298,7 +298,7 @@ def integrate_entry(
     _user=Depends(get_current_user),
 ):
     """
-    Mark a tech entry as integrated into NOVIVO system.
+    Mark a tech entry as integrated into NOVIVO GENESIS system.
     Sets status=integrated, integrated_at=now.
     Optionally update affected_modules with action_taken=True.
     """
@@ -324,7 +324,7 @@ async def chatbot_parse(
     → Extracts: name, domain, url, why_interesting, potential_use
     → Evaluates: 4 questions
     → Suggests: recommendation
-    → Maps: affected NOVIVO modules
+    → Maps: affected NOVIVO GENESIS modules
     → Proposes: test plan if applicable
     
     Returns scan_id + parsed draft for user to review.

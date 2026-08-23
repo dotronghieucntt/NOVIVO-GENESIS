@@ -36,6 +36,19 @@ function formatDramaItem(item) {
   return item.pain ?? item.question ?? item.text ?? item.label ?? item.type ?? item.name ?? ''
 }
 
+// Red-line violations come back as { red_line_id, type, label, trigger_keyword, reason } — no "message" field.
+function formatViolation(v) {
+  if (v === null || v === undefined) return ''
+  if (typeof v === 'string') return v
+  if (typeof v === 'object') {
+    const label = v.label ?? v.type ?? 'Vi phạm red line'
+    const kw = v.trigger_keyword ? ` — từ khóa "${v.trigger_keyword}"` : ''
+    const reason = v.reason ? `: ${v.reason}` : ''
+    return `${label}${kw}${reason}`
+  }
+  return String(v)
+}
+
 const TABS = [
   { id: 'overview',  label: 'Tổng Quan',     icon: Eye         },
   { id: 'config',    label: 'Cấu Hình',       icon: Pencil      },
@@ -65,7 +78,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-5">
@@ -122,9 +135,9 @@ function TagInput({ value = [], onChange, placeholder = 'Nhập rồi Enter...' 
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tags.map((tag, i) => (
-            <span key={i} className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/25">
-              {tag}
-              <button onClick={() => remove(tag)} className="hover:text-white transition-colors"><X size={10} /></button>
+            <span key={i} className="inline-flex items-center gap-1 max-w-full text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/25">
+              <span className="break-words">{tag}</span>
+              <button onClick={() => remove(tag)} className="p-1 -m-1 shrink-0 hover:text-white transition-colors"><X size={10} /></button>
             </span>
           ))}
         </div>
@@ -192,7 +205,7 @@ function TagList({ items = [], color = 'text-gray-400', bg = 'bg-gray-800/60' })
             ].filter(Boolean)
           : []
         return (
-          <span key={i} className={`text-[11px] px-2.5 py-1 rounded-full border border-gray-700/60 ${color} ${bg}`} title={detailParts.join(' · ')}>
+          <span key={i} className={`text-[11px] px-2.5 py-1 rounded-full border border-gray-700/60 max-w-full break-words ${color} ${bg}`} title={detailParts.join(' · ')}>
             {label}
           </span>
         )
@@ -233,21 +246,21 @@ function OverviewTab({ data, reference }) {
             const text = isRich ? (q.question ?? q.text ?? JSON.stringify(q)) : String(q)
             return (
               <div key={i} className="text-xs bg-gray-800/50 px-3.5 py-3 rounded-xl border border-gray-700/40 space-y-2">
-                <p className="text-gray-200 font-medium leading-relaxed">{text}</p>
+                <p className="text-gray-200 font-medium leading-relaxed break-words">{text}</p>
                 {isRich && q.side_a && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
                     <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
                       <p className="text-[10px] font-semibold text-blue-400 uppercase tracking-wide mb-1">Phe A</p>
-                      <p className="text-[11px] text-gray-400 leading-relaxed">{q.side_a}</p>
+                      <p className="text-[11px] text-gray-400 leading-relaxed break-words">{q.side_a}</p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-violet-500/10 border border-violet-500/20">
                       <p className="text-[10px] font-semibold text-violet-400 uppercase tracking-wide mb-1">Phe B</p>
-                      <p className="text-[11px] text-gray-400 leading-relaxed">{q.side_b}</p>
+                      <p className="text-[11px] text-gray-400 leading-relaxed break-words">{q.side_b}</p>
                     </div>
                   </div>
                 )}
                 {isRich && q.why_both_right && (
-                  <p className="text-[10px] text-amber-400/70 italic border-t border-gray-700/40 pt-2">
+                  <p className="text-[10px] text-amber-400/70 italic border-t border-gray-700/40 pt-2 break-words">
                     💡 {q.why_both_right}
                   </p>
                 )}
@@ -264,7 +277,7 @@ function OverviewTab({ data, reference }) {
       </Section>
 
       {/* Cấu hình phụ — grid 3 cột cân đối; items-start để section rỗng không giãn cao */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 items-start">
         <Section title="Pain Points hiện tại" icon={Heart} color="text-rose-400">
           <TagList items={profile.pain_points ?? []} color="text-rose-300" bg="bg-rose-500/10" />
         </Section>
@@ -276,7 +289,7 @@ function OverviewTab({ data, reference }) {
             {(reference?.red_lines ?? []).map((r, i) => (
               <div key={i} className="text-xs text-red-400/80 flex items-start gap-2">
                 <span className="text-red-500 shrink-0">❌</span>
-                <span>{typeof r === 'string' ? r : JSON.stringify(r)}</span>
+                <span className="break-words">{typeof r === 'string' ? r : (r?.label ?? JSON.stringify(r))}</span>
               </div>
             ))}
           </div>
@@ -286,7 +299,7 @@ function OverviewTab({ data, reference }) {
       {/* Cortisol mechanic */}
       {reference?.cortisol_mechanic && (
         <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15">
-          <p className="text-[11px] text-amber-400/80 leading-relaxed">
+          <p className="text-[11px] text-amber-400/80 leading-relaxed break-words">
             <strong className="text-amber-400">🧠 Cortisol Mechanic:</strong> {reference.cortisol_mechanic}
           </p>
         </div>
@@ -470,9 +483,13 @@ function ConfigTab({ universeId, data, onSaved }) {
 }
 
 // ─── Formula Tab ──────────────────────────────────────────────────────────────
+// /drama/reference → drama_formula_steps là 1 LIST [{step, name, rule, anti_pattern, cortisol_trigger, check}, ...]
+// còn DramaConfig.drama_formula (per-universe) là dict {step1_lovable, step2_threat, step3_duration, step4_loss}
+const FORMULA_STEP_KEY = { 1: 'step1_lovable', 2: 'step2_threat', 3: 'step3_duration', 4: 'step4_loss' }
+
 function FormulaTab({ profile, reference }) {
   const formula = profile?.drama_formula ?? {}
-  const refSteps = reference?.drama_formula_steps ?? {}
+  const refSteps = reference?.drama_formula_steps ?? []
   return (
     <div className="space-y-3">
       <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15">
@@ -481,27 +498,31 @@ function FormulaTab({ profile, reference }) {
           Mỗi bước phục vụ bước tiếp theo. Thiếu 1 bước = drama hời hợt.
         </p>
       </div>
-      {Object.keys(refSteps).length > 0 ? (
-        Object.entries(refSteps).map(([step, desc], idx) => (
-          <div key={step} className="p-4 rounded-2xl bg-gray-900 border border-gray-800">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold flex items-center justify-center shrink-0">
-                {idx + 1}
-              </span>
-              <span className="text-sm font-semibold text-amber-400 uppercase tracking-wide">
-                {step.replace(/_/g, ' ')}
-              </span>
-            </div>
-            <p className="text-xs text-gray-500 leading-relaxed mb-2">
-              {typeof desc === 'string' ? desc : (desc.description ?? JSON.stringify(desc))}
-            </p>
-            {formula[step] && (
-              <div className="text-xs text-gray-300 bg-gray-800/60 rounded-xl px-3 py-2 border-l-2 border-amber-500/40">
-                {typeof formula[step] === 'string' ? formula[step] : JSON.stringify(formula[step])}
+      {refSteps.length > 0 ? (
+        refSteps.map((s, idx) => {
+          const formulaKey = FORMULA_STEP_KEY[s.step] ?? `step${s.step ?? idx + 1}`
+          const configured = formula[formulaKey]
+          return (
+            <div key={s.step ?? idx} className="p-4 rounded-2xl bg-gray-900 border border-gray-800">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold flex items-center justify-center shrink-0">
+                  {s.step ?? idx + 1}
+                </span>
+                <span className="text-sm font-semibold text-amber-400 uppercase tracking-wide">
+                  {s.name ?? `Bước ${idx + 1}`}
+                </span>
               </div>
-            )}
-          </div>
-        ))
+              <p className="text-xs text-gray-500 leading-relaxed mb-2 break-words">
+                {s.rule ?? ''}
+              </p>
+              {configured && (
+                <div className="text-xs text-gray-300 bg-gray-800/60 rounded-xl px-3 py-2 border-l-2 border-amber-500/40 break-words">
+                  {typeof configured === 'string' ? configured : JSON.stringify(configured)}
+                </div>
+              )}
+            </div>
+          )
+        })
       ) : (
         <p className="text-sm text-gray-700 text-center py-8">Chưa có dữ liệu công thức từ backend</p>
       )}
@@ -521,7 +542,7 @@ function CatalogTab({ reference }) {
         <div className="space-y-3">
           {Object.entries(painCatalog).map(([group, items]) => (
             <div key={group}>
-              <p className="text-[10px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5">{group}</p>
+              <p className="text-[10px] font-semibold text-gray-600 uppercase tracking-wider mb-1.5 break-words">{group}</p>
               <TagList
                 items={Array.isArray(items) ? items : [String(items)]}
                 color="text-rose-300"
@@ -538,9 +559,9 @@ function CatalogTab({ reference }) {
         <div className="space-y-3">
           {Object.entries(controversyTypes).map(([type, desc]) => (
             <div key={type} className="p-3 rounded-xl bg-gray-800/40 border border-gray-700/50">
-              <p className="text-xs font-semibold text-violet-400 mb-1">{type.replace(/_/g, ' ')}</p>
-              <p className="text-xs text-gray-500 leading-relaxed">
-                {typeof desc === 'string' ? desc : JSON.stringify(desc)}
+              <p className="text-xs font-semibold text-violet-400 mb-1 break-words">{(desc && typeof desc === 'object' && desc.label) || type.replace(/_/g, ' ')}</p>
+              <p className="text-xs text-gray-500 leading-relaxed break-words">
+                {typeof desc === 'string' ? desc : (desc?.description ?? JSON.stringify(desc))}
               </p>
             </div>
           ))}
@@ -557,9 +578,9 @@ function CatalogTab({ reference }) {
                 {i + 1}
               </span>
               <div>
-                <p className="text-xs font-semibold text-blue-300">{check.replace(/_/g, ' ')}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
-                  {typeof desc === 'string' ? desc : JSON.stringify(desc)}
+                <p className="text-xs font-semibold text-blue-300 break-words">{(desc && typeof desc === 'object' && desc.question) || check.replace(/_/g, ' ')}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed break-words">
+                  {typeof desc === 'string' ? desc : (desc?.detail ?? JSON.stringify(desc))}
                 </p>
               </div>
             </div>
@@ -600,14 +621,14 @@ function GuideTab({ universeId }) {
 
   const renderContent = (content) => {
     if (typeof content === 'string') return (
-      <div className="text-xs text-gray-400 leading-relaxed whitespace-pre-wrap">{content}</div>
+      <div className="text-xs text-gray-400 leading-relaxed whitespace-pre-wrap break-words">{content}</div>
     )
     if (Array.isArray(content)) return (
       <ul className="space-y-1">
         {content.map((item, i) => (
           <li key={i} className="text-xs text-gray-400 flex items-start gap-2">
             <span className="text-violet-500 shrink-0 mt-0.5">•</span>
-            <span>{typeof item === 'string' ? item : JSON.stringify(item)}</span>
+            <span className="break-words">{typeof item === 'string' ? item : JSON.stringify(item)}</span>
           </li>
         ))}
       </ul>
@@ -628,7 +649,7 @@ function GuideTab({ universeId }) {
   return (
     <div className="space-y-3">
       {typeof guide === 'string' ? (
-        <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800 text-xs text-gray-400 whitespace-pre-wrap leading-relaxed">
+        <div className="p-4 rounded-2xl bg-gray-900 border border-gray-800 text-xs text-gray-400 whitespace-pre-wrap leading-relaxed break-words">
           {guide}
         </div>
       ) : (
@@ -767,7 +788,7 @@ function EvaluateTab({ universeId }) {
                     </span>
                     <ScoreBadge pass={pass} />
                   </div>
-                  {note && <p className="text-xs text-gray-500 leading-relaxed">{note}</p>}
+                  {note && <p className="text-xs text-gray-500 leading-relaxed break-words">{note}</p>}
                 </div>
               )
             })}
@@ -776,7 +797,7 @@ function EvaluateTab({ universeId }) {
             {result.notes && (
               <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
                 <p className="text-[10px] font-semibold text-amber-400 uppercase tracking-wide mb-1">💡 Gợi ý cải thiện từ AI</p>
-                <p className="text-xs text-gray-400 leading-relaxed">{result.notes}</p>
+                <p className="text-xs text-gray-400 leading-relaxed break-words">{result.notes}</p>
               </div>
             )}
 
@@ -787,7 +808,7 @@ function EvaluateTab({ universeId }) {
                 {result.red_line_violations.map((v, i) => (
                   <div key={i} className="text-xs text-red-400/80 flex items-start gap-2 mt-1">
                     <span className="shrink-0">•</span>
-                    <span>{typeof v === 'string' ? v : (v.message ?? JSON.stringify(v))}</span>
+                    <span className="break-words">{formatViolation(v)}</span>
                   </div>
                 ))}
               </div>
@@ -869,7 +890,7 @@ function ValidateTab({ universeId }) {
             {(result.violations ?? []).map((v, i) => (
               <div key={i} className="text-xs text-red-400/80 flex items-start gap-2 mt-1">
                 <span className="shrink-0">•</span>
-                <span>{typeof v === 'string' ? v : (v.message ?? JSON.stringify(v))}</span>
+                <span className="break-words">{formatViolation(v)}</span>
               </div>
             ))}
           </motion.div>
@@ -940,17 +961,17 @@ export default function DramaPage() {
     <div className="flex flex-col h-full bg-gray-950">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="px-4 py-2 sm:py-3 border-b border-gray-800 flex items-center justify-between shrink-0 flex-wrap gap-2">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-rose-600/20 flex items-center justify-center">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-6 h-6 rounded-lg bg-rose-600/20 flex items-center justify-center shrink-0">
             <Flame size={12} className="sm:size-[14px] text-rose-400" />
           </div>
-          <div>
-            <h1 className="text-xs sm:text-sm font-semibold text-white leading-none">Drama & Ý Kiến Trái Chiều</h1>
-            <p className="text-[9px] sm:text-[10px] text-gray-600 mt-0.5">Module 13 — Cortisol mechanic</p>
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-semibold text-white leading-none truncate">Drama & Ý Kiến Trái Chiều</h1>
+            <p className="text-[9px] sm:text-[10px] text-gray-600 mt-0.5 truncate">Module 13 — Cortisol mechanic</p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Universe selector */}
           {universes.length > 0 && (
             <Tooltip text="Chọn vũ trụ để xem và cấu hình drama profile" position="bottom" maxWidth={240}>
@@ -1010,7 +1031,7 @@ export default function DramaPage() {
           } position="bottom" maxWidth={260}>
             <button
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap min-h-[40px] shrink-0 ${
                 tab === t.id
                   ? 'bg-rose-600/20 text-rose-300 border border-rose-600/30'
                   : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'

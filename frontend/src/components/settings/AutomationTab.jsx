@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Clock, Database, GraduationCap, Rocket } from 'lucide-react'
+import { Clock, Database, Rocket } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSettings, NumberField, SaveBar, CARD } from './shared'
 
@@ -33,6 +33,7 @@ export default function AutomationTab() {
               onChange={v => set('ext_library_crawl_hours', v)}
               min={1} max={168} step={1}
               suffix='giờ/lần'
+              disabled={!isAdmin}
             />
             <NumberField
               label='Hết hạn check-in'
@@ -41,6 +42,7 @@ export default function AutomationTab() {
               onChange={v => set('checkin_overdue_days', v)}
               min={1} max={90} step={1}
               suffix='ngày'
+              disabled={!isAdmin}
             />
           </div>
         </motion.div>
@@ -62,6 +64,7 @@ export default function AutomationTab() {
               onChange={v => set('review_startup_delay_sec', v)}
               min={0} max={600} step={10}
               suffix='giây'
+              disabled={!isAdmin}
             />
             <NumberField
               label='Trend Monitor'
@@ -70,6 +73,7 @@ export default function AutomationTab() {
               onChange={v => set('trend_startup_delay_sec', v)}
               min={0} max={600} step={10}
               suffix='giây'
+              disabled={!isAdmin}
             />
             <NumberField
               label='Ext-Library Crawler'
@@ -78,6 +82,7 @@ export default function AutomationTab() {
               onChange={v => set('ext_library_startup_delay_sec', v)}
               min={0} max={600} step={10}
               suffix='giây'
+              disabled={!isAdmin}
             />
           </div>
         </motion.div>

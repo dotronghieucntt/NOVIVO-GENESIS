@@ -98,9 +98,12 @@ def actor_stats(
     actor_id: int,
     days:     int = Query(30, ge=1, le=365),
     db:       Session = Depends(get_db),
-    _=Depends(require_admin),
+    user=Depends(get_current_user),
 ):
-    """Actor stats + override accuracy warning."""
+    """Actor stats + override accuracy warning. Self-access allowed; others require admin."""
+    from models.user import UserRole
+    if actor_id != user.id and user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Admin only")
     return trail_service.get_actor_stats(db, actor_id, days=days)
 
 
@@ -115,7 +118,11 @@ def override_check(
     Before applying an override, check if this actor has a history
     of overrides leading to bad outcomes.
     Returns {warning: bool, message: str, accuracy_pct: float|null}.
+    Self-access allowed; checking another actor requires admin.
     """
+    from models.user import UserRole
+    if actor_id != user.id and user.role != UserRole.admin:
+        raise HTTPException(status_code=403, detail="Admin only")
     acc = trail_service.get_override_accuracy(db, actor_id)
     return acc
 
@@ -209,10 +216,15 @@ def auto_link(db: Session = Depends(get_db), _=Depends(require_admin)):
 def weekly_report(
     weeks_back: int = Query(0, ge=0, le=52),
     db: Session = Depends(get_db),
-    _=Depends(get_current_user),
+    user=Depends(get_current_user),
 ):
-    """Weekly activity report. weeks_back=0 → this week, 1 → last week, etc."""
-    return trail_service.weekly_report(db, weeks_back=weeks_back)
+    """
+    Weekly activity report. weeks_back=0 → this week, 1 → last week, etc.
+    Admins see the whole team's breakdown; non-admins only see their own summary.
+    """
+    from models.user import UserRole
+    only_actor_id = None if user.role == UserRole.admin else user.id
+    return trail_service.weekly_report(db, weeks_back=weeks_back, only_actor_id=only_actor_id)
 
 
 @router.get("/stats")

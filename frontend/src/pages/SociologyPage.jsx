@@ -66,7 +66,7 @@ const ISSUE_COLORS = [
 // Intensity range display
 function IntensityBar({ value, max = 10, color = 'bg-violet-500' }) {
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+    <div className="flex items-center gap-2">
       <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
         <div className={`h-full ${color} rounded-full transition-all`} style={{ width: `${(value / max) * 100}%` }} />
       </div>
@@ -160,23 +160,23 @@ function ConfigTab({ data, reference, universeId, onRefresh }) {
         </Tooltip>
         {primaryIssue && catalog[primaryIssue] && (
           <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-            className="text-xs text-amber-300/70 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 leading-relaxed">
+            className="text-xs text-amber-300/70 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 leading-relaxed break-words">
             {catalog[primaryIssue].why_powerful}
           </motion.div>
         )}
       </div>
 
       {/* Active issues header */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-          <Layers size={11} />
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5 min-w-0">
+          <Layers size={11} className="flex-shrink-0" />
           Vấn đề đang hoạt động ({activeCount}/7)
           <Tooltip text="Bật các vấn đề phù hợp với vũ trụ này. AI sẽ đảm bảo mỗi tập chạm vào ít nhất một vấn đề đang bật." maxWidth={260}>
-            <Info size={11} className="text-gray-600 cursor-help" />
+            <Info size={11} className="text-gray-600 cursor-help flex-shrink-0" />
           </Tooltip>
         </span>
         <Tooltip text="Lưu cấu hình — primary issue + tất cả issues đang bật vào database">
-          <button onClick={handleSave} disabled={saving} className={BTN_PRIMARY}>
+          <button onClick={handleSave} disabled={saving} className={`${BTN_PRIMARY} w-full sm:w-auto`}>
             <Save size={13} /> {saving ? 'Đang lưu…' : 'Lưu cấu hình'}
           </button>
         </Tooltip>
@@ -195,11 +195,11 @@ function ConfigTab({ data, reference, universeId, onRefresh }) {
               <div className="flex items-center gap-3 px-4 py-3">
                 <Tooltip text={iss.is_active ? 'Bật — vấn đề này đang được AI theo dõi' : 'Tắt — click để kích hoạt vấn đề này'}>
                   <button onClick={() => updateIssue(iss.issue_id, 'is_active', !iss.is_active)}
-                    className={`flex-shrink-0 transition-all ${iss.is_active ? col.icon : 'text-gray-700'}`}>
+                    className={`flex-shrink-0 transition-all max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center ${iss.is_active ? col.icon : 'text-gray-700'}`}>
                     {iss.is_active ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                   </button>
                 </Tooltip>
-                <span className="text-base">{cat.emoji ?? '📌'}</span>
+                <span className="text-base shrink-0">{cat.emoji ?? '📌'}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                     <span className={`text-sm font-semibold ${iss.is_active ? 'text-white' : 'text-gray-500'}`}>{cat.label ?? iss.issue_id}</span>
@@ -218,7 +218,7 @@ function ConfigTab({ data, reference, universeId, onRefresh }) {
                 {iss.is_active && (
                   <Tooltip text={isOpen ? 'Đóng cấu hình chi tiết' : 'Mở cấu hình: intensity, mapping vào vũ trụ này'} position="left">
                     <button onClick={() => setExpanded(isOpen ? null : iss.issue_id)}
-                      className="text-gray-600 hover:text-gray-400 transition-colors">
+                      className="text-gray-600 hover:text-gray-400 transition-colors shrink-0 max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center">
                       {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </button>
                   </Tooltip>
@@ -324,7 +324,7 @@ function CatalogTab({ reference }) {
                     {v.core_truth && (
                       <div>
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Sự thật cốt lõi</p>
-                        <p className="text-xs text-gray-300 leading-relaxed">{v.core_truth}</p>
+                        <p className="text-xs text-gray-300 leading-relaxed break-words">{v.core_truth}</p>
                       </div>
                     )}
                     {asArray(v.modern_manifestation).length > 0 && (
@@ -332,15 +332,15 @@ function CatalogTab({ reference }) {
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Biểu hiện hiện đại</p>
                         <ul className="space-y-1">
                           {asArray(v.modern_manifestation).map((m, i) => (
-                            <li key={i} className="text-xs text-gray-400 flex items-start gap-2">
-                              <span className={`mt-1 flex-shrink-0 w-1 h-1 rounded-full ${col.icon.replace('text-', 'bg-')}`} /> {m}
+                            <li key={i} className="text-xs text-gray-400 leading-relaxed flex items-start gap-2 min-w-0">
+                              <span className={`mt-1 flex-shrink-0 w-1 h-1 rounded-full ${col.icon.replace('text-', 'bg-')}`} /> <span className="break-words min-w-0">{m}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
                     )}
                     {v.universe_application && (
-                      <div className={`text-xs text-gray-300 rounded-xl px-3 py-2 leading-relaxed ${col.activeBg} border border-current/10`}>
+                      <div className={`text-xs text-gray-300 rounded-xl px-3 py-2 leading-relaxed break-words ${col.activeBg} border border-current/10`}>
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Áp vào Vũ trụ</p>
                         {v.universe_application}
                       </div>
@@ -405,8 +405,14 @@ function EvaluateTab({ universeId, onEvalComplete }) {
     try {
       const r = await sociologyApi.evaluate(universeId, { episode_num: epNum, script_text: text })
       setResult(r.data)
-      toast.success('AI đánh giá xong!', { duration: 3000 })
-      onEvalComplete?.()
+      // Backend returns 200 with { skipped: true, error } when the AI call itself
+      // failed (e.g. bad/empty response) — don't report that as a success.
+      if (r.data?.skipped) {
+        toast.error(r.data?.error || 'AI đánh giá thất bại — thử lại sau')
+      } else {
+        toast.success('AI đánh giá xong!', { duration: 3000 })
+        onEvalComplete?.()
+      }
     } catch { toast.error('Đánh giá thất bại') }
     finally { setLoading(false) }
   }
@@ -456,7 +462,7 @@ function EvaluateTab({ universeId, onEvalComplete }) {
                       <span className="text-sm font-bold text-white">{Number(result.depth_avg).toFixed(1)}/10</span>
                     )}
                   </div>
-                  {result.verdict_reason && <p className="text-xs text-gray-400 leading-relaxed">{result.verdict_reason}</p>}
+                  {result.verdict_reason && <p className="text-xs text-gray-400 leading-relaxed break-words">{result.verdict_reason}</p>}
                 </div>
               </div>
             )}
@@ -469,8 +475,8 @@ function EvaluateTab({ universeId, onEvalComplete }) {
                 </p>
                 {result.reflection_answers.map((ans, i) => (
                   <div key={i}>
-                    <p className="text-xs font-semibold text-gray-500 mb-0.5">{i + 1}. {REFLECTION_LABELS[i] ?? `Câu hỏi ${i + 1}`}</p>
-                    <p className="text-xs text-gray-300 leading-relaxed">{ans}</p>
+                    <p className="text-xs font-semibold text-gray-500 mb-0.5 break-words">{i + 1}. {REFLECTION_LABELS[i] ?? `Câu hỏi ${i + 1}`}</p>
+                    <p className="text-xs text-gray-300 leading-relaxed break-words">{ans}</p>
                   </div>
                 ))}
               </div>
@@ -486,18 +492,18 @@ function EvaluateTab({ universeId, onEvalComplete }) {
                   const col = ISSUE_COLORS[i % ISSUE_COLORS.length]
                   return (
                     <div key={i} className={`p-3 rounded-xl border ${col.ring}`}>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-semibold text-gray-200">{iss.issue_id?.replace(/_/g, ' ')}</span>
-                        <span className={`text-sm font-bold ${col.icon}`}>{iss.depth_score}/10</span>
+                      <div className="flex items-center justify-between flex-wrap gap-2 mb-1.5">
+                        <span className="text-xs font-semibold text-gray-200 truncate min-w-0">{iss.issue_id?.replace(/_/g, ' ')}</span>
+                        <span className={`text-sm font-bold shrink-0 ${col.icon}`}>{iss.depth_score}/10</span>
                       </div>
                       <IntensityBar value={iss.depth_score} color={col.icon.replace('text-', 'bg-')} />
                       {iss.evidence && (
-                        <p className="text-xs text-gray-400 mt-2 leading-relaxed">
+                        <p className="text-xs text-gray-400 mt-2 leading-relaxed break-words">
                           <span className="text-gray-600 font-semibold">Bằng chứng: </span>{iss.evidence}
                         </p>
                       )}
                       {iss.missing && (
-                        <p className="text-xs text-amber-400/70 mt-1 leading-relaxed">
+                        <p className="text-xs text-amber-400/70 mt-1 leading-relaxed break-words">
                           <span className="text-amber-500 font-semibold">⚠️ Thiếu: </span>{iss.missing}
                         </p>
                       )}
@@ -511,7 +517,7 @@ function EvaluateTab({ universeId, onEvalComplete }) {
             {result.audience_mirror && (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
                 <p className="text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">🧐 Khả năng chia sẻ</p>
-                <p className="text-xs text-gray-300 leading-relaxed">{result.audience_mirror}</p>
+                <p className="text-xs text-gray-300 leading-relaxed break-words">{result.audience_mirror}</p>
               </div>
             )}
 
@@ -519,7 +525,7 @@ function EvaluateTab({ universeId, onEvalComplete }) {
             {result.improvement && (
               <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3">
                 <p className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">💡 Cải thiện tập tiếp theo</p>
-                <p className="text-xs text-gray-300 leading-relaxed">{result.improvement}</p>
+                <p className="text-xs text-gray-300 leading-relaxed break-words">{result.improvement}</p>
               </div>
             )}
           </motion.div>
@@ -539,7 +545,7 @@ function HistoryTab({ universeId }) {
     setLoading(true)
     try {
       const r = await sociologyApi.evalLog(universeId)
-      setLog(r.data?.evaluations ?? r.data ?? [])
+      setLog(r.data?.evaluation_log ?? [])
     } catch {} finally { setLoading(false) }
   }, [universeId])
 
@@ -563,10 +569,10 @@ function HistoryTab({ universeId }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
         <p className="text-xs text-gray-600">{log.length} lượt đánh giá gần đây nhất</p>
         <Tooltip text="Làm mới lịch sử đánh giá" position="left">
-          <button onClick={load} className="p-1.5 rounded-lg border border-gray-700 text-gray-600 hover:text-white hover:bg-gray-800 transition-all">
+          <button onClick={load} className="p-1.5 rounded-lg border border-gray-700 text-gray-600 hover:text-white hover:bg-gray-800 transition-all max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center">
             <RefreshCw size={11} />
           </button>
         </Tooltip>
@@ -594,7 +600,7 @@ function HistoryTab({ universeId }) {
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-gray-600 mt-0.5">{timeAgo(entry.created_at)}</p>
+                <p className="text-xs text-gray-600 mt-0.5">{timeAgo(entry.recorded_at)}</p>
               </div>
               {score != null && (
                 <Tooltip text={`Điểm chiều sâu xã hội học: ${Number(score).toFixed(1)}/10`}>
@@ -616,8 +622,8 @@ function HistoryTab({ universeId }) {
                       <div className="space-y-3">
                         {entry.reflection_answers.map((ans, j) => (
                           <div key={j}>
-                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{REFLECTION_LABELS_HIST[j] ?? `Câu ${j+1}`}</p>
-                            <p className="text-xs text-gray-400 leading-relaxed mt-0.5">{ans}</p>
+                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide break-words">{REFLECTION_LABELS_HIST[j] ?? `Câu ${j+1}`}</p>
+                            <p className="text-xs text-gray-400 leading-relaxed mt-0.5 break-words">{ans}</p>
                           </div>
                         ))}
                       </div>
@@ -629,9 +635,9 @@ function HistoryTab({ universeId }) {
                         {issueScores.map((iss, j) => {
                           const col = ISSUE_COLORS[j % ISSUE_COLORS.length]
                           return (
-                            <div key={j} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                            <span className="text-xs text-gray-500 w-32 truncate">{iss.issue_id?.replace(/_/g, ' ')}</span>
-                              <div className="flex-1"><IntensityBar value={iss.depth_score ?? 0} color={col.icon.replace('text-', 'bg-')} /></div>
+                            <div key={j} className="flex items-center gap-2">
+                              <span className="text-xs text-gray-500 w-24 sm:w-32 truncate shrink-0">{iss.issue_id?.replace(/_/g, ' ')}</span>
+                              <div className="flex-1 min-w-0"><IntensityBar value={iss.depth_score ?? 0} color={col.icon.replace('text-', 'bg-')} /></div>
                             </div>
                           )
                         })}
@@ -639,12 +645,12 @@ function HistoryTab({ universeId }) {
                     )}
 
                     {entry.audience_mirror && (
-                      <p className="text-xs text-amber-300/70 bg-amber-500/5 border border-amber-500/15 rounded-lg px-3 py-2">
+                      <p className="text-xs text-amber-300/70 bg-amber-500/5 border border-amber-500/15 rounded-lg px-3 py-2 leading-relaxed break-words">
                         {entry.audience_mirror}
                       </p>
                     )}
                     {entry.improvement && (
-                      <p className="text-xs text-blue-300/70 bg-blue-500/5 border border-blue-500/15 rounded-lg px-3 py-2">
+                      <p className="text-xs text-blue-300/70 bg-blue-500/5 border border-blue-500/15 rounded-lg px-3 py-2 leading-relaxed break-words">
                         💡 {entry.improvement}
                       </p>
                     )}
@@ -686,10 +692,10 @@ function BlockPreview({ universeId }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-gray-800/80 flex-shrink-0 flex items-center justify-between">
-        <div>
+      <div className="px-4 py-3 border-b border-gray-800/80 flex-shrink-0 flex items-center justify-between flex-wrap gap-2">
+        <div className="min-w-0">
           <div className="text-xs font-bold text-gray-400 flex items-center gap-1.5">
-            <Zap size={11} className="text-violet-400" /> Orchestrator Block
+            <Zap size={11} className="text-violet-400 shrink-0" /> <span className="truncate min-w-0">Orchestrator Block</span>
             <Tooltip text="Đây là đoạn text được inject vào prompt Orchestrator — AI dùng để đảm bảo kịch bản phản chiếu đúng vấn đề xã hội học đã cấu hình." position="bottom" maxWidth={260}>
               <Info size={11} className="text-gray-600 cursor-help" />
             </Tooltip>
@@ -698,12 +704,12 @@ function BlockPreview({ universeId }) {
         </div>
         <div className="flex gap-1.5">
           <Tooltip text="Làm mới block từ server" position="left">
-            <button onClick={load} disabled={loading} className="p-1.5 rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all">
+            <button onClick={load} disabled={loading} className="p-1.5 rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center">
               <RefreshCw size={11} className={loading ? 'animate-spin' : ''} />
             </button>
           </Tooltip>
           <Tooltip text="Copy toàn bộ block để dùng thủ công" position="left">
-            <button onClick={copy} disabled={!block?.block} className="p-1.5 rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all disabled:opacity-30">
+            <button onClick={copy} disabled={!block?.block} className="p-1.5 rounded-lg border border-gray-700 text-gray-500 hover:text-white hover:bg-gray-800 transition-all disabled:opacity-30 max-lg:min-w-[44px] max-lg:min-h-[44px] max-lg:flex max-lg:items-center max-lg:justify-center">
               {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
             </button>
           </Tooltip>
@@ -728,7 +734,7 @@ function BlockPreview({ universeId }) {
           </div>
         )}
         {!loading && block?.has_content && (
-          <pre className="text-xs text-gray-400 leading-relaxed whitespace-pre-wrap font-mono bg-gray-950/60 rounded-xl border border-gray-800 p-3 select-all">
+          <pre className="text-xs text-gray-400 leading-relaxed whitespace-pre-wrap break-words font-mono bg-gray-950/60 rounded-xl border border-gray-800 p-3 select-all">
             {block.block}
           </pre>
         )}
@@ -783,8 +789,9 @@ export default function SociologyPage() {
     if (!universeId) return
     setAnalyzing(true)
     try {
-      const r = await sociologyApi.analyze(universeId)
-      setData(r.data)
+      await sociologyApi.analyze(universeId)
+      // analyze() trả về shape khác get_config() (thiếu issues_catalog) — reload để đồng bộ đúng shape
+      await load()
       setBlockKey(k => k + 1)
       toast.success('AI đã phân tích và map 7 vấn đề xã hội học vào vũ trụ này!')
     } catch { toast.error('Phân tích thất bại') }
@@ -803,21 +810,21 @@ export default function SociologyPage() {
     <div className="flex-1 flex flex-col lg:overflow-hidden">
       {/* ── Header ── */}
       <div className="sticky top-0 z-30 flex items-center justify-between px-4 py-2 sm:py-3 border-b border-gray-800/80 bg-gray-950/95 backdrop-blur-sm flex-shrink-0 flex-wrap gap-2">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-500/20">
             <Users size={15} className="sm:size-[17px] text-white" />
           </div>
-          <div>
-            <h1 className="text-sm sm:text-base font-bold text-white">Xã Hội Học — Module 15</h1>
-            <p className="text-[11px] sm:text-xs text-gray-500">7 vấn đề xã hội học bất biến · Biến nội dung thành tôn giáo số</p>
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-bold text-white truncate">Xã Hội Học — Module 15</h1>
+            <p className="text-[11px] sm:text-xs text-gray-500 truncate mobile-hide">7 vấn đề xã hội học bất biến · Biến nội dung thành tôn giáo số</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-nowrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Universe selector */}
           {universes.length > 0 && (
-            <Tooltip text="Chọn Universe để xem và cấu hình xã hội học" position="bottom">
-              <select className="px-3 py-2 bg-gray-950 border border-gray-700 rounded-xl text-sm text-gray-200 focus:outline-none focus:border-violet-500/50 transition-colors cursor-pointer min-w-[180px]"
+            <Tooltip text="Chọn Universe để xem và cấu hình xã hội học" position="bottom" className="w-full sm:w-auto">
+              <select className={`${SELECT} w-full sm:w-auto sm:min-w-[180px]`}
                 value={universeId} onChange={e => setUniverseId(e.target.value)}>
                 {universes.map(u => (
                   <option key={u.id} value={u.id}>{u.name ?? u.title ?? `Universe #${u.id}`}</option>
@@ -874,7 +881,7 @@ export default function SociologyPage() {
               {LEFT_TABS.map(({ key, label, icon: Icon, tip }) => (
                 <Tooltip key={key} text={tip} position="bottom" maxWidth={280}>
                   <button onClick={() => setTab(key)}
-                    className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${tab === key ? 'border-amber-400 text-amber-300' : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-700'}`}>
+                    className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs font-medium border-b-2 transition-all shrink-0 whitespace-nowrap ${tab === key ? 'border-amber-400 text-amber-300' : 'border-transparent text-gray-500 hover:text-gray-300 hover:border-gray-700'}`}>
                     <Icon size={12} /> {label}
                   </button>
                 </Tooltip>

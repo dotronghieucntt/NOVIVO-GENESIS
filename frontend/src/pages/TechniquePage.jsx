@@ -39,7 +39,7 @@ import { techniqueApi, universeApi } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import ReactMarkdown from 'react-markdown'
-import { asArray } from '@/lib/normalize'
+import { asArray, normalizeTextDeep } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
 import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, BTN_AMBER, ICON_BTN, LABEL } from '@/lib/uiTokens'
 
@@ -56,7 +56,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xó
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 md:p-5"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }} onClick={onCancel}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${danger ? 'bg-red-500/15' : 'bg-violet-500/15'}`}>
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
@@ -95,6 +95,8 @@ const NHOM_CONFIG = {
   chu_do_hoa:          { label: 'Chữ & đồ họa', icon: Type,    color: 'text-amber-400',   desc: 'Subtitle động, motion graphic, callout text theo nhịp' },
 }
 
+const normalizeTechniqueData = (value) => normalizeTextDeep(value)
+
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 function SkeletonCard() {
   return (
@@ -112,6 +114,7 @@ function SkeletonCard() {
 // ─── TechniqueCard ─────────────────────────────────────────────────────────────
 function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordResult, isAdmin }) {
   const [expanded, setExpanded] = useState(false)
+  const [copiedCmd, setCopiedCmd] = useState(null)
   const tangCfg  = TANG_CONFIG[technique.tang]  || TANG_CONFIG.ke_chuyen
   const nhomCfg  = NHOM_CONFIG[technique.nhom]  || {}
   const NhomIcon = nhomCfg.icon || Film
@@ -121,6 +124,13 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
     .filter(Boolean)
 
   const usedEntries = (technique.episodes_used || []).filter(e => e.episode_id || e.date).slice(-5).reverse()
+
+  const copyFfmpeg = (cmd, key) => {
+    navigator.clipboard.writeText(cmd)
+    setCopiedCmd(key)
+    setTimeout(() => setCopiedCmd(p => (p === key ? null : p)), 2000)
+    toast.success('Đã copy lệnh FFmpeg!')
+  }
 
   return (
     <motion.div layout className="rounded-xl border border-gray-800 bg-gray-900/60 p-3 sm:p-4 md:p-5 hover:border-gray-700 transition-colors">
@@ -164,7 +174,7 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
               </Tooltip>
             )}
           </div>
-          <h3 className="font-bold text-gray-200 text-sm leading-snug">{technique.name}</h3>
+          <h3 className="font-bold text-gray-200 text-sm leading-snug break-words">{technique.name}</h3>
           <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{technique.co_che}</p>
         </div>
         <div className="flex gap-1 flex-shrink-0">
@@ -218,7 +228,7 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
                   <div className="flex flex-wrap gap-1">
                     {asArray(technique.ket_hop_tot_voi).map(n => (
                       <Tooltip key={n} text={`Kết hợp hiệu quả với "${n}"`} position="top" maxWidth={180}>
-                        <span className="text-xs px-1.5 py-0.5 rounded-lg bg-violet-500/10 text-violet-400 cursor-default">{n}</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded-lg bg-violet-500/10 text-violet-400 cursor-default break-words">{n}</span>
                       </Tooltip>
                     ))}
                   </div>
@@ -229,7 +239,7 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
                   <span className="text-gray-500 font-semibold flex-shrink-0">Tránh dùng khi: </span>
                   <div className="flex flex-wrap gap-1">
                     {asArray(technique.khong_dung_voi).map(n => (
-                      <span key={n} className="text-xs px-1.5 py-0.5 rounded-lg bg-red-500/10 text-red-400">{n}</span>
+                      <span key={n} className="text-xs px-1.5 py-0.5 rounded-lg bg-red-500/10 text-red-400 break-words">{n}</span>
                     ))}
                   </div>
                 </div>
@@ -248,20 +258,20 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
                     const HIcon = hNhomCfg.icon || Film
                     return (
                       <div key={h.id} className="ml-2 mb-1.5 p-3 rounded-lg bg-purple-500/5 border border-purple-500/20">
-                        <p className="font-semibold text-purple-300 flex items-center gap-1.5">
+                        <p className="font-semibold text-purple-300 flex items-center flex-wrap gap-1.5">
                           <HIcon size={11} className={hNhomCfg.color || 'text-gray-400'} />
-                          {h.name}
+                          <span className="break-words">{h.name}</span>
                           <span className="text-xs text-gray-500">({hNhomCfg.label || h.nhom})</span>
                         </p>
                         <p className="text-gray-400 mt-0.5">{h.co_che}</p>
                         {h.ffmpeg_command && (
                           <div className="mt-1.5 bg-gray-900 rounded px-2 py-1.5 flex items-center gap-1.5">
                             <Code size={10} className="text-cyan-500 flex-shrink-0" />
-                            <code className="font-mono text-xs text-cyan-400 flex-1 truncate">{h.ffmpeg_command}</code>
+                            <code className="font-mono text-xs text-cyan-400 flex-1 min-w-0 truncate">{h.ffmpeg_command}</code>
                             <Tooltip text="Copy lệnh FFmpeg vào clipboard" position="left">
                               <button
                                 onClick={() => copyFfmpeg(h.ffmpeg_command, `trigger-${h.id}`)}
-                                className="p-0.5 rounded text-gray-600 hover:text-cyan-400 transition-colors flex-shrink-0">
+                                className="p-1.5 rounded text-gray-600 hover:text-cyan-400 transition-colors flex-shrink-0">
                                 {copiedCmd === `trigger-${h.id}` ? <Check size={10} className="text-green-400" /> : <Copy size={10} />}
                               </button>
                             </Tooltip>
@@ -288,7 +298,7 @@ function TechniqueCard({ technique, allTechniques, onDelete, onEdit, onRecordRes
                     <Tooltip text="Copy lệnh FFmpeg vào clipboard" position="left">
                       <button
                         onClick={() => copyFfmpeg(technique.ffmpeg_command, `direct-${technique.id}`)}
-                        className="p-1 rounded text-gray-600 hover:text-cyan-400 transition-colors flex-shrink-0">
+                        className="p-2 rounded text-gray-600 hover:text-cyan-400 transition-colors flex-shrink-0">
                         {copiedCmd === `direct-${technique.id}` ? <Check size={12} className="text-green-400" /> : <Copy size={12} />}
                       </button>
                     </Tooltip>
@@ -367,8 +377,8 @@ function TechniqueBot({ onSaved, universes }) {
     setLoading(true)
     try {
       const r = await techniqueApi.parse(text)
-      setDraft(r.data.draft)
-      const d = r.data.draft
+      const d = normalizeTechniqueData(r.data.draft)
+      setDraft(d)
       setMsgs(p => [...p, {
         role: 'ai',
         content: `**Phân tích xong!**\n\n**${d.name}** [${TANG_CONFIG[d.tang]?.label || d.tang} / ${NHOM_CONFIG[d.nhom]?.label || d.nhom}]\n\n*Cơ chế:* ${d.co_che}\n\nXem draft bên dưới, chỉnh sửa nếu cần rồi nhấn **Lưu**.`,
@@ -380,7 +390,7 @@ function TechniqueBot({ onSaved, universes }) {
 
   const confirmDraft = async () => {
     try {
-      await techniqueApi.confirm(draft, selectedUniverse ? parseInt(selectedUniverse) : null)
+      await techniqueApi.confirm(normalizeTechniqueData(draft), selectedUniverse ? parseInt(selectedUniverse) : null)
       toast.success('Đã lưu kỹ xảo vào kho!')
       setDraft(null)
       setMsgs(p => [...p, {
@@ -402,7 +412,7 @@ function TechniqueBot({ onSaved, universes }) {
               ${m.role === 'user' ? 'bg-amber-500/30 text-amber-300' : 'bg-violet-500/20 text-violet-300'}`}>
               {m.role === 'user' ? 'M' : <Bot size={11} />}
             </div>
-            <div className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed
+            <div className={`max-w-[82%] min-w-0 rounded-2xl px-3 py-2 text-xs leading-relaxed break-words
               ${m.role === 'user' ? 'bg-amber-500/15 rounded-tr-sm' : 'bg-gray-800/60 rounded-tl-sm'}`}>
               <ReactMarkdown components={{
                 p:      ({ children }) => <span className="block mb-1 last:mb-0">{children}</span>,
@@ -466,13 +476,13 @@ function TechniqueBot({ onSaved, universes }) {
                   v != null && v !== '' && (
                     <div key={k} className="flex gap-2 sm:gap-3 md:gap-4 text-xs">
                       <span className="text-gray-500 w-28 flex-shrink-0">{k}:</span>
-                      <span className="text-gray-300">{Array.isArray(v) ? v.join(', ') : String(v)}</span>
+                      <span className="text-gray-300 min-w-0 flex-1 break-words">{Array.isArray(v) ? v.join(', ') : String(v)}</span>
                     </div>
                   )
                 )}
               </div>
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-                <Tooltip text="Gán kỹ xảo vào vũ trụ cụ thể. Để trống = toàn cục (áp dụng cho tất cả)." position="top" maxWidth={240} className="w-full">
+                <Tooltip text="Gán kỹ xảo vào vũ trụ cụ thể. Để trống = toàn cục (áp dụng cho tất cả)." position="top" maxWidth={240} className="w-full sm:flex-1">
                   <select className={SELECT + ' text-xs flex-1 py-1.5'} value={selectedUniverse}
                     onChange={e => setSelectedUniverse(e.target.value)}>
                     <option value="">Toàn cầu</option>
@@ -497,14 +507,14 @@ function TechniqueBot({ onSaved, universes }) {
 
       {/* Sample prompts */}
       {msgs.length <= 2 && !draft && (
-        <div className="px-3 pt-2 pb-0 flex-shrink-0">
-          <p className="text-xs text-gray-600 mb-1.5 flex items-center gap-1">
+        <div className="px-3 pt-2 pb-2 flex-shrink-0 border-t border-gray-900/80 max-[620px]:hidden [@media(max-height:760px)]:hidden">
+          <p className="text-xs text-gray-600 mb-2 flex items-center gap-1">
             <Sparkles size={10} /> Thử nhanh (click để điền):
           </p>
-          <div className="flex flex-col gap-1 max-h-24 overflow-y-auto">
+          <div className="flex gap-2 overflow-x-auto overflow-y-hidden pb-1 pr-1 scrollbar-thin">
             {SAMPLE_PROMPTS.map((p, i) => (
               <button key={i} onClick={() => setInput(p)}
-                className="text-left text-xs text-gray-500 hover:text-gray-200 hover:bg-gray-800/60 px-2 py-1 rounded-lg transition-colors leading-snug truncate">
+                className="h-10 max-w-[230px] flex-shrink-0 truncate rounded-lg border border-gray-800 bg-gray-900/60 px-2.5 text-left text-xs leading-none text-gray-500 transition-colors hover:border-violet-500/30 hover:bg-gray-800/70 hover:text-gray-200">
                 {p}
               </button>
             ))}
@@ -513,9 +523,9 @@ function TechniqueBot({ onSaved, universes }) {
       )}
 
       {/* Input */}
-      <div className="border-t border-gray-800 p-3 flex gap-2 sm:gap-3 md:gap-4 flex-shrink-0">
+      <div className="border-t border-gray-800 bg-gray-950 px-3 pt-3 pb-6 lg:pb-7 flex gap-2 flex-shrink-0 shadow-[0_-18px_30px_rgba(0,0,0,0.35)]">
         <textarea
-          className={TEXTAREA + ' text-xs flex-1'}
+          className={TEXTAREA + ' text-xs flex-1 min-h-[44px] max-h-[88px]'}
           rows={2}
           placeholder="Mô tả kỹ xảo bạn vừa quan sát…"
           value={input}
@@ -523,7 +533,12 @@ function TechniqueBot({ onSaved, universes }) {
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
         />
         <Tooltip text="Gửi mô tả để AI phân tích và tạo draft (Enter để gửi nhanh)" position="left" maxWidth={200}>
-          <button onClick={send} disabled={loading || !input.trim()} className={BTN_PRIMARY + ' p-2.5 self-end flex-shrink-0'}>
+          <button
+            onClick={send}
+            disabled={loading || !input.trim()}
+            className="h-[44px] w-[44px] self-end flex-shrink-0 inline-flex items-center justify-center rounded-xl border border-violet-500/25 bg-violet-600/15 text-violet-300 hover:bg-violet-600/25 hover:text-white transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+            aria-label="Gửi mô tả kỹ xảo"
+          >
             <Send size={14} />
           </button>
         </Tooltip>
@@ -556,7 +571,7 @@ function QuerySimulator({ universes }) {
         scene_context: sceneContext || null,
         top_k:         topK,
       })
-      setResult(r.data)
+      setResult(normalizeTechniqueData(r.data))
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Lỗi query simulation')
     } finally { setLoading(false) }
@@ -696,8 +711,9 @@ function QuerySimulator({ universes }) {
                   <p className="text-xs font-semibold text-gray-100 mb-0.5">{t.name}</p>
                   <p className="text-xs text-gray-500 leading-relaxed">{t.co_che}</p>
                   {asArray(t.triggers_hau_ky).length > 0 && (
-                    <p className="text-xs text-purple-400 mt-1 flex items-center gap-1">
-                      <Link size={10} /> Trigger hậu kỳ: {t.triggers_hau_ky.join(', ')}
+                    <p className="text-xs text-purple-400 mt-1 flex items-start gap-1">
+                      <Link size={10} className="flex-shrink-0 mt-0.5" />
+                      <span className="min-w-0 break-words">Trigger hậu kỳ: {t.triggers_hau_ky.join(', ')}</span>
                     </p>
                   )}
                 </div>
@@ -712,10 +728,10 @@ function QuerySimulator({ universes }) {
 
             {result.block && (
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <span className="text-xs text-gray-500 font-semibold">Layer 6 Block inject vào Orchestrator:</span>
                   <Tooltip text="Copy toàn bộ Layer 6 block để paste vào prompt thử nghiệm" position="left">
-                    <button onClick={copyBlock} className={ICON_BTN + (copied ? ' text-green-400' : '')}>
+                    <button onClick={copyBlock} className={ICON_BTN + ' shrink-0' + (copied ? ' text-green-400' : '')}>
                       {copied ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </Tooltip>
@@ -811,7 +827,7 @@ function ManualCreatePanel({ universes, onSaved }) {
         ffmpeg_notes:    form.ffmpeg_notes    || null,
         universe_id:     form.universe_id ? parseInt(form.universe_id) : null,
       }
-      await techniqueApi.create(payload)
+      await techniqueApi.create(normalizeTechniqueData(payload))
       toast.success('Đã tạo kỹ xảo mới!')
       setForm(empty)
       onSaved()
@@ -1002,7 +1018,7 @@ function RecordResultModal({ technique, onClose, onSaved }) {
       if (commentReaction) payload.comment_reaction  = commentReaction
       const r = await techniqueApi.recordResult(technique.id, payload)
       toast.success('Đã cập nhật kết quả thực tế!')
-      onSaved(r.data)
+      onSaved(normalizeTechniqueData(r.data))
     } catch (e) {
       toast.error(e?.response?.data?.detail || 'Lỗi cập nhật')
     } finally { setSaving(false) }
@@ -1011,12 +1027,12 @@ function RecordResultModal({ technique, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 md:p-5" onClick={onClose}>
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-sm" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-2 sm:mb-4 md:mb-5">
-          <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4">
-            <TrendingUp size={14} className="text-yellow-400" /> Kết Quả Thực Tế
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-4 sm:p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 sm:mb-4 md:mb-5">
+          <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 truncate">
+            <TrendingUp size={14} className="text-yellow-400 shrink-0" /> Kết Quả Thực Tế
           </h3>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={ICON_BTN + ' shrink-0'}><X size={14} /></button>
         </div>
         <p className="text-xs text-gray-500 mb-2 sm:mb-4 md:mb-5">
           Kỹ xảo: <strong className="text-gray-100">{technique.name}</strong>
@@ -1122,8 +1138,8 @@ function EditTechniqueModal({ technique, onClose, onSaved }) {
         actual_retention_delta: form.actual_retention_delta ? parseFloat(form.actual_retention_delta) / 100 : null,
         comment_reaction: form.comment_reaction || null,
       }
-      const r = await techniqueApi.update(technique.id, payload)
-      onSaved(r.data)
+      const r = await techniqueApi.update(technique.id, normalizeTechniqueData(payload))
+      onSaved(normalizeTechniqueData(r.data))
     } catch { toast.error('Lỗi cập nhật') }
     finally { setSaving(false) }
   }
@@ -1134,14 +1150,14 @@ function EditTechniqueModal({ technique, onClose, onSaved }) {
         className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}>
 
-        <div className="flex items-center justify-between p-5 border-b border-gray-800 flex-shrink-0">
-          <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4">
-            <Edit2 size={14} className="text-amber-400" /> Chỉnh sửa Kỹ Xảo
+        <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5 border-b border-gray-800 flex-shrink-0">
+          <h3 className="font-bold text-sm flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0 truncate">
+            <Edit2 size={14} className="text-amber-400 shrink-0" /> Chỉnh sửa Kỹ Xảo
           </h3>
-          <button onClick={onClose} className={ICON_BTN}><X size={14} /></button>
+          <button onClick={onClose} className={ICON_BTN + ' shrink-0'}><X size={14} /></button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-3">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
           {/* Tang + Nhom + is_active */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 md:gap-4 items-end">
             <div className="flex-1">
@@ -1250,7 +1266,7 @@ function EditTechniqueModal({ technique, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="flex gap-3 p-5 border-t border-gray-800 flex-shrink-0">
+        <div className="flex gap-3 p-4 sm:p-5 border-t border-gray-800 flex-shrink-0">
           <Tooltip text="Lưu tất cả thay đổi và re-index ChromaDB" position="top">
             <button onClick={save} disabled={saving} className={BTN_PRIMARY + ' flex-1'}>
               {saving ? <RefreshCw size={13} className="animate-spin" /> : <Check size={13} />}
@@ -1280,7 +1296,10 @@ export default function TechniquePage() {
   const [recordTarget,   setRecordTarget]   = useState(null)
   const [reindexing,     setReindexing]     = useState(false)
   const [deleteTarget,   setDeleteTarget]   = useState(null)
-  const [rightTab,       setRightTab]       = useState('bot')  // 'bot' | 'query' | 'create'
+  // 'bot' (AI Nhập) and 'create' both hit require_admin endpoints on the backend
+  // (/technique/chatbot/* and POST /technique/) — default staff to 'query', the
+  // one tab they can actually use, instead of landing on a tab that will 403.
+  const [rightTab,       setRightTab]       = useState(isAdmin ? 'bot' : 'query')  // 'bot' | 'query' | 'create'
   const [sortBy,         setSortBy]         = useState('default')  // 'default'|'name'|'retention'|'use_count'|'newest'
   const [activeOnly,     setActiveOnly]     = useState(true)
   const [showRightPanel, setShowRightPanel] = useState(false)
@@ -1298,9 +1317,9 @@ export default function TechniquePage() {
         techniqueApi.stats(),
         universeApi.listUniverses(),
       ])
-      setTechniques(tl.data ?? [])
+      setTechniques((tl.data ?? []).map(normalizeTechniqueData))
       if (st.data) setStats(st.data)
-      setUniverses(ul.data ?? [])
+      setUniverses((ul.data ?? []).map(normalizeTechniqueData))
     } catch { toast.error('Không thể tải dữ liệu') }
     finally { setLoading(false) }
   }, [filterTang, filterNhom, filterUniverse, activeOnly])
@@ -1352,10 +1371,15 @@ export default function TechniquePage() {
 
   const RIGHT_TABS = [
     {
+      // Backend /technique/chatbot/parse + /confirm are both require_admin —
+      // gate the tab the same way as 'create' so staff don't hit a silent 403.
       id: 'bot',
       icon: <Bot size={12} />,
       label: 'AI Nhập',
-      tooltip: 'Mô tả kỹ xảo bằng ngôn ngữ tự nhiên — AI parse thành JSON cấu trúc để lưu vào kho',
+      adminOnly: true,
+      tooltip: isAdmin
+        ? 'Mô tả kỹ xảo bằng ngôn ngữ tự nhiên — AI parse thành JSON cấu trúc để lưu vào kho'
+        : 'Chỉ Admin mới có quyền nhập kỹ xảo bằng AI',
     },
     {
       id: 'query',
@@ -1367,6 +1391,7 @@ export default function TechniquePage() {
       id: 'create',
       icon: <Plus size={12} />,
       label: 'Tạo Thủ Công',
+      adminOnly: true,
       tooltip: isAdmin
         ? 'Điền form đầy đủ để tạo kỹ xảo trực tiếp — không qua AI parse'
         : 'Chỉ Admin mới có quyền tạo thủ công',
@@ -1392,9 +1417,6 @@ export default function TechniquePage() {
                     Layer 6 / 6
                   </span>
                 </Tooltip>
-                <span className="text-[10px] font-bold text-green-400 bg-green-500/15 border border-green-500/30 px-1.5 py-0.5 rounded-full cursor-default flex items-center gap-1 flex-shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block animate-pulse" /> UPDATE 05/07
-                </span>
               </div>
               <p className="text-xs text-gray-500">Thư viện kỹ xảo điện ảnh — kể chuyện (A) + hậu kỳ (B)</p>
             </div>
@@ -1424,10 +1446,10 @@ export default function TechniquePage() {
                 const SIcon = s.icon
                 return (
                   <div key={s.label} title={s.tooltip}
-                    className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-5 py-3.5 sm:py-4 bg-gray-950 hover:bg-gray-900 cursor-default transition-colors min-w-0">
+                    className="flex items-center gap-2 px-3 sm:px-4 py-3.5 sm:py-4 bg-gray-950 hover:bg-gray-900 cursor-default transition-colors min-w-0">
                     <SIcon size={16} className={`${s.color} opacity-60 flex-shrink-0`} />
-                    <span className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none flex-shrink-0 ${s.color}`}>{s.val}</span>
-                    <span className="text-xs sm:text-sm text-gray-400 font-medium leading-tight truncate">{s.label}</span>
+                    <span className={`text-2xl lg:text-[28px] font-bold tabular-nums leading-none flex-shrink-0 ${s.color}`}>{s.val}</span>
+                    <span className="text-xs sm:text-sm text-gray-400 font-medium leading-tight min-w-0 break-words">{s.label}</span>
                   </div>
                 )
               })}
@@ -1509,7 +1531,7 @@ export default function TechniquePage() {
           </div>
 
           {!loading && (
-            <p className="text-xs text-gray-600 mt-2">
+            <p className="text-xs text-gray-600 mt-2 break-words">
               {filtered.length} kỹ xảo{search ? ` khớp với "${search}"` : ''}{!activeOnly ? ' (gồm đã tắt)' : ''}
             </p>
           )}
@@ -1524,7 +1546,7 @@ export default function TechniquePage() {
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 text-gray-600">
               <Film size={40} className="mx-auto mb-3 opacity-20" />
-              <p className="text-sm">{search ? `Không tìm thấy "${search}"` : 'Chưa có kỹ xảo nào.'}</p>
+              <p className="text-sm break-words">{search ? `Không tìm thấy "${search}"` : 'Chưa có kỹ xảo nào.'}</p>
               {!search && (
                 <p className="text-xs mt-1">
                   Dùng <span className="text-amber-400 font-semibold">AI Nhập</span> hoặc
@@ -1543,7 +1565,7 @@ export default function TechniquePage() {
                       TẦNG A — KỂ CHUYỆN ({keChuyenList.length})
                     </p>
                   </Tooltip>
-                  <div className="flex flex-col gap-2 sm:gap-3 md:gap-4">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 sm:gap-3 md:gap-4 items-start">
                     {keChuyenList.map(t => (
                       <TechniqueCard key={t.id} technique={t} allTechniques={techniques}
                         onDelete={id => setDeleteTarget(id)} onEdit={setEditTechnique}
@@ -1561,7 +1583,7 @@ export default function TechniquePage() {
                       TẦNG B — HẬU KỲ ({hauKyList.length})
                     </p>
                   </Tooltip>
-                  <div className="flex flex-col gap-2 sm:gap-3 md:gap-4">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 sm:gap-3 md:gap-4 items-start">
                     {hauKyList.map(t => (
                       <TechniqueCard key={t.id} technique={t} allTechniques={techniques}
                         onDelete={id => setDeleteTarget(id)} onEdit={setEditTechnique}
@@ -1577,17 +1599,27 @@ export default function TechniquePage() {
 
       {/* ─── RIGHT — 3-tab panel ─── */}
       <div className={`${showRightPanel ? "flex" : "hidden"} lg:flex w-full lg:w-[440px] flex-col bg-gray-950 lg:flex-shrink-0`}>
+        <div className="lg:hidden flex items-center justify-between border-b border-gray-800 px-3 py-2 flex-shrink-0">
+          <button
+            onClick={() => setShowRightPanel(false)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/70 px-2.5 py-1.5 text-xs font-semibold text-gray-300 hover:text-white hover:border-violet-500/40 transition-colors"
+          >
+            <ChevronRight size={13} className="rotate-180 text-violet-400" />
+            Thư viện
+          </button>
+          <span className="text-xs font-bold uppercase tracking-wide text-violet-300">Layer 6 Tools</span>
+        </div>
         {/* Tab bar */}
-        <div className="flex border-b border-gray-800 flex-shrink-0">
+        <div className="flex border-b border-gray-800 flex-shrink-0 overflow-x-auto scrollbar-hide">
           {RIGHT_TABS.map(tab => (
-            <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260}>
+            <Tooltip key={tab.id} text={tab.tooltip} position="bottom" maxWidth={260} className="flex-1 min-w-[125px]">
               <button
-                onClick={() => { if (tab.id !== 'create' || isAdmin) setRightTab(tab.id) }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-colors border-b-2 ${
+                onClick={() => { if (!tab.adminOnly || isAdmin) setRightTab(tab.id) }}
+                className={`min-w-[125px] flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-colors border-b-2 whitespace-nowrap ${
                   rightTab === tab.id
                     ? 'text-violet-400 border-violet-400 bg-violet-500/5'
                     : 'text-gray-500 border-transparent hover:text-gray-300 hover:bg-gray-900'
-                } ${tab.id === 'create' && !isAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
+                } ${tab.adminOnly && !isAdmin ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
                 {tab.icon} {tab.label}
               </button>
             </Tooltip>
@@ -1596,7 +1628,14 @@ export default function TechniquePage() {
 
         {/* Tab content */}
         <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-          {rightTab === 'bot'    && <TechniqueBot onSaved={reload} universes={universes} />}
+          {rightTab === 'bot'    && (isAdmin ? <TechniqueBot onSaved={reload} universes={universes} /> : (
+            <div className="flex-1 flex items-center justify-center text-gray-600 text-sm p-8 text-center">
+              <div>
+                <Bot size={40} className="mx-auto mb-3 opacity-20" />
+                <p>Chức năng này chỉ dành cho Admin.</p>
+              </div>
+            </div>
+          ))}
           {rightTab === 'query'  && <QuerySimulator universes={universes} />}
           {rightTab === 'create' && isAdmin  && <ManualCreatePanel universes={universes} onSaved={reload} />}
           {rightTab === 'create' && !isAdmin && (
@@ -1626,7 +1665,8 @@ export default function TechniquePage() {
         {editTechnique && (
           <EditTechniqueModal technique={editTechnique} onClose={() => setEditTechnique(null)}
             onSaved={(updated) => {
-              setTechniques(p => p.map(t => t.id === updated.id ? updated : t))
+              const normalized = normalizeTechniqueData(updated)
+              setTechniques(p => p.map(t => t.id === normalized.id ? normalized : t))
               setEditTechnique(null)
               toast.success('Đã cập nhật kỹ xảo')
             }} />
@@ -1637,7 +1677,8 @@ export default function TechniquePage() {
         {recordTarget && (
           <RecordResultModal technique={recordTarget} onClose={() => setRecordTarget(null)}
             onSaved={(updated) => {
-              setTechniques(p => p.map(t => t.id === updated.id ? updated : t))
+              const normalized = normalizeTechniqueData(updated)
+              setTechniques(p => p.map(t => t.id === normalized.id ? normalized : t))
               setRecordTarget(null)
             }} />
         )}

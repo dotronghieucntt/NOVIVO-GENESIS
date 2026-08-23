@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Society Service (Xã Hội Vạn Vật — Module 4)
+NOVIVO GENESIS Universe Engine — Society Service (Xã Hội Vạn Vật — Module 4)
 
 This is the 4th prompt layer. The complete 4-layer architecture:
 
@@ -234,8 +234,15 @@ def upsert_society(
     enemy_internal: Optional[str] = None,
     enemy_invisible: Optional[str] = None,
     prophet_description: Optional[str] = None,
+    commit: bool = True,
 ) -> UniverseSociety:
-    """Create or update the society for a universe. Only provided fields are updated."""
+    """
+    Create or update the society for a universe. Only provided fields are updated.
+
+    commit=False lets a caller (e.g. apply_template) batch this write together
+    with other writes in a single outer transaction for real atomicity — the
+    caller is then responsible for calling db.commit() (or db.rollback()).
+    """
     universe = db.query(Universe).filter(Universe.id == universe_id).first()
     if not universe:
         raise ValueError(f"Universe {universe_id} not found")
@@ -266,8 +273,9 @@ def upsert_society(
         soc.prophet_description = prophet_description
 
     soc.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(soc)
+    if commit:
+        db.commit()
+        db.refresh(soc)
     return soc
 
 
@@ -298,8 +306,15 @@ def upsert_character(
     last_status: Optional[str] = None,
     is_alive: bool = True,
     metadata: Optional[dict] = None,
+    commit: bool = True,
 ) -> "UniverseCharacter":
-    """Create a new character or update an existing one (by id)."""
+    """
+    Create a new character or update an existing one (by id).
+
+    commit=False lets a caller (e.g. apply_template) batch this write together
+    with other writes in a single outer transaction for real atomicity — the
+    caller is then responsible for calling db.commit() (or db.rollback()).
+    """
     from models.universe import UniverseCharacter, CharacterRole
     # Validate role
     try:
@@ -331,8 +346,9 @@ def upsert_character(
     if metadata is not None:
         char.metadata_ = metadata
 
-    db.commit()
-    db.refresh(char)
+    if commit:
+        db.commit()
+        db.refresh(char)
     return char
 
 

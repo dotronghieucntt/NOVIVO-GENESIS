@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Giá Trị & Chân Lý (Values & Truth Layer)
+NOVIVO GENESIS Universe Engine — Giá Trị & Chân Lý (Values & Truth Layer)
 
 This module encodes the "conscience layer" of every universe. Content generated
 by the Orchestrator must pass 3 mandatory value questions before being approved.

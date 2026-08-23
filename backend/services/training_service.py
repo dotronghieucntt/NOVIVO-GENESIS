@@ -1,5 +1,5 @@
 """
-NOVIVO Training Chatbot Service
+NOVIVO GENESIS Training Chatbot Service
 3-phase flow:
   Pha 1 — Multi-turn conversation: bot collects info via probing questions
   Pha 2 — Structured extraction: parse chat → JSON (rules, lore, styles)
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 # SYSTEM PROMPTS
 # ──────────────────────────────────────────────
 
-_COLLECTOR_SYSTEM = """Mày là NOVIVO Training Bot — trợ lý huấn luyện AI chuyên khai thác ý tưởng sáng tạo.
+_COLLECTOR_SYSTEM = """Mày là NOVIVO GENESIS Training Bot — trợ lý huấn luyện AI chuyên khai thác ý tưởng sáng tạo.
 
 NHIỆM VỤ:
 - Hỏi chuyện tự nhiên như một creative director đang brainstorm với chủ dự án

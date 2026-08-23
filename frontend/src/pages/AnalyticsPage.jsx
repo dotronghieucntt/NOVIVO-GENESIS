@@ -13,14 +13,14 @@ import {
   BarChart2, TrendingUp, AlertTriangle, Bot, RefreshCw,
   Send, Eye, Zap, Trophy, AlertOctagon,
   Database, Search, RotateCcw, ChevronDown, ChevronRight, CheckCircle,
-  Clock, Cpu, Loader2,
+  Clock, Cpu, Loader2, Link2, Youtube, Trash2, Pause, Play, FileText,
 } from 'lucide-react'
-import { universeApi, orchestratorApi, analyticsApi } from '@/lib/api'
+import { universeApi, orchestratorApi, analyticsApi, linkTrackerApi } from '@/lib/api'
 import { asArray, unwrapList } from '@/lib/normalize'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, LABEL, CARD } from '@/lib/uiTokens'
+import { INPUT, INPUT_LG, TEXTAREA, SELECT, BTN_PRIMARY, BTN_GHOST, LABEL, CARD } from '@/lib/uiTokens'
 
 // ─── Style tokens — import từ @/lib/uiTokens ───
 
@@ -41,7 +41,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3 mb-2 sm:mb-4 md:mb-5">
@@ -49,7 +49,7 @@ function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xá
             <AlertTriangle size={20} className={danger ? 'text-red-400' : 'text-violet-400'} />
           </div>
           <h3 className="text-sm font-semibold text-white text-center">{title}</h3>
-          <p className="text-xs text-gray-500 text-center leading-relaxed">{message}</p>
+          <p className="text-xs text-gray-500 text-center leading-relaxed break-words">{message}</p>
         </div>
         <div className="flex gap-2 sm:gap-3 md:gap-4">
           <button onClick={onCancel} className={`flex-1 ${BTN_GHOST}`}>Hủy</button>
@@ -78,7 +78,7 @@ function StatCard({ label, value, icon: Icon, color = 'text-violet-400' }) {
   return (
     <div className={`${CARD} text-center`}>
       {Icon && <Icon size={18} className={`mx-auto mb-2 ${color}`} />}
-      <p className={`text-xl sm:text-2xl font-bold ${color}`}>{value ?? '—'}</p>
+      <p className={`text-xl sm:text-2xl font-bold break-words ${color}`}>{value ?? '—'}</p>
       <p className="text-xs text-gray-500 mt-1">{label}</p>
     </div>
   )
@@ -113,20 +113,20 @@ function CorrectionLog({ log }) {
             {log.applied
               ? <CheckCircle size={12} className="text-emerald-400 shrink-0" />
               : <Clock size={12} className="text-yellow-400 shrink-0" />}
-            <span className="text-xs font-semibold text-gray-200 truncate">{log.rule_changed || 'Thay đổi quy tắc'}</span>
+            <span className="text-xs font-semibold text-gray-200 truncate min-w-0">{log.rule_changed || 'Thay đổi quy tắc'}</span>
           </div>
-          <p className="text-xs text-gray-400 leading-relaxed">{log.analysis}</p>
+          <p className="text-xs text-gray-400 leading-relaxed break-words">{log.analysis}</p>
           {(log.old_value !== undefined && log.new_value !== undefined) && (
             <p className="text-xs mt-1">
-              <span className="text-red-400">{log.old_value != null ? (typeof log.old_value === 'object' ? JSON.stringify(log.old_value) : String(log.old_value)) : '—'}</span>
+              <span className="text-red-400 break-all">{log.old_value != null ? (typeof log.old_value === 'object' ? JSON.stringify(log.old_value) : String(log.old_value)) : '—'}</span>
               {' → '}
-              <span className="text-emerald-400">{log.new_value != null ? (typeof log.new_value === 'object' ? JSON.stringify(log.new_value) : String(log.new_value)) : '—'}</span>
+              <span className="text-emerald-400 break-all">{log.new_value != null ? (typeof log.new_value === 'object' ? JSON.stringify(log.new_value) : String(log.new_value)) : '—'}</span>
             </p>
           )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 ml-3 shrink-0">
           <span className="text-xs text-gray-500">{new Date(log.created_at).toLocaleDateString('vi-VN')}</span>
-          <button onClick={() => setOpen(v => !v)} className="text-gray-500 hover:text-gray-200">
+          <button onClick={() => setOpen(v => !v)} className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200 hover:bg-gray-800 transition-all">
             {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </button>
         </div>
@@ -159,11 +159,11 @@ function EpisodeMetricsHistory({ episode, onClose }) {
 
   return (
     <div className={CARD}>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-bold text-sm text-white">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <h3 className="font-bold text-sm text-white min-w-0 truncate">
           Lịch Sử Metrics — Tập {episode.episode_number}: {episode.title || '(chưa tên)'}
         </h3>
-        <button onClick={onClose} className="text-gray-500 hover:text-gray-200 text-xs">✕ Đóng</button>
+        <button onClick={onClose} className="px-2 py-1.5 rounded-lg text-gray-500 hover:text-gray-200 hover:bg-gray-800 text-xs shrink-0 transition-all">✕ Đóng</button>
       </div>
       {loading ? (
         <div className="space-y-2 sm:space-y-3 md:space-y-4">{[1,2].map(i => <div key={i} className="h-10 animate-pulse bg-gray-800 rounded-xl" />)}</div>
@@ -270,9 +270,9 @@ function MemoryPanel({ isAdmin, selectedUniverse }) {
           ) : stats ? (
             <div className="space-y-1 text-xs">
               {Object.entries(stats).map(([k, v]) => (
-                <div key={k} className="flex justify-between py-1.5 border-b border-gray-800 last:border-0">
-                  <span className="text-gray-400">{k}</span>
-                  <span className="text-gray-200 font-mono">{typeof v === 'object' ? (Array.isArray(v) ? `[${v.length} items]` : JSON.stringify(v)) : String(v)}</span>
+                <div key={k} className="flex justify-between gap-2 py-1.5 border-b border-gray-800 last:border-0">
+                  <span className="text-gray-400 shrink-0">{k}</span>
+                  <span className="text-gray-200 font-mono text-right break-all min-w-0">{typeof v === 'object' ? (Array.isArray(v) ? `[${v.length} items]` : JSON.stringify(v)) : String(v)}</span>
                 </div>
               ))}
             </div>
@@ -312,7 +312,7 @@ function MemoryPanel({ isAdmin, selectedUniverse }) {
         </h3>
         <div className="flex gap-2 sm:gap-3 md:gap-4 mb-2 sm:mb-4 md:mb-5">
           <input
-            className={INPUT}
+            className={`${INPUT_LG} flex-1 min-w-0`}
             placeholder="Nhập câu hỏi về bộ nhớ vũ trụ…"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -335,7 +335,7 @@ function MemoryPanel({ isAdmin, selectedUniverse }) {
                     <span className="text-purple-400 font-semibold">{r.doc_type || 'doc'}</span>
                     {r.distance != null && <span className="text-gray-500 font-mono">d={r.distance.toFixed(3)}</span>}
                   </div>
-                  <p className="text-gray-400 leading-relaxed line-clamp-4">{r.content ?? r.text ?? r.title ?? r.description ?? r.doc_type ?? '[Không có nội dung]'}</p>
+                  <p className="text-gray-400 leading-relaxed line-clamp-4 break-words">{r.content ?? r.text ?? r.title ?? r.description ?? r.doc_type ?? '[Không có nội dung]'}</p>
                 </div>
               ))}
             </div>
@@ -447,9 +447,230 @@ function MetricIngestForm({ episodes, onIngested }) {
   )
 }
 
+// ─── LinkTrackerPanel ─────────────────────────────────────────────────────────
+const PLATFORM_META = {
+  youtube:   { icon: Youtube,   label: 'YouTube',   color: 'text-red-400' },
+  tiktok:    { icon: Link2,     label: 'TikTok',    color: 'text-pink-400' },
+  facebook:  { icon: Link2,     label: 'Facebook',  color: 'text-blue-400' },
+  instagram: { icon: Link2,     label: 'Instagram', color: 'text-purple-400' },
+  article:   { icon: FileText,  label: 'Bài viết',  color: 'text-gray-400' },
+  unknown:   { icon: Link2,     label: 'Link',      color: 'text-gray-400' },
+}
+const KIND_LABEL = { own: 'Video của mình', competitor: 'Đối thủ / Viral', script: 'Kịch bản / Text' }
+
+function LinkCard({ link, universes, onChanged }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const meta = PLATFORM_META[link.platform] || PLATFORM_META.unknown
+  const Icon = meta.icon
+  const latest = link.latest_lesson
+
+  const handleReanalyze = async () => {
+    setBusy(true)
+    try {
+      await linkTrackerApi.reanalyze(link.id)
+      toast.success('Đã phân tích lại!')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi phân tích lại') }
+    finally { setBusy(false) }
+  }
+  const handleToggleStatus = async () => {
+    const next = link.status === 'active' ? 'paused' : 'active'
+    try {
+      await linkTrackerApi.update(link.id, { status: next })
+      toast.success(next === 'active' ? 'Đã tiếp tục theo dõi' : 'Đã tạm dừng')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi') }
+  }
+  const handleDelete = async () => {
+    setConfirmDelete(false)
+    try {
+      await linkTrackerApi.remove(link.id)
+      toast.success('Đã xóa')
+      onChanged()
+    } catch (e) { toast.error(e?.response?.data?.detail || 'Lỗi') }
+  }
+
+  const scoreColor = latest?.score == null ? 'text-gray-500' : latest.score >= 7 ? 'text-emerald-400' : latest.score >= 5 ? 'text-yellow-400' : 'text-red-400'
+
+  return (
+    <div className={`${CARD} ${link.status !== 'active' ? 'opacity-60' : ''}`}>
+      <div className="flex items-start gap-2 sm:gap-3">
+        <div className="mt-0.5 shrink-0"><Icon size={16} className={meta.color} /></div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-0.5">
+            <span className="text-xs sm:text-sm font-semibold text-gray-100 truncate min-w-0">{link.title || '(chưa có tiêu đề)'}</span>
+            {latest?.score != null && (
+              <span className={`text-xs font-bold ${scoreColor}`}>{latest.score}/10</span>
+            )}
+          </div>
+          <a href={link.url} target="_blank" rel="noreferrer"
+             className="text-xs text-gray-500 hover:text-violet-400 truncate block max-w-full">{link.url}</a>
+          <div className="flex items-center gap-2 sm:gap-3 mt-1 flex-wrap text-xs text-gray-600">
+            <span className={`px-1.5 py-0.5 rounded ${link.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-gray-500/10 text-gray-400'}`}>
+              {link.status === 'active' ? 'Đang theo dõi' : 'Đã tạm dừng'}
+            </span>
+            <span>{KIND_LABEL[link.kind] || link.kind}</span>
+            {link.last_analyzed_at && <span>• AI xem: {new Date(link.last_analyzed_at).toLocaleDateString('vi-VN')}</span>}
+            {link.last_error && <span className="text-red-500">• {link.last_error.slice(0, 40)}</span>}
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Tooltip text="AI xem lại transcript & rút bài học mới" position="bottom" maxWidth={200}>
+            <button onClick={handleReanalyze} disabled={busy}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-violet-400 hover:bg-gray-800 transition-all disabled:opacity-40">
+              {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            </button>
+          </Tooltip>
+          <Tooltip text={link.status === 'active' ? 'Tạm dừng theo dõi' : 'Tiếp tục theo dõi'} position="bottom">
+            <button onClick={handleToggleStatus} className="p-1.5 rounded-lg text-gray-400 hover:text-yellow-400 hover:bg-gray-800 transition-all">
+              {link.status === 'active' ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+          </Tooltip>
+          <Tooltip text="Xóa" position="bottom">
+            <button onClick={() => setConfirmDelete(true)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-gray-800 transition-all">
+              <Trash2 size={13} />
+            </button>
+          </Tooltip>
+          {latest?.analysis && (
+            <button onClick={() => setOpen(v => !v)} className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200">
+              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
+        </div>
+      </div>
+      {open && latest && (
+        <div className="mt-3 border-t border-gray-800 pt-3 space-y-2">
+          <p className="text-xs text-gray-300 leading-relaxed break-words">{latest.analysis}</p>
+          {Array.isArray(latest.lessons) && latest.lessons.length > 0 && (
+            <ul className="space-y-1">
+              {latest.lessons.map((l, i) => (
+                <li key={i} className="text-xs text-violet-300 flex items-start gap-2">
+                  <Zap size={11} className="mt-0.5 shrink-0 text-yellow-400" /> <span className="break-words min-w-0">{l}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-gray-600 pt-1">{link.lessons?.length || 0} lần phân tích</p>
+        </div>
+      )}
+      <AnimatePresence>
+        {confirmDelete && (
+          <ConfirmModal
+            title="Xóa link theo dõi?"
+            message="Link này sẽ bị xóa khỏi danh sách theo dõi và không còn được AI tự động phân tích lại."
+            onConfirm={handleDelete}
+            onCancel={() => setConfirmDelete(false)}
+            confirmLabel="Xóa"
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function LinkTrackerPanel({ universes }) {
+  const [links, setLinks]                 = useState([])
+  const [loading, setLoading]             = useState(true)
+  const [url, setUrl]                     = useState('')
+  const [kind, setKind]                   = useState('competitor')
+  const [universeId, setUniverseId]       = useState('')
+  const [creating, setCreating]           = useState(false)
+
+  const load = useCallback(() => {
+    setLoading(true)
+    linkTrackerApi.list()
+      .then(r => setLinks(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setLinks([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const handleCreate = async () => {
+    if (!url.trim()) { toast.error('Nhập link video hoặc bài viết'); return }
+    if (!/^https?:\/\//.test(url.trim())) { toast.error('Link phải bắt đầu bằng http:// hoặc https://'); return }
+    setCreating(true)
+    try {
+      await linkTrackerApi.create({
+        url: url.trim(),
+        kind,
+        universe_id: universeId || undefined,
+      })
+      toast.success('Đã thêm! AI đang xem transcript & rút bài học…')
+      setUrl('')
+      load()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || 'Lỗi khi thêm link')
+    } finally { setCreating(false) }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="flex flex-col gap-5">
+        <div className={CARD}>
+          <h3 className="font-bold text-sm mb-3 text-white flex items-center gap-2 sm:gap-3 md:gap-4">
+            <Link2 size={14} className="text-violet-400" /> Dán Link Để AI Tự Xem
+          </h3>
+          <p className="text-xs text-gray-500 mb-3 leading-relaxed">
+            Hệ thống sẽ tự lấy transcript/subtitle, AI phân tích rút bài học. Tự theo dõi lại mỗi ngày để cập nhật.
+            Hỗ trợ YouTube, TikTok, Facebook Reels, hoặc link bài viết/kịch bản.
+          </p>
+          <label className={LABEL}>Link video / bài viết</label>
+          <input className={INPUT_LG} value={url}
+            onChange={e => setUrl(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && !creating && handleCreate()}
+            placeholder="https://youtube.com/shorts/…" />
+          <label className={`${LABEL} mt-3`}>Loại nội dung</label>
+          <select className={SELECT} value={kind} onChange={e => setKind(e.target.value)}>
+            <option value="competitor" style={{ background: '#030712' }}>Đối thủ / Viral (rút công thức)</option>
+            <option value="own" style={{ background: '#030712' }}>Video của mình (chấm theo luật viral)</option>
+            <option value="script" style={{ background: '#030712' }}>Kịch bản / Bài viết</option>
+          </select>
+          <label className={`${LABEL} mt-3`}>Vũ trụ (tùy chọn)</label>
+          <select className={SELECT} value={universeId} onChange={e => setUniverseId(e.target.value)}>
+            <option value="" style={{ background: '#030712' }}>-- Học chung (không gắn vũ trụ) --</option>
+            {asArray(universes).map(u => <option key={u.id} value={u.id} style={{ background: '#030712' }}>{u.name}</option>)}
+          </select>
+          <Tooltip text="AI sẽ lấy transcript và phân tích ngay — có thể mất 10-30 giây." position="top" maxWidth={280} className="w-full">
+            <button onClick={handleCreate} disabled={creating || !url.trim()}
+              className={`w-full ${BTN_PRIMARY} mt-3`}>
+              {creating ? <><Loader2 size={14} className="animate-spin" /> AI đang xem…</> : <><Zap size={14} /> Thêm & Phân tích</>}
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+
+      <div className="lg:col-span-2">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-sm text-white flex items-center gap-2 sm:gap-3 md:gap-4">
+            <Eye size={14} className="text-blue-400" /> Link Đang Theo Dõi
+          </h3>
+          <span className="text-xs text-gray-500">{links.length} link</span>
+        </div>
+        {loading ? (
+          <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 animate-pulse bg-gray-800 rounded-xl" />)}</div>
+        ) : links.length === 0 ? (
+          <div className="text-center py-16 text-gray-600">
+            <Link2 size={48} className="mx-auto mb-3 sm:mb-4 md:mb-5 opacity-20" />
+            <p>Chưa có link nào.</p>
+            <p className="text-xs mt-2">Dán link bên trái để AI tự xem và rút bài học.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {links.map(link => <LinkCard key={link.id} link={link} universes={universes} onChanged={load} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ─── MAIN PAGE ──────────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'perf',    label: '📊 Hiệu Suất',     tooltip: 'Xem số liệu views, retention, tập tốt/xấu nhất' },
+  { id: 'links',   label: '🔗 Link Tracker',   tooltip: 'Dán link video/article → AI tự xem transcript và rút bài học. Tự theo dõi hằng ngày.' },
   { id: 'correct', label: '🤖 Tự Kiểm Điểm',  tooltip: 'Lịch sử AI tự kiểm điểm và đề xuất thay đổi quy tắc' },
   { id: 'memory',  label: '🧠 Bộ Nhớ AI',      tooltip: 'Thống kê ChromaDB và truy vấn ngữ nghĩa (admin only)', adminOnly: true },
 ]
@@ -563,7 +784,7 @@ export default function AnalyticsPage() {
         {visibleTabs.map(t => (
           <Tooltip key={t.id} text={t.tooltip} position="bottom" maxWidth={240}>
             <button onClick={() => setTab(t.id)}
-              className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+              className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
                 tab === t.id
                   ? 'bg-violet-500/15 text-violet-400 border-b-2 border-violet-500'
                   : 'text-gray-500 hover:text-gray-200'
@@ -612,14 +833,14 @@ export default function AnalyticsPage() {
                     {universeStats.metrics.best_episode && (
                       <div className="text-xs p-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 mb-2">
                         <p className="text-emerald-400 font-semibold flex items-center gap-1"><Trophy size={11} /> Tập tốt nhất</p>
-                        <p className="text-gray-300">Tập {universeStats.metrics.best_episode.number}: {universeStats.metrics.best_episode.title || '(chưa tên)'}</p>
+                        <p className="text-gray-300 break-words">Tập {universeStats.metrics.best_episode.number}: {universeStats.metrics.best_episode.title || '(chưa tên)'}</p>
                         <p className="text-gray-500">{fmt(universeStats.metrics.best_episode.views)} views</p>
                       </div>
                     )}
                     {universeStats.metrics.worst_episode && (
                       <div className="text-xs p-2 rounded-xl bg-red-500/5 border border-red-500/20">
                         <p className="text-red-400 font-semibold flex items-center gap-1"><AlertOctagon size={11} /> Tập yếu nhất</p>
-                        <p className="text-gray-300">Tập {universeStats.metrics.worst_episode.number}: {universeStats.metrics.worst_episode.title || '(chưa tên)'}</p>
+                        <p className="text-gray-300 break-words">Tập {universeStats.metrics.worst_episode.number}: {universeStats.metrics.worst_episode.title || '(chưa tên)'}</p>
                         <p className="text-gray-500">{fmt(universeStats.metrics.worst_episode.views)} views</p>
                       </div>
                     )}
@@ -790,6 +1011,13 @@ export default function AnalyticsPage() {
                 )}
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {/* ── Tab: Link Tracker ── */}
+        {tab === 'links' && (
+          <motion.div key="links" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <LinkTrackerPanel universes={universes} />
           </motion.div>
         )}
 

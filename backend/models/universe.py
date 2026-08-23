@@ -1,5 +1,5 @@
 """
-NOVIVO Universe Engine — Database Models
+NOVIVO GENESIS Universe Engine — Database Models
 Covers all 4 layers of the content factory architecture:
   - Tầng 1: ViralRule, Universe, UniverseCharacter
   - Tầng 1+: MacroArc, SeasonArc  (World Arc / Dòng Thời Gian)

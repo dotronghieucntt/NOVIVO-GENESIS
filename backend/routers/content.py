@@ -4,10 +4,81 @@ from pydantic import BaseModel
 from database import get_db
 from models.user import User
 from models.script import Script
-from models.content import ContentHistory, ContentStatus
+from models.universe import Episode, EpisodeStatus
 from core.deps import get_current_user
 
 router = APIRouter(prefix="/api/content", tags=["content"])
+
+
+def _script_episode_number(script: Script) -> int | None:
+    if not script.episode_ref:
+        return None
+    text = str(script.episode_ref).strip()
+    if text.isdigit():
+        return int(text)
+    digits = "".join(ch for ch in text if ch.isdigit())
+    return int(digits) if digits else None
+
+
+def _find_script_episode(db: Session, script: Script, episodes_by_universe: dict | None = None) -> Episode | None:
+    episode_number = _script_episode_number(script)
+    if episodes_by_universe is not None:
+        # Preloaded batch (see get_kanban) — avoids one query per script (N+1).
+        episodes = episodes_by_universe.get(script.universe_id, [])
+        if episode_number:
+            direct = next((ep for ep in episodes if ep.episode_number == episode_number), None)
+            if direct:
+                return direct
+    else:
+        query = db.query(Episode).filter(Episode.universe_id == script.universe_id)
+        if episode_number:
+            direct = query.filter(Episode.episode_number == episode_number).first()
+            if direct:
+                return direct
+        episodes = query.order_by(Episode.created_at.desc()).all()
+
+    for ep in episodes:
+        meta = ep.script_json or {}
+        if meta.get("saved_script_id") == script.id:
+            return ep
+        if script.pool_idea_id and meta.get("pool_idea_id") == script.pool_idea_id:
+            if not episode_number or ep.episode_number == episode_number:
+                return ep
+    return None
+
+
+def _pool_script_is_approved(db: Session, script: Script, episodes_by_universe: dict | None = None) -> bool:
+    if not script.pool_idea_id:
+        return True
+    episode = _find_script_episode(db, script, episodes_by_universe)
+    return bool(episode and episode.status in [EpisodeStatus.approved, EpisodeStatus.published])
+
+
+def _kanban_script_payload(db: Session, script: Script, episodes_by_universe: dict | None = None) -> dict:
+    episode = _find_script_episode(db, script, episodes_by_universe) if script.universe_id else None
+    episode_number = episode.episode_number if episode else _script_episode_number(script)
+    return {
+        "id": script.id,
+        "title": script.title,
+        "topic": script.topic,
+        "status": script.status,
+        "channel": script.channel,
+        "tags": script.tags,
+        "duration_seconds": script.duration_seconds,
+        "created_at": script.created_at.isoformat(),
+        "universe_id": script.universe_id,
+        "episode_ref": script.episode_ref,
+        "episode_number": episode_number,
+        "episode_id": episode.id if episode else None,
+        "episode_title": episode.title if episode else None,
+        "pool_idea_id": script.pool_idea_id,
+    }
+
+
+def _kanban_dedupe_key(item: dict) -> tuple:
+    if item.get("pool_idea_id") and item.get("universe_id") and item.get("episode_number"):
+        return ("pool", item["pool_idea_id"], item["universe_id"], item["episode_number"])
+    return ("script", item["id"])
 
 
 class ScriptUpdate(BaseModel):
@@ -63,6 +134,8 @@ def get_script(
     ).first()
     if not script:
         raise HTTPException(status_code=404, detail="Kịch bản không tồn tại")
+    episode = _find_script_episode(db, script) if script.universe_id else None
+    episode_number = episode.episode_number if episode else _script_episode_number(script)
     return {
         "id": script.id,
         "title": script.title,
@@ -74,6 +147,12 @@ def get_script(
         "tags": script.tags,
         "duration_seconds": script.duration_seconds,
         "created_at": script.created_at.isoformat(),
+        "universe_id": script.universe_id,
+        "episode_ref": script.episode_ref,
+        "episode_number": episode_number,
+        "episode_id": episode.id if episode else None,
+        "episode_title": episode.title if episode else None,
+        "pool_idea_id": script.pool_idea_id,
     }
 
 
@@ -118,21 +197,27 @@ def get_kanban(
 ):
     """Return scripts grouped by Kanban status."""
     statuses = ["Ý tưởng", "Đang tạo AI", "Hoàn thiện", "Đã đăng"]
-    result = {}
-    for s in statuses:
-        scripts = db.query(Script).filter(
-            Script.owner_id == current_user.id, Script.status == s
-        ).order_by(Script.created_at.desc()).all()
-        result[s] = [
-            {
-                "id": sc.id,
-                "title": sc.title,
-                "topic": sc.topic,
-                "channel": sc.channel,
-                "tags": sc.tags,
-                "duration_seconds": sc.duration_seconds,
-                "created_at": sc.created_at.isoformat(),
-            }
-            for sc in scripts
-        ]
+    result = {s: [] for s in statuses}
+    seen = set()
+
+    scripts = db.query(Script).filter(Script.owner_id == current_user.id).order_by(Script.created_at.desc()).all()
+
+    # Preload episodes for every universe referenced by these scripts in one query
+    # instead of querying per-script inside the loop below (was an N+1 pattern).
+    universe_ids = {s.universe_id for s in scripts if s.universe_id}
+    episodes_by_universe: dict = {}
+    if universe_ids:
+        for ep in db.query(Episode).filter(Episode.universe_id.in_(universe_ids)).order_by(Episode.created_at.desc()).all():
+            episodes_by_universe.setdefault(ep.universe_id, []).append(ep)
+
+    for script in scripts:
+        if script.status not in result or not _pool_script_is_approved(db, script, episodes_by_universe):
+            continue
+        item = _kanban_script_payload(db, script, episodes_by_universe)
+        key = _kanban_dedupe_key(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        result[script.status].append(item)
+
     return result

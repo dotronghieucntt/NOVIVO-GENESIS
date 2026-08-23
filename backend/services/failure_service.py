@@ -1,10 +1,10 @@
 """
-NOVIVO Universe Engine — Failure Library Service
+NOVIVO GENESIS Universe Engine — Failure Library Service
 
 Học từ thất bại có hệ thống.
 Mỗi video chết → ghi lại CHÍNH XÁC tại sao → ép Agent đọc trước khi lặp lại.
 
-ChromaDB collection: novivo_failure_library
+ChromaDB collection: novivo_genesis_failure_library
 Inject vào Orchestrator sau Layer 6 (Kỹ Xảo) như một "TRÁNH" block —
 Agent biết những cái bẫy đã từng đốt tiền trước khi viết.
 
@@ -22,12 +22,13 @@ from sqlalchemy.orm import Session
 from models.universe import FailureEntry, FailureType, Episode
 from config import settings
 from services.gemini_service import generate_text
-from services.chroma_ef import get_embedding_function
-from services.chroma_ef import get_embedding_function
+from services.chroma_ef import get_embedding_function, get_chroma_client
+from services.chroma_compat import get_collection_with_legacy_fallback
 
 logger = logging.getLogger(__name__)
 
-_FAILURE_COLLECTION = "novivo_failure_library"
+_FAILURE_COLLECTION = "novivo_genesis_failure_library"
+_FAILURE_LEGACY_COLLECTION = "novivo" + "_failure_library"
 _failure_client = None
 _failure_collection = None
 _failure_available: Optional[bool] = None
@@ -41,9 +42,10 @@ def _get_collection():
         return _failure_collection
     try:
         import chromadb
-        _failure_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
-        _failure_collection = _failure_client.get_or_create_collection(
+        _failure_client = get_chroma_client()
+        _failure_collection = get_collection_with_legacy_fallback(_failure_client,
             name=_FAILURE_COLLECTION,
+            legacy_name=_FAILURE_LEGACY_COLLECTION,
             embedding_function=get_embedding_function(),
             metadata={"hnsw:space": "cosine"},
         )

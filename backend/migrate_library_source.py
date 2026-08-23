@@ -1,7 +1,7 @@
 """One-time migration: add library_source column to universes table."""
 import sqlite3
 
-db_path = "content_planner.db"
+db_path = "novivo_genesis.db"
 conn = sqlite3.connect(db_path)
 cur = conn.cursor()
 cols = [row[1] for row in cur.execute("PRAGMA table_info(universes)").fetchall()]

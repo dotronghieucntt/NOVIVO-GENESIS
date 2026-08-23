@@ -138,7 +138,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse = () => {}
       >
         {!collapsed && (
           <div className="flex-1 min-w-0 flex items-center justify-center" style={{ height: '55px' }}>
-            <img src={logoFull} alt="NOVIVO" style={{ height: '110px', width: 'auto' }} />
+            <img src={logoFull} alt="NOVIVO GENESIS" style={{ height: '110px', width: 'auto' }} />
           </div>
         )}
         <button

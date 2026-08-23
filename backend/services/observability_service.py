@@ -1,5 +1,5 @@
 """
-NOVIVO — Observability Layer Service
+NOVIVO GENESIS — Observability Layer Service
 
 "Kính hiển vi của hệ thống" — mày thấy hệ thống đang biết gì,
 đang học gì, đang thay đổi thế nào, và thay đổi đó tốt hay xấu.
@@ -370,7 +370,7 @@ def get_dna_diff(db: Session, days: int = 7, limit: int = 50) -> dict:
 # ─── FOUNDER OVERRIDE ─────────────────────────────────────────────────────────
 
 _OVERRIDE_PROMPT = """
-Mày là AI phân tích lệnh override của Founder trong hệ thống NOVIVO.
+Mày là AI phân tích lệnh override của Founder trong hệ thống NOVIVO GENESIS.
 Founder vừa nói một điều về hệ thống. Mày cần phân tích:
 
 1. module: module nào bị ảnh hưởng? (rules/formula/technique/platform/voice/failure)
@@ -809,6 +809,339 @@ def get_pipeline_metrics(db: Session) -> dict:
         "queue_rough_cut":  rough_cut_count,
         "queue_generating": generating_count,
         "note": "assembling = FFmpeg đang chạy | rough_cut = chờ nhân viên review",
+    }
+
+
+# ─── MODULE INDICATORS — Chỉ Báo Hoạt Động ──────────────────────────────────────
+# Map 8 module key (từ get_health_snapshot) → section_sizes key trong PromptLog.
+# rules nằm trong system prompt (không có section_sizes) → None.
+MODULE_SECTION_MAP = {
+    "rules":     None,
+    "formula":   "formula",
+    "technique": "technique",
+    "platform":  "platform",
+    "voice":     "voice",
+    "failure":   "failure",
+    "universe":  "arc_state",
+    "rag":       "library_context",
+}
+
+# Section xuất hiện trong PromptLog nhưng không có trong health snapshot
+# (các module narrative/context phụ). Key → label hiển thị.
+EXTRA_SECTIONS = {
+    "society":        "Xã Hội Vạn Vật",
+    "lore_history":   "Lore & Timeline",
+    "canvas":         "Canvas Intelligence",
+    "archetype_hint": "Linh Hồn Nguyên Thủy",
+    "emotion":        "Bản Đồ Cảm Xúc",
+    "event":          "Radar Thực Tế",
+    "ext_library":    "Kho Tư Liệu Thực Tế",
+    "audience":       "Nhân Khẩu Học",
+    "power":          "Quyền Lực & Giai Cấp",
+    "evolution":      "Cơ Cấu Tiến Hóa",
+    "drama":          "Drama & Âu",
+    "sociology":      "Xã Hội Học",
+    "open_system":    "Hệ Thống Mở",
+    "truth":          "Giá Trị & Chân Lý",
+    "unspoken_laws":  "Luật Ngầm",
+    "community":      "Tín Hiệu Cộng Đồng",
+    "char_block":     "Nhân Vật Hiện Tại",
+    "library_context":"Memory / RAG",
+    "arc_state":      "Dòng Thời Gian",
+}
+
+
+def _section_label(key: str) -> str:
+    """Label tiếng Việt cho một section_sizes key."""
+    return EXTRA_SECTIONS.get(key, key.replace("_", " ").title())
+
+
+# ─── SUPPLEMENTAL CONFIG DETECTION ─────────────────────────────────────────────
+# Các module context phụ trong Orchestrator (KHÔNG bắt buộc). Mỗi cái trả về "" nếu
+# chưa setup → Orchestrator vẫn chạy nhưng thiếu chiều sâu. Indicator báo ĐỎ khi
+# count == 0 để Founder nhận ra module nào chưa cấu hình.
+# count = số đơn vị cấu hình (số vũ trụ có config, hoặc số bản ghi active toàn cục).
+SUPPLEMENTAL_CONFIG_KEYS = (
+    "drama", "sociology", "truth", "audience", "power",
+    "evolution", "open_system", "event", "ext_library", "community",
+)
+
+
+def _count_sociology_configured(db: Session) -> int:
+    """SociologyConfig có row VÀ có ≥1 active issue (active_issues là JSON)."""
+    from models.sociology import SociologyConfig
+    n = 0
+    for r in db.query(SociologyConfig).all():
+        issues = r.active_issues if isinstance(r.active_issues, list) else []
+        if any(isinstance(i, dict) and i.get("is_active") for i in issues):
+            n += 1
+    return n
+
+
+def _count_audience_configured(db: Session) -> int:
+    """AudienceProfile đủ điều kiện inject block: confidence≥5 HOẶC có founder_summary."""
+    from models.audience_profile import AudienceProfile
+    return (
+        db.query(AudienceProfile)
+        .filter(or_(
+            AudienceProfile.confidence_score >= 5,
+            and_(AudienceProfile.founder_summary.isnot(None),
+                 AudienceProfile.founder_summary != ""),
+        ))
+        .count()
+    )
+
+
+def count_supplemental_config(db: Session) -> dict:
+    """
+    Đếm mức cấu hình của 10 module context phụ. count==0 ⇒ chưa cấu hình.
+
+    Quy ước count:
+      - per-universe (drama/sociology/truth/audience/power/evolution): số vũ trụ đã cấu hình
+      - global (open_system/event/ext_library/community): số bản ghi active toàn cục
+    """
+    from models.drama import DramaConfig
+    from models.truth import UniverseValues
+    from models.power_map import PowerMap
+    from models.evolution_map import EvolutionMap
+    from models.open_system import IdeaProposal
+    from models.realworld_event import RealWorldEvent, EventStatus
+    from models.ext_library import ExtLibraryItem, ExtItemStatus
+    from models.community import CommunitySignal, SignalStatus
+
+    event_count = (
+        db.query(RealWorldEvent)
+        .filter(RealWorldEvent.status.notin_([EventStatus.expired, EventStatus.rejected]))
+        .count()
+    )
+    community_count = (
+        db.query(CommunitySignal)
+        .filter(CommunitySignal.status != SignalStatus.rejected)
+        .count()
+    )
+    extlib_count = (
+        db.query(ExtLibraryItem)
+        .filter(ExtLibraryItem.status != ExtItemStatus.rejected)
+        .count()
+    )
+
+    return {
+        "drama":       db.query(DramaConfig).count(),                       # 1 row / universe
+        "sociology":   _count_sociology_configured(db),
+        "truth":       db.query(UniverseValues).count(),
+        "audience":    _count_audience_configured(db),
+        "power":       db.query(PowerMap).filter(PowerMap.confidence_score >= 10).count(),
+        "evolution":   db.query(EvolutionMap).filter(EvolutionMap.confidence_score >= 10).count(),
+        "open_system": db.query(IdeaProposal).filter(IdeaProposal.founder_verdict == "HAY").count(),
+        "event":       event_count,
+        "ext_library": extlib_count,
+        "community":   community_count,
+    }
+
+
+def get_module_indicators(db: Session, hours: int = 24) -> dict:
+    """
+    Chỉ báo hoạt động module — module nào đang "chạy" trong orchestrator runs.
+
+    Nguồn dữ liệu:
+      - get_health_snapshot  → 8 module status/count
+      - PromptLog.section_sizes → char-count từng section trong mỗi lần Orchestrator chạy
+      - Episode.status → các tập đang mid-flow (running)
+
+    Trả về indicators cho trang /indicator.
+    """
+    from models.prompt_log import PromptLog
+
+    # 1. Health snapshot (8 module: rules, formula, technique, platform, voice, failure, universe, rag)
+    health = get_health_snapshot(db)
+
+    # 2. PromptLog trong window
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    logs = db.query(PromptLog).filter(PromptLog.created_at >= cutoff).all()
+
+    # 3. Per-section stats
+    section_stats: dict[str, dict] = {}
+    for lg in logs:
+        sizes = lg.section_sizes or {}
+        if not isinstance(sizes, dict):
+            continue
+        for sec_key, chars in sizes.items():
+            try:
+                chars_n = int(chars or 0)
+            except (TypeError, ValueError):
+                continue
+            if chars_n <= 0:
+                continue
+            s = section_stats.setdefault(sec_key, {
+                "calls": 0, "total_chars": 0, "total_duration_ms": 0,
+                "parse_fail_count": 0, "last_activity_at": None,
+                "last_activity_episode": None,
+            })
+            s["calls"] += 1
+            s["total_chars"] += chars_n
+            if lg.duration_ms:
+                s["total_duration_ms"] += lg.duration_ms
+            if lg.parse_failed:
+                s["parse_fail_count"] += 1
+            if lg.created_at:
+                cur = s["last_activity_at"]
+                if cur is None or lg.created_at > cur:
+                    s["last_activity_at"] = lg.created_at
+                    s["last_activity_episode"] = lg.episode_number
+
+    def _module_obj(key, label, section_key, count, status):
+        s = section_stats.get(section_key, {}) if section_key else {}
+        calls = s.get("calls", 0)
+        total_chars = s.get("total_chars", 0)
+        total_dur = s.get("total_duration_ms", 0)
+        parse_fail = s.get("parse_fail_count", 0)
+        active = calls > 0 and status != "critical"
+        return {
+            "key":                  key,
+            "label":                label,
+            "section_key":          section_key,
+            "status":               status,
+            "count":                count,
+            "calls":                calls,
+            "last_activity_at":     s.get("last_activity_at").isoformat() if s.get("last_activity_at") else None,
+            "last_activity_episode":s.get("last_activity_episode"),
+            "avg_chars":            round(total_chars / calls) if calls else 0,
+            "avg_duration_ms":      round(total_dur / calls) if calls else 0,
+            "parse_fail_count":     parse_fail,
+            "success_rate":         round(100 * (1 - parse_fail / calls)) if calls else None,
+            "active":               active,
+        }
+
+    # 4. Lắp vào 8 health module
+    modules = []
+    health_by_key = {m["key"]: m for m in health.get("modules", [])}
+    for key, section_key in MODULE_SECTION_MAP.items():
+        hm = health_by_key.get(key, {})
+        modules.append(_module_obj(
+            key=key,
+            label=hm.get("label", _section_label(key)),
+            section_key=section_key,
+            count=hm.get("count", 0),
+            status=hm.get("status", "ok" if hm.get("count", 0) else "critical"),
+        ))
+
+    # 5a. Module context phụ CÓ THỂ CẤU HÌNH — luôn hiển thị, báo ĐỎ khi chưa setup.
+    #     count = mức cấu hình (số vũ trụ hoặc số bản ghi active). calls vẫn lấy từ
+    #     PromptLog section_sizes (nếu đã từng chạy trong 24h).
+    supp_config = count_supplemental_config(db)
+    for sec_key, cfg_count in supp_config.items():
+        modules.append(_module_obj(
+            key=sec_key,
+            label=EXTRA_SECTIONS.get(sec_key, _section_label(sec_key)),
+            section_key=sec_key,
+            count=cfg_count,
+            status="ok" if cfg_count > 0 else "critical",
+        ))
+
+    # 5b. Các section phụ còn lại (auto / luôn có sau khi chạy: canvas, emotion,
+    #     archetype, unspoken_laws, char_block, library_context, arc_state, lore,
+    #     society) — chỉ hiện khi đã thực sự chạy (calls > 0), vì chúng tự sinh.
+    supp_keys = set(supp_config.keys())
+    for sec_key in EXTRA_SECTIONS:
+        if sec_key in supp_keys:
+            continue
+        s = section_stats.get(sec_key, {})
+        if s.get("calls", 0) > 0:
+            modules.append(_module_obj(
+                key=sec_key,
+                label=EXTRA_SECTIONS[sec_key],
+                section_key=sec_key,
+                count=0,
+                status="ok",
+            ))
+
+    # 6. running[] — episodes đang mid-flow
+    running_statuses = [
+        EpisodeStatus.queued, EpisodeStatus.generating,
+        EpisodeStatus.assembling, EpisodeStatus.rough_cut,
+    ]
+    running_eps = (
+        db.query(Episode)
+        .filter(Episode.status.in_(running_statuses))
+        .order_by(Episode.created_at.desc())
+        .all()
+    )
+    universe_ids = {e.universe_id for e in running_eps if e.universe_id}
+    uni_map = {}
+    if universe_ids:
+        uni_rows = db.query(Universe).filter(Universe.id.in_(universe_ids)).all()
+        uni_map = {u.id: u.name for u in uni_rows}
+
+    now = datetime.now(timezone.utc)
+    running = []
+    for ep in running_eps:
+        created = ep.created_at.replace(tzinfo=timezone.utc) if ep.created_at else now
+        running.append({
+            "id":             ep.id,
+            "universe_id":    ep.universe_id,
+            "universe_name":  uni_map.get(ep.universe_id, f"Universe #{ep.universe_id}"),
+            "episode_number": ep.episode_number,
+            "status":         ep.status.value if ep.status else None,
+            "started_at":     ep.created_at.isoformat() if ep.created_at else None,
+            "age_seconds":    int((now - created).total_seconds()),
+        })
+
+    # 7. recent_runs[] — 10 PromptLog mới nhất
+    recent_logs = (
+        db.query(PromptLog)
+        .order_by(PromptLog.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    recent_uni_ids = {l.universe_id for l in recent_logs if l.universe_id}
+    recent_uni_map = {}
+    if recent_uni_ids:
+        recent_uni_rows = db.query(Universe).filter(Universe.id.in_(recent_uni_ids)).all()
+        recent_uni_map = {u.id: u.name for u in recent_uni_rows}
+
+    recent_runs = []
+    for lg in recent_logs:
+        sizes = lg.section_sizes if isinstance(lg.section_sizes, dict) else {}
+        sections = [
+            {"key": k, "label": _section_label(k), "chars": int(v or 0)}
+            for k, v in sizes.items()
+            if int(v or 0) > 0
+        ]
+        sections.sort(key=lambda x: x["chars"], reverse=True)
+        recent_runs.append({
+            "id":             lg.id,
+            "episode_number": lg.episode_number,
+            "universe_id":    lg.universe_id,
+            "universe_name":  recent_uni_map.get(lg.universe_id, "—"),
+            "created_at":     lg.created_at.isoformat() if lg.created_at else None,
+            "duration_ms":    lg.duration_ms,
+            "model_name":     lg.model_name,
+            "schema_valid":   lg.schema_valid,
+            "total_chars":    sum(s["chars"] for s in sections),
+            "sections":       sections,
+        })
+
+    # Summary gauge chỉ đếm 8 module CORE (infra sức khỏe), không bị pha loãng bởi
+    # các module phụ (configured-but-idle) — vì gauge đo "infra đang hoạt động".
+    core_keys = set(MODULE_SECTION_MAP.keys())
+    core_modules = [m for m in modules if m["key"] in core_keys]
+    active_count = sum(1 for m in core_modules if m["active"])
+    last_run_at = recent_logs[0].created_at.isoformat() if recent_logs else None
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "system_status": health.get("system_status", "healthy"),
+        "hours": hours,
+        "summary": {
+            "active_modules":  active_count,
+            "total_modules":   len(core_modules),
+            "running_episodes": len(running),
+            "total_logs":      len(logs),
+            "last_run_at":     last_run_at,
+        },
+        "modules":     modules,
+        "running":     running,
+        "recent_runs": recent_runs,
     }
 
 

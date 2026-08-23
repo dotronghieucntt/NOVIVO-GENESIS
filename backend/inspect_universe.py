@@ -2,7 +2,7 @@ import sqlite3
 import json
 from datetime import datetime
 
-conn = sqlite3.connect('content_planner.db')
+conn = sqlite3.connect('novivo_genesis.db')
 cur = conn.cursor()
 
 # List all tables

@@ -107,7 +107,7 @@ def undo_last_change(
     Restores old_value back into the actual database record.
 
     Supports entity_type: "viral_rule", "viral_formula", "cinematic_technique",
-                          "platform_rule", "macro_arc"
+                          "platform_rule", "macro_arc", "user"
     """
     last_log = (
         db.query(SystemChangeLog)
@@ -161,9 +161,30 @@ def undo_last_change(
     elif entity_type == "macro_arc":
         obj = db.query(MacroArc).filter(MacroArc.id == entity_id).first()
         if obj:
+            # conflict_level is stored on Universe, not MacroArc — update_arc_progress()
+            # bundles both under this one "macro_arc" log entry, so undo must too.
             for k, v in old_data.items():
+                if k == "conflict_level":
+                    continue
                 if hasattr(obj, k):
                     setattr(obj, k, v)
+            if "conflict_level" in old_data:
+                universe = db.query(Universe).filter(Universe.id == obj.universe_id).first()
+                if universe:
+                    universe.conflict_level = old_data["conflict_level"]
+            restored = True
+
+    elif entity_type == "user":
+        from models.user import User as UserModel
+        obj = db.query(UserModel).filter(UserModel.id == entity_id).first()
+        if obj:
+            if "company_tier" in old_data:
+                # update_employee_tier() change
+                obj.company_tier = old_data["company_tier"]
+            else:
+                # set_employee_permissions() change — old_data is the raw
+                # {"menus": {...}, "features": {...}} shape stored on user.permissions
+                obj.permissions = json.dumps(old_data, ensure_ascii=False) if old_data else None
             restored = True
 
     if not restored:
@@ -330,6 +351,8 @@ def update_rule(
         return {"ok": False, "message": f"Không tìm thấy rule id={rule_id}"}
 
     # API key "name" maps to model column "title"; "category" must be a valid RuleCategory.
+    # old/new are keyed by the ACTUAL column name (not the API key) so that
+    # undo_last_change()'s generic setattr(obj, k, v) loop restores the right field.
     _FIELD_MAP = {"name": "title", "description": "description", "category": "category"}
     old = {}
     new = {}
@@ -337,14 +360,14 @@ def update_rule(
         col = _FIELD_MAP.get(k)
         if not col:
             continue
-        old[k] = getattr(rule, col, None)
         if col == "category":
             try:
                 v = RuleCategory(v)
             except ValueError:
                 return {"ok": False, "message": f"Category không hợp lệ: {v}"}
+        old[col] = getattr(rule, col, None)
         setattr(rule, col, v)
-        new[k] = v
+        new[col] = v
     db.commit()
 
     log_change(
@@ -649,10 +672,10 @@ def get_employee_panel(db: Session, user_id: int) -> dict:
     from models.employee_workflow import EmployeeStreak, TaskAssignment, AssignmentStatus
     streak = db.query(EmployeeStreak).filter(EmployeeStreak.user_id == user_id).first()
     completed = db.query(TaskAssignment).filter(
-        TaskAssignment.user_id == user_id,
-        TaskAssignment.status == AssignmentStatus.COMPLETED,
+        TaskAssignment.assigned_to_id == user_id,
+        TaskAssignment.status == AssignmentStatus.completed,
     ).count()
-    total = db.query(TaskAssignment).filter(TaskAssignment.user_id == user_id).count()
+    total = db.query(TaskAssignment).filter(TaskAssignment.assigned_to_id == user_id).count()
 
     return {
         "user_id":          user.id,
@@ -718,11 +741,11 @@ PERMISSION_KEYS = ["caption", "thumbnail", "timeline", "schedule", "rules", "for
 
 # ── Menu visibility permission layer ──────────────────────────────────────────
 # Đồng bộ với frontend/src/lib/menuSchema.js (single source of truth bên FE).
-# 44 menu paths (loại /admin, /settings, /control — đã role-gated).
+# 47 menu paths (loại /admin, /settings, /control — đã role-gated).
 _MENU_GROUPS = [
-    {"id": "nav",        "label": "Chính",                 "items": ["/", "/workspace", "/planning"]},
-    {"id": "ai",         "label": "Hệ Thống AI",           "items": ["/orchestrator", "/training", "/observe", "/canvas", "/department", "/open", "/pool"]},
-    {"id": "universe",   "label": "Thiết Kế Vũ Trụ",       "items": ["/universe", "/audience", "/power", "/evolution", "/arc", "/calendar", "/society", "/library", "/drama", "/sociology", "/timeline", "/truth"]},
+    {"id": "nav",        "label": "Chính",                 "items": ["/", "/workspace", "/planning", "/guide"]},
+    {"id": "ai",         "label": "Hệ Thống AI",           "items": ["/workflow", "/orchestrator", "/training", "/observe", "/indicator", "/canvas", "/department", "/open", "/pool"]},
+    {"id": "universe",   "label": "Thiết Kế Vũ Trụ",       "items": ["/universe", "/audience", "/power", "/evolution", "/arc", "/calendar", "/society", "/library", "/memory", "/drama", "/sociology", "/timeline", "/truth"]},
     {"id": "production", "label": "Sản Xuất",              "items": ["/production", "/formula", "/technique", "/thumbnail"]},
     {"id": "data",       "label": "Dữ Liệu & Phân Phối",   "items": ["/distribution", "/analytics", "/graph", "/platform", "/events", "/community"]},
     {"id": "ops",        "label": "Học Tập & Vận Hành",    "items": ["/learning", "/academy", "/trail", "/voice", "/failure", "/compliance", "/budget", "/tech", "/sop", "/employee", "/review"]},
@@ -742,7 +765,7 @@ def _group_path_set(gid: str) -> set:
 _ALL_MENU_ON = set(MENU_KEYS)
 # Tier 4 (NV phổ thông) — vừa phải: làm việc + học + vận hành cơ bản
 _T4_MENU_ON = {
-    "/", "/workspace", "/planning",
+    "/", "/workspace", "/planning", "/guide",
     "/learning", "/academy", "/employee",
     "/production", "/distribution", "/analytics", "/sop", "/pool",
 }

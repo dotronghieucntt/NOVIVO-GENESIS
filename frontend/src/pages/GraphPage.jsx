@@ -108,7 +108,7 @@ function UniverseDetailModal({ report, onClose }) {
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-6 pt-5 pb-4 border-b border-gray-800 flex-shrink-0">
+        <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-gray-800 flex-shrink-0">
           <div className="flex items-start gap-2 sm:gap-3 md:gap-4">
             <div className={`w-10 h-10 rounded-xl ${ready.bg} border ${ready.border} flex items-center justify-center flex-shrink-0`}>
               <Network size={18} className={ready.color} />
@@ -122,7 +122,7 @@ function UniverseDetailModal({ report, onClose }) {
               </div>
               <p className="text-xs text-gray-400">{report.genre || 'Thể loại chưa xác định'} • {report.episode_count} tập đã tạo</p>
             </div>
-            <button onClick={onClose} className={ICON_BTN}><X size={16} /></button>
+            <button onClick={onClose} className={`${ICON_BTN} min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0`}><X size={16} /></button>
           </div>
 
           {/* Progress */}
@@ -153,7 +153,7 @@ function UniverseDetailModal({ report, onClose }) {
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2 sm:space-y-3 md:space-y-4">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2 sm:space-y-3 md:space-y-4">
           {/* Guided Fix Plan */}
           {fixSteps.length > 0 && (
             <div>
@@ -173,7 +173,7 @@ function UniverseDetailModal({ report, onClose }) {
                       transition={{ delay: idx * 0.05 }}
                       className={`rounded-xl p-3 ${cfg.bg} border ${cfg.border} flex gap-3 items-start`}
                     >
-                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-gray-900 border border-gray-700 flex items-center justify-center text-[10px] font-bold text-gray-400">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-gray-900 border border-gray-700 flex items-center justify-center text-xs font-bold text-gray-400">
                         {idx + 1}
                       </div>
                       <CfgIcon size={14} className={`${cfg.color} flex-shrink-0 mt-0.5`} />
@@ -181,7 +181,7 @@ function UniverseDetailModal({ report, onClose }) {
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <Icon size={11} className={meta.color || 'text-gray-400'} />
                           <p className={`text-xs font-bold ${cfg.color}`}>{check.label}</p>
-                          <span className={`text-[10px] px-1.5 py-0 rounded-full border ${cfg.border} ${cfg.color}`}>
+                          <span className={`text-xs px-1.5 py-0 rounded-full border ${cfg.border} ${cfg.color}`}>
                             {cfg.label}
                           </span>
                         </div>
@@ -190,9 +190,9 @@ function UniverseDetailModal({ report, onClose }) {
                           <Tooltip text={`Nhấn để đi đến trang ${meta.label || check.label} và sửa.`} position="bottom" maxWidth={220}>
                             <button
                               onClick={() => { navigate(meta.path || '/'); onClose() }}
-                              className="text-[11px] text-violet-400 hover:text-violet-300 flex items-center gap-1 font-medium"
+                              className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1 font-medium py-2"
                             >
-                              <ArrowRight size={10} /> {check.action}
+                              <ArrowRight size={10} className="shrink-0" /> {check.action}
                             </button>
                           </Tooltip>
                         )}
@@ -220,7 +220,7 @@ function UniverseDetailModal({ report, onClose }) {
                     <Icon size={12} className={`${meta.color || 'text-gray-400'} flex-shrink-0`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-gray-200 truncate">{check.label}</p>
-                      <p className="text-[10px] text-gray-500 truncate">{check.detail}</p>
+                      <p className="text-xs text-gray-500 truncate">{check.detail}</p>
                     </div>
                     <Tooltip text={`Trạng thái: ${cfg.label}`} position="left" maxWidth={150}>
                       <CfgIcon size={13} className={`${cfg.color} flex-shrink-0`} />
@@ -255,12 +255,12 @@ function UniverseDetailModal({ report, onClose }) {
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-gray-800 flex-shrink-0 flex gap-2 sm:gap-3 md:gap-4">
-          <button onClick={onClose} className={`${BTN_GHOST} flex-shrink-0`}>Đóng</button>
+        <div className="px-4 sm:px-6 py-4 border-t border-gray-800 flex-shrink-0 flex flex-col sm:flex-row gap-2 sm:gap-3 md:gap-4">
+          <button onClick={onClose} className={`${BTN_GHOST} w-full sm:w-auto sm:shrink-0`}>Đóng</button>
           <Tooltip
             text="Kiểm tra nhanh xem Orchestrator (hệ thống sinh kịch bản) có thể chạy cho vũ trụ này không. Nếu có Blocker thì không thể sinh tập mới."
             position="top" maxWidth={300}
-            className="flex-1"
+            className="w-full sm:flex-1"
           >
             <button
               onClick={checkOrchestrator}
@@ -271,7 +271,7 @@ function UniverseDetailModal({ report, onClose }) {
               Kiểm Tra Orchestrator
             </button>
           </Tooltip>
-          <Tooltip text="Đi đến trang Tàng Kinh Các để chỉnh sửa cấu hình vũ trụ này." position="top" maxWidth={240} className="flex-1">
+          <Tooltip text="Đi đến trang Tàng Kinh Các để chỉnh sửa cấu hình vũ trụ này." position="top" maxWidth={240} className="w-full sm:flex-1">
             <button
               onClick={() => { navigate('/universe'); onClose() }}
               className={`${BTN_PRIMARY} w-full`}
@@ -312,7 +312,7 @@ function UniverseHealthCard({ report, onViewDetail }) {
               </Tooltip>
               {report.episode_count > 0 && (
                 <Tooltip text={`Đã có ${report.episode_count} tập. Tập gần nhất: #${report.last_episode || '?'}`} position="top" maxWidth={200}>
-                  <span className="text-[10px] text-gray-500 cursor-default">{report.episode_count} tập</span>
+                  <span className="text-xs text-gray-500 cursor-default">{report.episode_count} tập</span>
                 </Tooltip>
               )}
             </div>
@@ -325,10 +325,10 @@ function UniverseHealthCard({ report, onViewDetail }) {
             <Tooltip text={`${progressPct}% module đầy đủ (${okCount}/${totalChecks} kiểm tra passed).`} position="left" maxWidth={200}>
               <div className="text-right cursor-default">
                 <span className={`text-xl sm:text-2xl font-black ${ready.color}`}>{progressPct}%</span>
-                <p className="text-[10px] text-gray-500">hoàn thiện</p>
+                <p className="text-xs text-gray-500">hoàn thiện</p>
               </div>
             </Tooltip>
-            <div className="flex gap-1.5 text-[10px]">
+            <div className="flex gap-1.5 text-xs">
               {blockerCount > 0 && <span className="text-red-400 font-medium">{blockerCount} blocker</span>}
               {warningCount > 0 && <span className="text-yellow-400 font-medium">{warningCount} warning</span>}
               {blockerCount === 0 && warningCount === 0 && <span className="text-green-400 font-medium">all good</span>}
@@ -337,7 +337,7 @@ function UniverseHealthCard({ report, onViewDetail }) {
 
           {/* Expand toggle */}
           <Tooltip text={expanded ? 'Thu gọn' : 'Xem các lỗi/cảnh báo'} position="left" maxWidth={180}>
-            <button onClick={() => setExpanded(p => !p)} className={`${ICON_BTN} flex-shrink-0`}>
+            <button onClick={() => setExpanded(p => !p)} className={`${ICON_BTN} min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0`}>
               {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           </Tooltip>
@@ -364,10 +364,10 @@ function UniverseHealthCard({ report, onViewDetail }) {
             const Icon    = meta.icon || Zap
             return (
               <Tooltip key={i} text={`${meta.label || check.label}: ${cfg.label} — ${check.detail}`} position="top" maxWidth={220}>
-                <div className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] border ${cfg.border} ${cfg.bg} cursor-default`}>
-                  <Icon size={9} className={meta.color || 'text-gray-400'} />
-                  <span className="text-gray-300">{meta.label || check.label}</span>
-                  <CfgIcon size={8} className={cfg.color} />
+                <div className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs border ${cfg.border} ${cfg.bg} cursor-default max-w-full`}>
+                  <Icon size={9} className={`${meta.color || 'text-gray-400'} shrink-0`} />
+                  <span className="text-gray-300 truncate max-w-[160px]">{meta.label || check.label}</span>
+                  <CfgIcon size={8} className={`${cfg.color} shrink-0`} />
                 </div>
               </Tooltip>
             )
@@ -402,9 +402,9 @@ function UniverseHealthCard({ report, onViewDetail }) {
                         <Tooltip text={`Nhấn để đi đến ${meta.label || 'module tương ứng'} và sửa ngay.`} position="bottom" maxWidth={230}>
                           <button
                             onClick={() => navigate(meta.path || '/')}
-                            className="mt-1.5 text-[11px] text-violet-400 hover:text-violet-300 flex items-center gap-1 font-medium"
+                            className="mt-1.5 text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1 font-medium py-2"
                           >
-                            <ArrowRight size={10} /> {check.action}
+                            <ArrowRight size={10} className="shrink-0" /> {check.action}
                           </button>
                         </Tooltip>
                       )}
@@ -483,8 +483,8 @@ function GlobalModuleStats({ global: g }) {
                 {isLow && <AlertTriangle size={11} className="text-red-400" />}
               </div>
               <p className={`text-xl sm:text-2xl font-black ${isLow ? 'text-red-400' : s.color}`}>{s.val}</p>
-              <p className="text-[10px] text-gray-400 mt-0.5">{s.label}</p>
-              <p className="text-[10px] text-violet-400 opacity-0 group-hover:opacity-100 transition-opacity mt-0.5 flex items-center gap-1">
+              <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
+              <p className="text-xs text-violet-400 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity mt-0.5 flex items-center gap-1">
                 <ArrowRight size={8} /> Quản lý →
               </p>
             </button>
@@ -551,8 +551,8 @@ function SystemMapPanel({ overview }) {
           { label: 'Cảnh báo — Có vũ trụ thiếu',   color: 'text-yellow-400', dot: 'bg-yellow-400' },
           { label: 'Blocker — Có vũ trụ bị chặn',  color: 'text-red-400',    dot: 'bg-red-400'    },
         ].map(l => (
-          <div key={l.label} className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
-            <div className={`w-2 h-2 rounded-full ${l.dot}`} />
+          <div key={l.label} className="flex items-center gap-1.5">
+            <div className={`w-2 h-2 rounded-full ${l.dot} shrink-0`} />
             <span className={l.color}>{l.label}</span>
           </div>
         ))}
@@ -567,7 +567,7 @@ function SystemMapPanel({ overview }) {
         <div className="space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
           {NODE_ROWS.map((row, rowIdx) => (
             <div key={rowIdx}>
-              <p className="text-[10px] text-gray-600 uppercase tracking-wider mb-2">{ROW_LABELS[rowIdx]}</p>
+              <p className="text-xs text-gray-600 uppercase tracking-wider mb-2">{ROW_LABELS[rowIdx]}</p>
               <div className={`flex ${row.length === 1 ? 'justify-center' : 'justify-start gap-3 flex-wrap'}`}>
                 {row.map(({ key }) => {
                   const meta    = MODULE_META[key] || {}
@@ -590,13 +590,13 @@ function SystemMapPanel({ overview }) {
                         <div className={`w-10 h-10 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center`}>
                           <Icon size={18} className={meta.color} />
                         </div>
-                        <p className="text-xs font-medium text-gray-200 text-center leading-tight">{meta.label}</p>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1">
-                          <CfgIcon size={10} className={cfg.color} />
-                          <span className={`text-[10px] ${cfg.color}`}>{cfg.label}</span>
+                        <p className="text-xs font-medium text-gray-200 text-center leading-snug">{meta.label}</p>
+                        <div className="flex items-center gap-1">
+                          <CfgIcon size={10} className={`${cfg.color} shrink-0`} />
+                          <span className={`text-xs ${cfg.color}`}>{cfg.label}</span>
                         </div>
                         {uniCount > 0 && (
-                          <span className="text-[10px] text-gray-500">{h.ok || 0}/{uniCount}</span>
+                          <span className="text-xs text-gray-500">{h.ok || 0}/{uniCount}</span>
                         )}
                       </button>
                     </Tooltip>
@@ -622,7 +622,7 @@ function SystemMapPanel({ overview }) {
             <Network size={20} className="text-violet-400 flex-shrink-0" />
             <div className="text-left">
               <p className="text-xs font-bold text-violet-300">Knowledge Graph (Module 7)</p>
-              <p className="text-[10px] text-violet-400/70 mt-0.5">Bản đồ tự vẽ — đọc tất cả module — phát hiện lỗ hổng — chặn Orchestrator khi thiếu điều kiện</p>
+              <p className="text-xs text-violet-400/70 mt-0.5">Bản đồ tự vẽ — đọc tất cả module — phát hiện lỗ hổng — chặn Orchestrator khi thiếu điều kiện</p>
             </div>
           </div>
         </div>
@@ -638,10 +638,10 @@ function SystemMapPanel({ overview }) {
             const fromMeta = MODULE_META[edge.from] || {}
             const toMeta   = MODULE_META[edge.to]   || {}
             return (
-              <div key={i} className="flex items-center gap-2 sm:gap-3 md:gap-4 text-xs py-0.5">
+              <div key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3 md:gap-x-4 text-xs py-1">
                 <span className={`font-medium ${fromMeta.color || 'text-gray-400'}`}>{fromMeta.label || edge.from}</span>
                 <ArrowRight size={10} className="text-gray-600 flex-shrink-0" />
-                <span className="text-gray-500 text-[10px]">{edge.label}</span>
+                <span className="text-gray-500 text-xs">{edge.label}</span>
                 <ArrowRight size={10} className="text-gray-600 flex-shrink-0" />
                 <span className={`font-medium ${toMeta.color || 'text-gray-400'}`}>{toMeta.label || edge.to}</span>
               </div>
@@ -812,37 +812,37 @@ export default function GraphPage() {
       {/* ── Header ── */}
       <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-800 flex-shrink-0">
         <div className="flex items-center justify-between flex-wrap gap-2 mb-2 sm:mb-3 md:mb-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center shrink-0">
               <Network size={20} className="text-white" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-white">Knowledge Graph</h1>
-              <p className="text-xs text-gray-400 mt-0.5">
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-white truncate">Knowledge Graph</h1>
+              <p className="text-xs text-gray-400 mt-0.5 mobile-hide">
                 Bản đồ hệ thống tự vẽ — tự phát hiện lỗ hổng — tự báo cáo còn thiếu gì
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             <Tooltip
               text={autoRefresh ? `Tự động làm mới đang bật — còn ${countdown}s. Nhấn để tắt.` : 'Bật tự động làm mới mỗi 30 giây.'}
               position="bottom" maxWidth={240}
             >
               <button
                 onClick={() => setAutoRefresh(p => !p)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-xs font-medium border transition-colors ${
                   autoRefresh
                     ? 'bg-violet-500/15 border-violet-500/40 text-violet-300'
                     : 'bg-gray-900 border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800'
                 }`}
               >
-                <Radio size={11} className={autoRefresh ? 'text-violet-400' : ''} />
+                <Radio size={11} className={`shrink-0 ${autoRefresh ? 'text-violet-400' : ''}`} />
                 {autoRefresh ? `Auto ${countdown}s` : 'Auto-refresh'}
               </button>
             </Tooltip>
             <Tooltip text="Làm mới ngay Knowledge Graph — quét toàn bộ hệ thống." position="bottom" maxWidth={220}>
-              <button onClick={reload} disabled={loading} className={ICON_BTN}>
+              <button onClick={reload} disabled={loading} className={`${ICON_BTN} min-h-[44px] min-w-[44px] flex items-center justify-center`}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               </button>
             </Tooltip>
@@ -877,7 +877,7 @@ export default function GraphPage() {
                     <Icon size={18} className={s.color} />
                     <div className="flex-1 min-w-0">
                       <p className={`text-xl font-black ${s.color}`}>{s.val}</p>
-                      <p className="text-[10px] text-gray-500">{s.label}</p>
+                      <p className="text-xs text-gray-500">{s.label}</p>
                     </div>
                   </div>
                 </Tooltip>
@@ -909,7 +909,7 @@ export default function GraphPage() {
 
       {/* ── Tabs ── */}
       <div className="px-4 sm:px-6 pt-4 pb-0 flex-shrink-0">
-        <div className="flex gap-1 bg-gray-900 rounded-xl p-1 w-fit">
+        <div className="flex gap-1 bg-gray-900 rounded-xl p-1 w-full sm:w-fit overflow-x-auto">
           {TABS.map(tab => (
             <Tooltip
               key={tab.id}
@@ -920,7 +920,7 @@ export default function GraphPage() {
             >
               <button
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-lg text-sm font-medium transition-colors shrink-0 ${
                   activeTab === tab.id
                     ? 'bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow'
                     : 'text-gray-400 hover:text-white hover:bg-gray-800'
@@ -929,7 +929,7 @@ export default function GraphPage() {
                 <tab.icon size={14} />
                 {tab.label}
                 {tab.id === 'health' && blocked.length > 0 && (
-                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full">
+                  <span className="bg-red-500 text-white text-xs font-bold px-1.5 rounded-full">
                     {blocked.length}
                   </span>
                 )}

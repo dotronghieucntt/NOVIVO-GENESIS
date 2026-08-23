@@ -30,6 +30,14 @@ class AudienceUpsertRequest(BaseModel):
     age_range_min:   Optional[int]       = None
     age_range_max:   Optional[int]       = None
     gender:          Optional[str]       = None
+    target_country_code: Optional[str]   = None
+    target_country_name: Optional[str]   = None
+    target_market:       Optional[str]   = None
+    primary_language:    Optional[str]   = None
+    local_references:    Optional[Any]   = None
+    local_slang:         Optional[Any]   = None
+    cultural_taboos:     Optional[Any]   = None
+    localization_notes:  Optional[str]   = None
     locations:       Optional[List[str]] = None
     income_level:    Optional[str]       = None
     occupations:     Optional[List[str]] = None
@@ -79,6 +87,7 @@ def get_reference_tables(_user = Depends(get_current_user)):
         "technique_by_demo": aud_svc.TECHNIQUE_BY_DEMO,
         "platform_by_demo":  aud_svc.PLATFORM_BY_DEMO,
         "event_filter":      aud_svc.EVENT_FILTER_BY_DEMO,
+        "market_presets":    aud_svc.MARKET_PRESETS,
     }
 
 
@@ -114,7 +123,7 @@ def upsert_profile(
     _user          = Depends(get_current_user),
 ):
     """Create or update the 4-tier audience profile for a universe."""
-    data = {k: v for k, v in body.model_dump().items() if v is not None}
+    data = body.model_dump(exclude_unset=True)
     result = aud_svc.upsert_profile(db, universe_id, data)
     # LUẬT 1 — ghi trail
     try:
@@ -143,6 +152,11 @@ async def train_from_text(
     Uses Gemini to parse and extract structured 4-tier data.
     """
     parsed = await _parse_founder_text(body.text, universe_id)
+    if not parsed:
+        raise HTTPException(
+            status_code=422,
+            detail="AI không trích xuất được thông tin từ mô tả — hãy mô tả chi tiết hơn.",
+        )
     result = aud_svc.upsert_profile(db, universe_id, {
         **parsed,
         "founder_summary": body.text,
@@ -199,11 +213,20 @@ Nhiệm vụ: chuyển thành JSON hồ sơ 4 TẦNG. Điền TẤT CẢ các tr
 - Trường KHÔNG được nhắc → SUY LUẬN một giá trị HỢP LÝ dựa trên ngữ cảnh (tuổi, giới, nghề, nền tảng, hoàn cảnh xem...). VD: "nữ 25-40 văn phòng xem TikTok tối muộn" → devices ["Điện thoại"], watch_environment ["Giường"], meme_language ["Trend TikTok", "Slang Gen Z"], peak_hours ["21:00-23:00"]...
 - CHỈ để null khi thực sự không có manh mối nào để suy luận.
 - Mọi giá trị TIẾNG VIỆT, cụ thể, ngắn gọn. List = mảng string; string = 1 câu cụ thể.
+- Nếu founder nói rõ quốc gia/thị trường thì điền target_country/market. Nếu chỉ có manh mối rất rõ như "khán giả Việt Nam" thì suy ra VN/vi; nếu mơ hồ thì để null, không bịa slang/taboo nhạy cảm.
 
 {{
   "age_range_min": int,
   "age_range_max": int,
   "gender": "Nam" | "Nữ" | "Hỗn hợp",
+  "target_country_code": "VN" | "US" | "GB" | "JP" | "KR" | "TH" | "ID" | "PH" | "GLOBAL" | null,
+  "target_country_name": "Việt Nam" | "United States" | "Japan" | null,
+  "target_market": "Vietnam Gen Z" | "US Vietnamese diaspora" | "SEA English-speaking" | null,
+  "primary_language": "vi" | "en-US" | "ja" | "ko" | null,
+  "local_references": ["reference địa phương nên dùng"],
+  "local_slang": ["slang/meme/cụm từ địa phương nếu được nói rõ hoặc rất chắc"],
+  "cultural_taboos": ["chủ đề/cách nói cần tránh nếu có manh mối rõ"],
+  "localization_notes": "ghi chú ngắn về giọng văn thị trường mục tiêu",
   "locations": ["TP.HCM", "Hà Nội"],
   "income_level": "Thấp" | "Trung bình" | "Khá" | "Cao",
   "occupations": ["..."],

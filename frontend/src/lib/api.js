@@ -1,4 +1,14 @@
 import axios from 'axios'
+import toast from 'react-hot-toast'
+
+// Debounce 403 toasts — a batched action can fire several at once
+let _last403 = 0
+function _notifyForbidden(detail) {
+  const now = Date.now()
+  if (now - _last403 < 2000) return
+  _last403 = now
+  toast.error(detail || 'Bạn không có quyền thực hiện thao tác này.', { duration: 3500 })
+}
 
 // Detect Electron production (file:// protocol) vs dev (Vite proxy)
 const IS_ELECTRON_FILE = window.location.protocol === 'file:'
@@ -26,7 +36,7 @@ let _healthGate = null  // shared Promise<boolean> — null means "needs a new c
 
 function _makeOfflineError(config) {
   const err = new Error('Backend offline')
-  err.code = 'NOVIVO_BACKEND_OFFLINE'
+  err.code = 'NOVIVO_GENESIS_BACKEND_OFFLINE'
   err.isOffline = true
   err.config = config
   err.response = {
@@ -63,11 +73,11 @@ export function resetBackendCheck() {
 }
 
 // In the Vite dev server (http://), route the health probe through the Vite
-// middleware at /novivo-health so that Node.js (not the browser) makes the
+// middleware at /novivo-genesis-health so that Node.js (not the browser) makes the
 // TCP connection to port 8001. This eliminates ERR_CONNECTION_REFUSED from
 // the browser console entirely.
 // In Electron (file://), there is no Vite server, so probe directly.
-const _HEALTH_URL = IS_ELECTRON_FILE ? `${BACKEND}/health` : '/novivo-health'
+const _HEALTH_URL = IS_ELECTRON_FILE ? `${BACKEND}/health` : '/novivo-genesis-health'
 
 // Returns a promise that resolves to true (online) or false (offline).
 // Only fires one real HTTP request per offline window.
@@ -120,20 +130,23 @@ api.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('token')
       setTimeout(() => goToLogin(), 300)
+    } else if (err.response?.status === 403) {
+      // Backend denied — staff lacks menu/feature permission
+      _notifyForbidden(err.response?.data?.detail)
     }
     return Promise.reject(err)
   },
 )
 
-// ─── NOVIVO external auth instance ──────────────────────────────────────────
+// ─── NOVIVO GENESIS external auth instance ──────────────────────────────────────────
 // In Electron (file://) call the external URL directly (no Vite proxy).
 // In dev/browser, proxy through Vite so Node.js makes the request — avoids CORS.
-const NOVIVO_API = window.location.protocol === 'file:'
+const NOVIVO_GENESIS_API = window.location.protocol === 'file:'
   ? 'https://api.novivo.net/api'
-  : '/novivo-api'
+  : '/novivo-genesis-api'
 
 const novivoApi = axios.create({
-  baseURL: NOVIVO_API,
+  baseURL: NOVIVO_GENESIS_API,
   timeout: 15000,
 })
 
@@ -157,17 +170,17 @@ novivoApi.interceptors.response.use(
   },
 )
 
-// ─── Auth (via NOVIVO API) ───────────────────────────────────────────────────
+// ─── Auth (via NOVIVO GENESIS API) ───────────────────────────────────────────────────
 export const authApi = {
   login: (username, password) =>
     novivoApi.post('/auth/login', { username, password }),
   me: (config) => novivoApi.get('/auth/me', config),
   changePassword: (data) => novivoApi.put('/auth/change-password', data),
   updateProfile: (data) => novivoApi.put('/auth/profile', data),
-  // Users management (NOVIVO)
+  // Users management (NOVIVO GENESIS)
   listUsers: () => novivoApi.get('/auth/users'),
   register: (data) => novivoApi.post('/auth/register', data),
-  // Local shadow user — gộp company_tier + permissions (NOVIVO vẫn là nguồn role/full_name)
+  // Local shadow user — gộp company_tier + permissions (NOVIVO GENESIS vẫn là nguồn role/full_name)
   localMe: () => api.get('/auth/me'),
 }
 
@@ -209,9 +222,9 @@ export const settingsApi = {
   testGemini: (key, model) => api.post('/settings/test-gemini', { key: key || null, model: model || null }),
   testTavily: (key) => api.post('/settings/test-tavily', { key: key || null }),
   testTelegram: (token, chatId) => api.post('/settings/test-telegram', { token: token || null, chat_id: chatId || null }),
-  testClaude: (key, model, provider, baseUrl) => api.post('/settings/test-claude', { key: key || null, model: model || null, provider: provider || null, base_url: baseUrl || null }),
-  listAnthropicModels: (key, provider, baseUrl) => api.post('/settings/test-anthropic-models', { key: key || null, provider: provider || null, base_url: baseUrl || null }),
-  testAllAnthropicModels: (key, provider, baseUrl) => api.post('/settings/test-anthropic-models-all', { key: key || null, provider: provider || null, base_url: baseUrl || null }, { timeout: 120000 }),
+  testClaude: (key, model, provider, baseUrl, genzMode) => api.post('/settings/test-claude', { key: key || null, model: model || null, provider: provider || null, base_url: baseUrl || null, genz_mode: genzMode || null }),
+  listAnthropicModels: (key, provider, baseUrl, genzMode) => api.post('/settings/test-anthropic-models', { key: key || null, provider: provider || null, base_url: baseUrl || null, genz_mode: genzMode || null }),
+  testAllAnthropicModels: (key, provider, baseUrl, genzMode) => api.post('/settings/test-anthropic-models-all', { key: key || null, provider: provider || null, base_url: baseUrl || null, genz_mode: genzMode || null }, { timeout: 120000 }),
   // Phân quyền per-user (admin)
   listPermissionUsers:  ()            => api.get('/settings/permissions/users'),
   getPermissionSchema:  ()            => api.get('/settings/permissions/schema'),
@@ -261,6 +274,8 @@ export async function* streamChat({ message, history = [], scriptId = null, scri
 // ─── Chat History ─────────────────────────────────────────────────────────────
 export const chatApi = {
   getHistory: (limit = 200) => api.get('/chat/history', { params: { limit } }),
+  clearHistory: () => api.delete('/chat/history'),
+  deleteMessages: (ids) => api.post('/chat/messages/delete', { ids }),
 }
 
 // ─── Universe Engine: Tầng 1 — Tàng Kinh Các ────────────────────────────────
@@ -409,6 +424,11 @@ export const observabilityApi = {
   overrideApply:     (parsed, author = 'founder')          => api.post('/observe/override/apply', { parsed, author }),
 }
 
+// ─── Indicator — Chỉ Báo Hoạt Động (module activity dashboard) ────────────────
+export const indicatorApi = {
+  get: (hours = 24) => api.get('/observe/indicators', { params: { hours } }),
+}
+
 // ─── Canvas Intelligence — Bức tranh ghép ────────────────────────────────────
 export const canvasApi = {
   getCanvas:     (universeId)               => api.get(`/canvas/state/${universeId}`),
@@ -443,7 +463,7 @@ export const learningApi = {
 }
 
 export const orchestratorApi = {
-  run: (universeId, data) => api.post(`/orchestrator/run/${universeId}`, data, { timeout: 120000 }),
+  run: (universeId, data) => api.post(`/orchestrator/run/${universeId}`, data, { timeout: 300000 }),
   listEpisodes: (params) => api.get('/orchestrator/episodes', { params }),
   getEpisode: (id) => api.get(`/orchestrator/episodes/${id}`),
   updateEpisode: (id, data) => api.patch(`/orchestrator/episodes/${id}`, data),
@@ -487,6 +507,16 @@ export const analyticsApi = {
   memoryQuery: (query, universeId, docTypes, nResults) => api.post('/analytics/memory/query', null, {
     params: { query, ...(universeId ? { universe_id: universeId } : {}), ...(docTypes ? { doc_types: docTypes } : {}), n_results: nResults ?? 5 },
   }),
+}
+
+// ─── Link Tracker — dán link video, AI tự phân tích rút bài học ───────────────
+export const linkTrackerApi = {
+  create:     (body)         => api.post('/link-tracker', body, { timeout: 120000 }),
+  list:       (params)       => api.get('/link-tracker', { params }),
+  get:        (id)           => api.get(`/link-tracker/${id}`),
+  update:     (id, body)     => api.patch(`/link-tracker/${id}`, body),
+  remove:     (id)           => api.delete(`/link-tracker/${id}`),
+  reanalyze:  (id)           => api.post(`/link-tracker/${id}/reanalyze`, null, { timeout: 120000 }),
 }
 
 export const trainingApi = {
@@ -648,6 +678,7 @@ export const thumbnailApi = {
 // ─── Community Signal ─────────────────────────────────────────────────────
 export const communityApi = {
   ingest:           (body)                  => api.post('/community/ingest', body),
+  ingestUrls:       (body)                  => api.post('/community/ingest-urls', body, { timeout: 300000 }),
   analyze:          (universeId)            => api.post(`/community/universe/${universeId}/analyze`),
   listSignals:      (params)                => api.get('/community/signals', { params }),
   stats:            (universeId)            => api.get(`/community/universe/${universeId}/stats`),
@@ -929,6 +960,18 @@ export const truthApi = {
   getBlock:             (universeId)            => api.get(`/truth/universe/${universeId}/block`),
 }
 
+// ─── Bản Đồ Ký Ức — Memory Map (graph sự kiện theo tập) ──────────────────────
+export const memoryMapApi = {
+  getMap:           (universeId)              => api.get(`/memory-map/${universeId}`),
+  getEvent:         (universeId, eventId)     => api.get(`/memory-map/${universeId}/events/${eventId}`),
+  addEvent:         (universeId, body)        => api.post(`/memory-map/${universeId}/events`, body),
+  updateEvent:      (universeId, id, body)    => api.patch(`/memory-map/${universeId}/events/${id}`, body),
+  deleteEvent:      (universeId, id)          => api.delete(`/memory-map/${universeId}/events/${id}`),
+  addLink:          (universeId, body)        => api.post(`/memory-map/${universeId}/link`, body),
+  relink:           (universeId)              => api.post(`/memory-map/${universeId}/relink`, null, { timeout: 120000 }),
+  extractFromIdea:  (universeId, ideaId)      => api.post(`/memory-map/${universeId}/extract/${ideaId}`, null, { timeout: 120000 }),
+}
+
 export const poolApi = {
   getModules:           ()                      => api.get('/pool/modules'),
   getStats:             (universeId)            => api.get('/pool/stats', { params: universeId ? { universe_id: universeId } : {} }),
@@ -944,11 +987,13 @@ export const poolApi = {
   listMasterPrompts:    (universeId)            => api.get('/pool/master-prompts', { params: universeId ? { universe_id: universeId } : {} }),
   getMasterPrompt:      (id)                    => api.get(`/pool/master-prompts/${id}`),
   deleteMasterPrompt:   (id)                    => api.delete(`/pool/master-prompts/${id}`),
-  synthesize:           (body)                  => api.post('/pool/synthesize', body),
-  generateIdeas:        (mpId)                  => api.post(`/pool/master-prompts/${mpId}/generate-ideas`),
-  runEngine:            (body)                  => api.post('/pool/run-engine', body),
+  synthesize:           (body)                  => api.post('/pool/synthesize', body, { timeout: 180000 }),
+  generateIdeas:        (mpId)                  => api.post(`/pool/master-prompts/${mpId}/generate-ideas`, null, { timeout: 300000 }),
+  runEngine:            (body)                  => api.post('/pool/run-engine', body, { timeout: 300000 }),
+  collect:              (body)                  => api.post('/pool/collect', body),
   listIdeas:            (params)                => api.get('/pool/ideas', { params }),
   setIdeaStatus:        (id, body)              => api.patch(`/pool/ideas/${id}/status`, body),
+  generateIdeaScript:    (id, body)              => api.post(`/pool/ideas/${id}/generate-script`, body, { timeout: 300000 }),
   deleteIdea:           (id)                    => api.delete(`/pool/ideas/${id}`),
 }
 

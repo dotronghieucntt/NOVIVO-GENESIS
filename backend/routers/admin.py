@@ -1,10 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from pydantic import BaseModel, EmailStr
 from database import get_db
 from models.user import User, UserRole
-from core.deps import require_admin, get_current_user
+from core.deps import require_admin
 from core.security import get_password_hash
 from fastapi.responses import FileResponse
 from services import backup_service

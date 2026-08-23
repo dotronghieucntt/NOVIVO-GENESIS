@@ -1,7 +1,7 @@
 import sqlite3
 import json
 
-conn = sqlite3.connect('content_planner.db')
+conn = sqlite3.connect('novivo_genesis.db')
 cur = conn.cursor()
 
 cur.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")

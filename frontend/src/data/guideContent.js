@@ -184,10 +184,10 @@ export const GUIDE_CONTENT = {
   },
   '/pool': {
     tagline: 'Nơi mọi tín hiệu hội tụ trước khi thành sáng tạo',
-    description: '"Siêu não" NOVIVO — tập hợp tín hiệu từ mọi module, nén, tổng hợp Master Prompt, rồi multi-agent sinh ý tưởng.',
+    description: '"Siêu não" NOVIVO GENESIS — tập hợp tín hiệu từ mọi module, nén, tổng hợp Master Prompt, rồi multi-agent sinh ý tưởng.',
     concepts: ['4 bước: THU THẬP → LỌC & NÉN → TỔNG HỢP → SINH Ý TƯỞNG', '5 tab: Dashboard · Hồ Tín Hiệu · Đẩy Tín Hiệu · Master Prompts · Ý Tưởng'],
     detail: [
-      { title: 'Pooling Idea — Hồ Tổng Hợp', body: '«Siêu não» của NOVIVO — nơi mọi tín hiệu từ các module hội tụ trước khi thành sáng tạo. Engine 4 bước xử lý hàng loạt signal pending và sinh ý tưởng qua multi-agent.' },
+      { title: 'Pooling Idea — Hồ Tổng Hợp', body: '«Siêu não» của NOVIVO GENESIS — nơi mọi tín hiệu từ các module hội tụ trước khi thành sáng tạo. Engine 4 bước xử lý hàng loạt signal pending và sinh ý tưởng qua multi-agent.' },
       { title: 'Engine 4 bước (chạy qua nút «Chạy Engine Đầy Đủ»)', list: [
         'THU THẬP — mọi module đẩy tín hiệu vào Hồ.',
         'LỌC & NÉN — AI loại trùng lặp, xếp nhóm.',

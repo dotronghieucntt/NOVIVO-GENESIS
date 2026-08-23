@@ -5,6 +5,11 @@ const http = require('http')
 const fs = require('fs')
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
+const shouldOpenDevTools = process.env.NOVIVO_GENESIS_OPEN_DEVTOOLS === '1'
+
+if (isDev) {
+  process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
+}
 
 let mainWindow
 let backendProcess
@@ -17,7 +22,7 @@ function initLogger() {
       logDir = path.join(__dirname, '../../logs')
     } else if (process.env.PORTABLE_EXECUTABLE_DIR) {
       // Portable exe: ghi log cạnh file .exe cho dễ tìm
-      logDir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'NOVIVO-logs')
+      logDir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'NOVIVO-GENESIS-logs')
     } else {
       logDir = path.join(app.getPath('userData'), 'logs')
     }
@@ -30,7 +35,7 @@ function initLogger() {
   // Rotate: giữ 5 file gần nhất
   try {
     const files = fs.readdirSync(logDir)
-      .filter(f => f.startsWith('novivo-') && f.endsWith('.log'))
+      .filter(f => f.startsWith('novivo-genesis-') && f.endsWith('.log'))
       .sort().reverse()
     files.slice(4).forEach(f => {
       try { fs.unlinkSync(path.join(logDir, f)) } catch {}
@@ -38,7 +43,7 @@ function initLogger() {
   } catch {}
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  const logFile = path.join(logDir, `novivo-${stamp}.log`)
+  const logFile = path.join(logDir, `novivo-genesis-${stamp}.log`)
 
   // Tạo file ngay lập tức (sync) để chắc chắn file tồn tại
   try { fs.writeFileSync(logFile, '', { encoding: 'utf8' }) } catch {}
@@ -65,7 +70,7 @@ function initLogger() {
   process.on('uncaughtException',  e => global.log.error('uncaughtException:', e.stack || e))
   process.on('unhandledRejection', e => global.log.error('unhandledRejection:', e))
 
-  global.log.info('=== NOVIVO started ===')
+  global.log.info('=== NOVIVO GENESIS started ===')
   global.log.info('Log file:', logFile)
   global.log.info('Log dir:', logDir)
   global.log.info('userData:', isDev ? 'DEV' : app.getPath('userData'))
@@ -101,8 +106,8 @@ function waitForBackend(maxAttempts = 40) {
 function startBackend() {
   if (isDev) return
 
-  const backendDir  = path.join(process.resourcesPath, 'backend', 'novivo_backend')
-  const exePath     = path.join(backendDir, 'novivo_backend.exe')
+  const backendDir  = path.join(process.resourcesPath, 'backend', 'novivo_genesis_backend')
+  const exePath     = path.join(backendDir, 'novivo_genesis_backend.exe')
   const userDataDir = app.getPath('userData')
 
   if (!fs.existsSync(userDataDir)) fs.mkdirSync(userDataDir, { recursive: true })
@@ -117,7 +122,16 @@ function startBackend() {
     try { fs.appendFileSync(backendLogFile, `${tag} ${line}\n`, 'utf8') } catch {}
   }
 
-  const dbPath     = path.join(userDataDir, 'content_planner.db').replace(/\\/g, '/')
+  const dbPath     = path.join(userDataDir, 'novivo_genesis.db')
+  const legacyDbPath = path.join(userDataDir, 'content' + '_planner.db')
+  if (!fs.existsSync(dbPath) && fs.existsSync(legacyDbPath)) {
+    try {
+      fs.copyFileSync(legacyDbPath, dbPath)
+      global.log.info('Copied legacy database to NOVIVO GENESIS database path')
+    } catch (e) {
+      global.log.warn('Could not copy legacy database:', e.message)
+    }
+  }
   const chromaPath = path.join(userDataDir, 'chroma_data').replace(/\\/g, '/')
 
   global.log.info('Starting backend:', exePath)
@@ -127,7 +141,7 @@ function startBackend() {
     cwd: userDataDir,
     env: {
       ...process.env,
-      DATABASE_URL:        `sqlite:///${dbPath}`,
+      DATABASE_URL:        `sqlite:///${dbPath.replace(/\\/g, '/')}`,
       CHROMA_PERSIST_DIR:  chromaPath,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -155,7 +169,7 @@ function startBackend() {
 
 // ── Loading splash HTML ──────────────────────────────────────────────────────
 const SPLASH_HTML = `<!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><title>NOVIVO</title>
+<html lang="vi"><head><meta charset="utf-8"><title>NOVIVO GENESIS</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden}
@@ -258,8 +272,8 @@ body{
 <div class="glow"></div>
 <div class="wrap">
   <div class="icon-box">N</div>
-  <div class="logo-text">NOVIVO</div>
-  <div class="sub">AI Content Planner</div>
+  <div class="logo-text">NOVIVO GENESIS</div>
+  <div class="sub">NOVIVO GENESIS</div>
   <div class="progress-wrap"><div class="progress-bar" id="bar"></div></div>
   <div class="status" id="status">Đang khởi động...</div>
   <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
@@ -319,7 +333,7 @@ async function createWindow() {
     minWidth: 360,
     minHeight: 600,
     frame: true,
-    title: 'NOVIVO',
+    title: 'NOVIVO GENESIS',
     backgroundColor: '#0f0f13',
     webPreferences: {
       nodeIntegration: false,
@@ -361,7 +375,7 @@ async function createWindow() {
     mainWindow.loadURL('http://localhost:5173')
     mainWindow.once('ready-to-show', () => {
       mainWindow.show()
-      mainWindow.webContents.openDevTools()
+      if (shouldOpenDevTools) mainWindow.webContents.openDevTools()
     })
   }
 }
@@ -382,9 +396,9 @@ app.whenReady().then(() => {
             "default-src 'self'; " +
             "connect-src 'self' http://127.0.0.1:8001 https://api.novivo.net; " +
             "script-src 'self'; " +
-            "style-src 'self' 'unsafe-inline'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: blob:; " +
-            "font-src 'self' data:; " +
+            "font-src 'self' data: https://fonts.gstatic.com; " +
             "media-src 'self' blob:;"
           ],
         },

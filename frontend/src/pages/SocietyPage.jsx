@@ -7,9 +7,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Crown, Swords, Users, Scale, Eye, Skull,
-  Plus, Pencil, Trash2, RefreshCw, Shield, ChevronDown, ChevronUp,
+  Plus, Pencil, Trash2, RefreshCw, Shield,
   BookOpen, CheckCircle2, XCircle, Sparkles, Wand2,
-  Copy, Check, Search, X, Info, Download, AlertTriangle,
+  Copy, Check, Search, X, Info,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { societyApi, universeApi } from '@/lib/api'
@@ -22,14 +22,14 @@ import { INPUT, TEXTAREA, BTN_PRIMARY, BTN_GHOST, LABEL } from '@/lib/uiTokens'
 // ── Confirm Modal ─────────────────────────────────────────────────────────────
 function ConfirmModal({ title, message, onConfirm, onCancel, confirmLabel = 'Xác nhận', danger = true }) {
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.94, y: 8 }}
         transition={{ duration: 0.15 }}
-        className="bg-gray-950 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+        className="bg-gray-950 border border-gray-800 rounded-2xl p-4 sm:p-6 w-full max-w-sm shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 mb-3">
@@ -61,7 +61,7 @@ function CopyBtn({ text, className = '' }) {
     })
   }
   return (
-    <button onClick={copy} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg transition-all ${copied ? 'text-emerald-400' : 'text-gray-500 hover:text-white hover:bg-gray-800'} ${className}`}>
+    <button onClick={copy} className={`flex items-center gap-1.5 text-xs px-2 py-1 min-h-[40px] sm:min-h-0 rounded-lg transition-all ${copied ? 'text-emerald-400' : 'text-gray-500 hover:text-white hover:bg-gray-800'} ${className}`}>
       {copied ? <Check size={11} /> : <Copy size={11} />}
       {copied ? 'Đã sao chép' : 'Sao chép'}
     </button>
@@ -126,7 +126,7 @@ function CharacterCard({ char, onEdit, onDelete }) {
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${roleColor}`}>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded-full border max-w-full truncate ${roleColor}`}>
             {ROLE_LABELS[char.role] || char.role}
           </span>
           {!char.is_alive && (
@@ -155,16 +155,16 @@ function CharacterCard({ char, onEdit, onDelete }) {
           <p className="text-xs text-gray-600 mt-0.5">Xuất hiện Tập {char.first_ep}</p>
         )}
       </div>
-      <div className="flex gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex gap-1 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         <Tooltip text="Chỉnh sửa thông tin nhân vật" position="left">
           <button onClick={() => onEdit(char)}
-            className="p-1.5 hover:bg-white/10 rounded-lg text-gray-500 hover:text-white transition-colors">
+            className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center hover:bg-white/10 rounded-lg text-gray-500 hover:text-white transition-colors">
             <Pencil size={12} />
           </button>
         </Tooltip>
         <Tooltip text="Xóa nhân vật này vĩnh viễn" position="left">
           <button onClick={() => onDelete(char)}
-            className="p-1.5 hover:bg-red-500/20 rounded-lg text-gray-500 hover:text-red-400 transition-colors">
+            className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center hover:bg-red-500/20 rounded-lg text-gray-500 hover:text-red-400 transition-colors">
             <Trash2 size={12} />
           </button>
         </Tooltip>
@@ -199,20 +199,23 @@ function CharacterModal({ initial, onClose, onSave, loading }) {
   const submit = () => {
     if (!form.name.trim()) { toast.error('Nhập tên nhân vật'); return }
     const { key_quote, power, weakness, ...rest } = form
+    // Start from existing metadata (preserves any other keys), then sync these
+    // 3 managed keys with the current form state — including clearing them
+    // when the user empties the field (backend replaces metadata wholesale,
+    // so a stale truthy-only merge would silently keep the old value).
+    const metadata = { ...(initial?.metadata || {}) }
+    if (key_quote) metadata.key_quote = key_quote; else delete metadata.key_quote
+    if (power)     metadata.power     = power;     else delete metadata.power
+    if (weakness)  metadata.weakness  = weakness;  else delete metadata.weakness
     onSave({
       ...rest,
       first_ep: form.first_ep ? parseInt(form.first_ep) : undefined,
-      metadata: {
-        ...(initial?.metadata || {}),
-        ...(key_quote ? { key_quote } : {}),
-        ...(power     ? { power     } : {}),
-        ...(weakness  ? { weakness  } : {}),
-      },
+      metadata,
     })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}>
       <motion.div
@@ -220,7 +223,7 @@ function CharacterModal({ initial, onClose, onSave, loading }) {
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="bg-gray-950 border border-gray-800 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        className="bg-gray-950 border border-gray-800 rounded-2xl p-4 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 mb-5">
@@ -230,7 +233,7 @@ function CharacterModal({ initial, onClose, onSave, loading }) {
           <h3 className="text-base font-bold text-white">
             {initial?.id ? 'Chỉnh sửa nhân vật' : 'Thêm nhân vật mới'}
           </h3>
-          <button onClick={onClose} className="ml-auto p-1.5 rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors">
+          <button onClick={onClose} className="ml-auto p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors">
             <X size={15} />
           </button>
         </div>
@@ -335,7 +338,7 @@ function HierarchyEditor({ tiers, onChange }) {
           </div>
           <input className="w-20 px-2 py-2.5 bg-gray-950 border border-gray-700 rounded-xl text-xs text-gray-200 focus:outline-none hidden sm:block" placeholder="Số lượng" value={t.count || ''} onChange={e => update(i, 'count', e.target.value)} />
           <Tooltip text="Xóa tầng này">
-            <button onClick={() => remove(i)} className="p-1.5 sm:mt-0.5 hover:bg-red-500/20 rounded-lg text-gray-600 hover:text-red-400 transition-colors flex-shrink-0 self-end sm:self-auto">
+            <button onClick={() => remove(i)} className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 sm:mt-0.5 flex items-center justify-center hover:bg-red-500/20 rounded-lg text-gray-600 hover:text-red-400 transition-colors flex-shrink-0 self-end sm:self-auto">
               <Trash2 size={11} />
             </button>
           </Tooltip>
@@ -362,7 +365,7 @@ function LawsEditor({ laws, onChange }) {
         <div key={i} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
           <span className="text-xs text-gray-600 w-5 text-center font-mono">{i + 1}.</span>
           <input className={INPUT} placeholder="VD: Cấm đào hầm sang lãnh thổ tộc khác" value={law} onChange={e => update(i, e.target.value)} />
-          <button onClick={() => remove(i)} className="p-1.5 hover:bg-red-500/20 rounded-lg text-gray-600 hover:text-red-400 transition-colors flex-shrink-0">
+          <button onClick={() => remove(i)} className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center hover:bg-red-500/20 rounded-lg text-gray-600 hover:text-red-400 transition-colors flex-shrink-0">
             <Trash2 size={11} />
           </button>
         </div>
@@ -527,59 +530,69 @@ export default function SocietyPage() {
   return (
     <div className="flex-1 overflow-y-auto">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-30 bg-gray-950/95 backdrop-blur-sm border-b border-gray-800/80 px-4 sm:px-6 py-3 sm:py-4">
-        <div className="flex items-center justify-between gap-2 sm:gap-3 md:gap-4 flex-wrap">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
-            <div className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-violet-500/20">
-              <Crown size={15} className="sm:size-[17px] text-white" />
-            </div>
-            <div>
-              <h1 className="text-sm sm:text-base font-bold text-white">Xã Hội Vạn Vật</h1>
-              <p className="text-[11px] sm:text-xs text-gray-500">Khuôn mẫu 7 tầng phổ quát — Layer 2 trong Orchestrator prompt</p>
-            </div>
+      <div className="sticky top-0 z-30 bg-gray-950/95 backdrop-blur-sm border-b border-gray-800/80 px-3 sm:px-6 py-2.5 sm:py-4">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-violet-500/20">
+            <Crown size={15} className="sm:size-[17px] text-white" />
           </div>
-          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            {selectedUniverseMeta && (
-              <div className="flex items-center gap-3 text-xs text-gray-500">
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-                  <span className="text-white font-semibold">{chars.length}</span> nhân vật
-                </span>
-                <span className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
-                  <CheckCircle2 size={11} className="text-emerald-400" />
-                  <span className="text-emerald-400 font-semibold">{filledCount}/7</span> tầng
-                </span>
-              </div>
-            )}
-            <select
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors min-w-[200px]"
-              value={universeId}
-              onChange={e => setUniverseId(e.target.value)}
-              title="Chọn vũ trụ để quản lý xã hội"
-            >
-              <option value="">— Chọn vũ trụ —</option>
-              {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
-            {universeId && (
-              <>
-                <Tooltip text="Dùng Gemini AI tạo toàn bộ khuôn mẫu 7 tầng dựa trên thông tin vũ trụ. Bạn xem lại và quyết định áp dụng." position="bottom" maxWidth={260}>
-                  <button onClick={handleGenerateTemplate} disabled={generating}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs min-h-[40px] sm:min-h-[44px] font-medium border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-40">
-                    {generating
-                      ? <><RefreshCw size={12} className="animate-spin" /> Đang tạo...</>
-                      : <><Wand2 size={12} /> AI Khai sinh</>}
-                  </button>
-                </Tooltip>
-                <Tooltip text="Tải lại dữ liệu từ server" position="bottom">
-                  <button onClick={load} disabled={loading}
-                    className="p-2 rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-all">
-                    <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-                  </button>
-                </Tooltip>
-              </>
-            )}
+          <div className="min-w-0 flex-1">
+            <h1 className="text-sm sm:text-base font-bold text-white truncate">Xã Hội Vạn Vật</h1>
+            <p className="hidden sm:block text-xs text-gray-500 truncate">Khuôn mẫu 7 tầng phổ quát — Layer 2 trong Orchestrator prompt</p>
           </div>
+          {selectedUniverseMeta && (
+            <div className="hidden md:flex items-center gap-3 text-xs text-gray-500 flex-shrink-0">
+              <span className="flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-violet-400" />
+                <span className="text-white font-semibold">{chars.length}</span> nhân vật
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 size={11} className="text-emerald-400" />
+                <span className="text-emerald-400 font-semibold">{filledCount}/7</span> tầng
+              </span>
+            </div>
+          )}
         </div>
+        <div className="flex items-center gap-2 mt-2.5 sm:mt-3">
+          <select
+            className="flex-1 min-w-0 sm:flex-none sm:min-w-[200px] px-3 py-2 bg-gray-900 border border-gray-700 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500/50 transition-colors"
+            value={universeId}
+            onChange={e => setUniverseId(e.target.value)}
+            title="Chọn vũ trụ để quản lý xã hội"
+          >
+            <option value="">— Chọn vũ trụ —</option>
+            {universes.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+          {universeId && (
+            <>
+              <Tooltip text="Dùng AI tạo toàn bộ khuôn mẫu 7 tầng dựa trên thông tin vũ trụ. Bạn xem lại và quyết định áp dụng." position="bottom" maxWidth={260}>
+                <button onClick={handleGenerateTemplate} disabled={generating}
+                  className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-0 font-medium border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-40 flex-shrink-0 whitespace-nowrap">
+                  {generating
+                    ? <><RefreshCw size={12} className="animate-spin flex-shrink-0" /> <span className="hidden sm:inline">Đang tạo...</span></>
+                    : <><Wand2 size={12} className="flex-shrink-0" /> <span className="hidden sm:inline">AI Khai sinh</span></>}
+                </button>
+              </Tooltip>
+              <Tooltip text="Tải lại dữ liệu từ server" position="bottom">
+                <button onClick={load} disabled={loading}
+                  className="p-2 min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-all flex-shrink-0">
+                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                </button>
+              </Tooltip>
+            </>
+          )}
+        </div>
+        {selectedUniverseMeta && (
+          <div className="md:hidden flex items-center gap-3 text-xs text-gray-500 mt-2">
+            <span className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-violet-400" />
+              <span className="text-white font-semibold">{chars.length}</span> nhân vật
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 size={11} className="text-emerald-400" />
+              <span className="text-emerald-400 font-semibold">{filledCount}/7</span> tầng
+            </span>
+          </div>
+        )}
       </div>
 
       {!universeId ? (
@@ -592,27 +605,27 @@ export default function SocietyPage() {
             Mỗi vũ trụ có 7 tầng xã hội riêng. Chọn vũ trụ để bắt đầu cấu hình.
           </p>
         </div>
-      ) : loading && !state ? (
+      ) : loading ? (
         <div className="flex items-center justify-center py-24">
           <div className="w-8 h-8 border-2 border-violet-500/30 border-t-violet-500 rounded-full animate-spin" />
         </div>
       ) : state ? (
-        <div className="p-6 space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
+        <div className="p-3 sm:p-4 md:p-6 space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
           {/* AI Template Banner */}
           <AnimatePresence>
             {aiTemplate && (
               <motion.div
                 initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-5"
+                className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-4 mb-2 sm:mb-3 md:mb-4">
-                  <div>
-                    <p className="text-sm font-bold text-violet-300 flex items-center gap-2">
-                      <Sparkles size={14} /> AI đã tạo khuôn mẫu cho "{state.universe_name}"
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-violet-300 flex items-center gap-2 min-w-0">
+                      <Sparkles size={14} className="flex-shrink-0" /> <span className="min-w-0 truncate">AI đã tạo khuôn mẫu cho "{state.universe_name}"</span>
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">Xem lại bên dưới. Bạn có thể áp dụng chỉ cấu hình hoặc áp dụng cả nhân vật gợi ý.</p>
                   </div>
-                  <button onClick={() => setAiTemplate(null)} className="p-1.5 rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors">
+                  <button onClick={() => setAiTemplate(null)} className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors flex-shrink-0">
                     <X size={14} />
                   </button>
                 </div>
@@ -643,7 +656,7 @@ export default function SocietyPage() {
                       {asArray(aiTemplate.suggested_characters).map((c, i) => {
                         const rc = ROLE_COLORS[c.role] || 'text-gray-400 bg-gray-700/30 border-gray-600/30'
                         return (
-                          <span key={i} className={`text-xs px-2 py-1 rounded-full border font-medium ${rc}`}>
+                          <span key={i} className={`text-xs px-2 py-1 rounded-full border font-medium max-w-full truncate ${rc}`}>
                             {c.name}
                           </span>
                         )
@@ -669,7 +682,7 @@ export default function SocietyPage() {
           </AnimatePresence>
 
           {/* Tab bar */}
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-1 overflow-x-auto scrollbar-thin -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap">
             {[
               { key: 'overview',    label: '7 Tầng tổng quan',          icon: Crown,  badge: `${filledCount}/7` , tooltip: 'View all 7 tiers — click to jump to config' },
               { key: 'characters',  label: `Nhân vật`,                  icon: Users,  badge: chars.length , tooltip: 'All characters grouped by tier — add, edit, delete' },
@@ -678,9 +691,9 @@ export default function SocietyPage() {
             ].map(({ key, label, icon: Icon, badge, tooltip }) => (
               <Tooltip key={key} text={tooltip} position="bottom" maxWidth={300}>
                 <button onClick={() => setTab(key)}
-                  className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl font-medium transition-all ${tab === key ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30' : 'text-gray-500 hover:text-gray-300 border border-transparent hover:border-gray-700 hover:bg-gray-900/60'}`}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-2 min-h-[40px] rounded-xl font-medium transition-all flex-shrink-0 whitespace-nowrap ${tab === key ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30' : 'text-gray-500 hover:text-gray-300 border border-transparent hover:border-gray-700 hover:bg-gray-900/60'}`}
                 >
-                  <Icon size={12} />
+                  <Icon size={12} className="flex-shrink-0" />
                   {label}
                   {badge !== null && badge !== undefined && (
                     <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ml-0.5 ${tab === key ? 'bg-violet-500/20 text-violet-400' : 'bg-gray-800 text-gray-500'}`}>{badge}</span>
@@ -694,7 +707,7 @@ export default function SocietyPage() {
           {tab === 'overview' && (
             <div className="space-y-2 sm:space-y-3 md:space-y-4">
               {chars.length === 0 && !soc?.supreme_name && !soc?.social_hierarchy?.length && (
-                <div className="rounded-2xl border border-dashed border-violet-500/30 bg-violet-500/5 p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-violet-500/30 bg-violet-500/5 p-5 sm:p-8 text-center">
                   <Wand2 size={32} className="mx-auto mb-3 text-violet-400 opacity-70" />
                   <p className="text-sm font-semibold text-violet-300 mb-1">Vũ trụ này chưa có xã hội</p>
                   <p className="text-xs text-gray-500 mb-2 sm:mb-3 md:mb-4">AI Khai sinh sẽ điền tất cả 7 tầng dựa trên mô tả vũ trụ</p>
@@ -706,7 +719,7 @@ export default function SocietyPage() {
                   </button>
                 </div>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3 md:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
                 {TIERS.map(tier => {
                   const { filled, content } = getTierStatus(tier.key)
                   const Icon = tier.icon
@@ -761,8 +774,8 @@ export default function SocietyPage() {
           {tab === 'characters' && (
             <div className="space-y-2 sm:space-y-3 md:space-y-4">
               {/* Toolbar */}
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="relative flex-1 min-w-[200px]">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
                   <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                   <input
                     type="text"
@@ -772,15 +785,15 @@ export default function SocietyPage() {
                     className="w-full pl-9 pr-8 py-2 bg-gray-900 border border-gray-700 rounded-xl text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 transition-colors"
                   />
                   {charSearch && (
-                    <button onClick={() => setCharSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white">
+                    <button onClick={() => setCharSearch('')} className="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-gray-500 hover:text-white">
                       <X size={13} />
                     </button>
                   )}
                 </div>
                 {/* Role filter */}
-                <div className="flex gap-1 flex-wrap">
+                <div className="flex gap-1 overflow-x-auto scrollbar-thin -mx-3 px-3 sm:mx-0 sm:px-0 sm:flex-wrap">
                   <button onClick={() => setCharRoleFilter(null)}
-                    className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all ${!charRoleFilter ? 'bg-violet-500/15 text-violet-300 border-violet-500/30' : 'text-gray-500 border-gray-700 hover:text-gray-300'}`}>
+                    className={`text-xs px-2.5 py-1.5 min-h-[40px] flex items-center rounded-lg border transition-all flex-shrink-0 whitespace-nowrap ${!charRoleFilter ? 'bg-violet-500/15 text-violet-300 border-violet-500/30' : 'text-gray-500 border-gray-700 hover:text-gray-300'}`}>
                     Tất cả
                   </button>
                   {Object.entries(ROLE_LABELS).map(([k, v]) => {
@@ -788,14 +801,14 @@ export default function SocietyPage() {
                     if (!count) return null
                     return (
                       <button key={k} onClick={() => setCharRoleFilter(charRoleFilter === k ? null : k)}
-                        className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all ${charRoleFilter === k ? 'bg-violet-500/15 text-violet-300 border-violet-500/30' : 'text-gray-500 border-gray-700 hover:text-gray-300'}`}>
+                        className={`text-xs px-2.5 py-1.5 min-h-[40px] flex items-center rounded-lg border transition-all flex-shrink-0 whitespace-nowrap ${charRoleFilter === k ? 'bg-violet-500/15 text-violet-300 border-violet-500/30' : 'text-gray-500 border-gray-700 hover:text-gray-300'}`}>
                         {v} <span className="opacity-60">({count})</span>
                       </button>
                     )
                   })}
                 </div>
                 <Tooltip text="Thêm nhân vật mới vào vũ trụ" position="bottom">
-                  <button onClick={() => setCharModal({})} className={BTN_PRIMARY}>
+                  <button onClick={() => setCharModal({})} className={`${BTN_PRIMARY} w-full sm:w-auto flex-shrink-0`}>
                     <Plus size={13} /> Thêm nhân vật
                   </button>
                 </Tooltip>
@@ -871,9 +884,9 @@ export default function SocietyPage() {
 
           {/* ── Tab: Config ── */}
           {tab === 'config' && editForm && (
-            <div className="space-y-4 max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl">
+            <div className="space-y-4 max-w-sm sm:max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl 2xl:max-w-4xl">
               {/* Tier 1 */}
-              <section className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5">
+              <section className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-yellow-400 mb-3 flex items-center gap-2">
                   <Crown size={14} /> Tầng 1 — Thượng Đế
                   <Tooltip text="Quyền lực tối cao ẩn mình. Có thể là một AI, một vị vua không ai gặp, một lực lượng thiên nhiên…" position="right" maxWidth={220}>
@@ -890,7 +903,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 2 */}
-              <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
+              <section className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-blue-400 mb-1 flex items-center gap-2">
                   <Shield size={14} /> Tầng 2 — Thiên Thần
                   <Tooltip text="Quản lý từng nhân vật Thiên Thần ở tab Nhân vật. Ở đây chỉ mô tả tổng quát cả tầng." position="right" maxWidth={220}>
@@ -904,7 +917,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 3 */}
-              <section className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
+              <section className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-emerald-400 mb-1 flex items-center gap-2">
                   <Users size={14} /> Tầng 3 — Con Người
                   <Tooltip text="Quản lý từng nhân vật ở tab Nhân vật. Ở đây mô tả tổng quát cả tầng." position="right" maxWidth={220}>
@@ -918,7 +931,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 4 */}
-              <section className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
+              <section className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2">
                   <BookOpen size={14} /> Tầng 4 — Giai Cấp
                   <Tooltip text="Phân tầng xã hội tạo ra drama tự nhiên: ai muốn leo lên, ai sợ rớt xuống. Thêm ít nhất 3-5 tầng." position="right" maxWidth={240}>
@@ -929,7 +942,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 5 */}
-              <section className="rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5">
+              <section className="rounded-2xl border border-orange-500/20 bg-orange-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-orange-400 mb-3 flex items-center gap-2">
                   <Scale size={14} /> Tầng 5 — Luật Lệ
                   <Tooltip text="Luật tạo ra drama: vi phạm = conflict. Điều cấm kỵ tối thượng là vũ khí drama mạnh nhất — nên được vi phạm đúng lúc." position="right" maxWidth={240}>
@@ -956,7 +969,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 6 */}
-              <section className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+              <section className="rounded-2xl border border-red-500/20 bg-red-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-red-400 mb-3 flex items-center gap-2">
                   <Swords size={14} /> Tầng 6 — Kẻ Thù
                   <Tooltip text="3 tầng kẻ thù tạo drama đa chiều: bên ngoài (conflict vũ trang), bên trong (phản bội), vô hình (định mệnh/thiên nhiên)." position="right" maxWidth={240}>
@@ -979,7 +992,7 @@ export default function SocietyPage() {
               </section>
 
               {/* Tier 7 */}
-              <section className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-5">
+              <section className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-violet-400 mb-1 flex items-center gap-2">
                   <Eye size={14} /> Tầng 7 — Tiên Tri
                   <Tooltip text="Nhân vật bí ẩn luôn đúng nhưng không ai tin. Duy trì mystery dài hạn và kéo viewer xem tiếp." position="right" maxWidth={220}>
@@ -1060,11 +1073,11 @@ function OrchestratorPreview({ universeId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-2 text-xs text-gray-500 flex-1">
-          <Shield size={12} />
-          <span>Text THỰC TẾ được inject vào User Message của Orchestrator (sau Dòng Thời Gian, trước Thư Viện)</span>
+        <div className="flex items-center gap-2 text-xs text-gray-500 flex-1 min-w-0">
+          <Shield size={12} className="flex-shrink-0" />
+          <span className="min-w-0">Text THỰC TẾ được inject vào User Message của Orchestrator (sau Dòng Thời Gian, trước Thư Viện)</span>
         </div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center flex-wrap gap-2">
           {block && !block.is_empty && (
             <>
               <span className="text-xs text-gray-600">{block.length?.toLocaleString()} ký tự</span>
@@ -1075,7 +1088,7 @@ function OrchestratorPreview({ universeId }) {
             <button onClick={() => {
               setLoading(true)
               societyApi.previewBlock(universeId).then(r => setBlock(r.data)).finally(() => setLoading(false))
-            }} className="p-1.5 rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors">
+            }} className="p-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg hover:bg-gray-800 text-gray-500 hover:text-white transition-colors">
               <RefreshCw size={12} />
             </button>
           </Tooltip>
@@ -1083,7 +1096,7 @@ function OrchestratorPreview({ universeId }) {
       </div>
 
       {block?.is_empty ? (
-        <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-8 text-center text-gray-600">
+        <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-5 sm:p-8 text-center text-gray-600">
           <Eye size={24} className="mx-auto mb-2 opacity-30" />
           <p className="text-sm">Block trống — điền cấu hình xã hội ở tab "Cấu hình" để AI nhận được dữ liệu này</p>
         </div>

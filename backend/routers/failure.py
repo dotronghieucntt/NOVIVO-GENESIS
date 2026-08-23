@@ -1,5 +1,5 @@
 """
-NOVIVO — Failure Library Router
+NOVIVO GENESIS — Failure Library Router
 
 Prefix: /api/failure
 """
@@ -39,6 +39,10 @@ class EntryUpdate(BaseModel):
     lesson:         Optional[str] = None
     never_again:    Optional[str] = None
     retention_rate: Optional[float] = None
+    view_count:     Optional[int] = None
+    share_count:    Optional[int] = None
+    genre:          Optional[str] = None
+    platform:       Optional[str] = None
     is_active:      Optional[bool] = None
 
 
@@ -98,7 +102,24 @@ def get_entry(entry_id: int, db: Session = Depends(get_db), _=Depends(get_curren
     e = db.query(FailureEntry).filter(FailureEntry.id == entry_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Entry not found")
-    return e
+    return {
+        "id":             e.id,
+        "failure_type":   e.failure_type.value,
+        "title":          e.title,
+        "what_happened":  e.what_happened,
+        "root_cause":     e.root_cause,
+        "lesson":         e.lesson,
+        "never_again":    e.never_again,
+        "retention_rate": e.retention_rate,
+        "view_count":     e.view_count,
+        "share_count":    e.share_count,
+        "genre":          e.genre,
+        "platform":       e.platform,
+        "episode_id":     e.episode_id,
+        "universe_id":    e.universe_id,
+        "is_active":      e.is_active,
+        "created_at":     e.created_at.isoformat() if e.created_at else None,
+    }
 
 
 @router.post("/entries", status_code=201)

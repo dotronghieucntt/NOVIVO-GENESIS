@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 export function Tooltip({ text, children, position = 'top', maxWidth = 240, className = '', delay = 0 }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
-  const [coords, setCoords] = useState({ top: 0, left: 0 })
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: maxWidth })
   const timerRef = useRef(null)
 
   const compute = useCallback(() => {
@@ -15,13 +15,23 @@ export function Tooltip({ text, children, position = 'top', maxWidth = 240, clas
     if (!el) return
     const r = el.getBoundingClientRect()
     const GAP = 8
+    const PAD = 8
+    const viewportW = window.innerWidth || maxWidth
+    const width = Math.min(maxWidth, Math.max(160, viewportW - PAD * 2))
     let top, left
-    if (position === 'top')         { top = r.top - GAP; left = r.left + r.width / 2 }
-    else if (position === 'bottom') { top = r.bottom + GAP; left = r.left + r.width / 2 }
-    else if (position === 'left')   { top = r.top + r.height / 2; left = r.left - GAP }
-    else                            { top = r.top + r.height / 2; left = r.right + GAP }
-    setCoords({ top, left })
-  }, [position])
+    if (position === 'top' || position === 'bottom') {
+      top = position === 'top' ? r.top - GAP : r.bottom + GAP
+      left = r.left + r.width / 2
+      left = Math.min(Math.max(left, PAD + width / 2), viewportW - PAD - width / 2)
+    } else if (position === 'left') {
+      top = r.top + r.height / 2
+      left = Math.min(Math.max(r.left - GAP, PAD + width), viewportW - PAD)
+    } else {
+      top = r.top + r.height / 2
+      left = Math.min(Math.max(r.right + GAP, PAD), viewportW - PAD - width)
+    }
+    setCoords({ top, left, width })
+  }, [maxWidth, position])
 
   const show = useCallback(() => {
     compute()
@@ -76,8 +86,8 @@ export function Tooltip({ text, children, position = 'top', maxWidth = 240, clas
             position: 'fixed',
             top: `${coords.top}px`,
             left: `${coords.left}px`,
-            width: maxWidth,
-            maxWidth,
+            width: coords.width,
+            maxWidth: coords.width,
             transform: transforms[position],
             zIndex: 9999,
             textAlign: 'center',

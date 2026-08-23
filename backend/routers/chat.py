@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+import json
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -111,33 +112,49 @@ async def chat_stream(
         db_context = _build_universe_context(db, req.universe_id) + db_context
 
     async def event_generator():
-        async for chunk in chat_with_agent(
-            user_message=req.message,
-            history=req.history,
-            script_context=req.script_context,
-            db_context=db_context,
-            db=db,
-            owner_id=current_user.id,
-            universe_id=req.universe_id or 0,
-        ):
-            full_response.append(chunk)
-            yield f"data: {chunk}\n\n"
+        try:
+            async for chunk in chat_with_agent(
+                user_message=req.message,
+                history=req.history,
+                script_context=req.script_context,
+                db_context=db_context,
+                db=db,
+                owner_id=current_user.id,
+                universe_id=req.universe_id or 0,
+            ):
+                full_response.append(chunk)
+                # The frontend (streamChat in api.js) splits the raw SSE stream on "\n" and
+                # treats every line starting with "data: " as one chunk of text. A literal
+                # newline (or other control char) inside `chunk` would therefore split it
+                # across multiple lines and silently drop everything after the first one.
+                # JSON-encode the payload so it always stays on a single line; the frontend
+                # chat components (ChatInterface/FloatingChat) JSON.parse it back. The
+                # DB-persisted message below still uses the original, un-encoded chunk.
+                yield f"data: {json.dumps(chunk)}\n\n"
+        finally:
+            # Runs even if the client disconnects mid-stream (tab closed, network drop) —
+            # StreamingResponse cancels this generator on disconnect, which used to skip
+            # the save-to-DB step below entirely and silently lose an already-generated
+            # (and already-billed) AI reply. Persist whatever was produced so far instead.
+            if full_response:
+                try:
+                    user_msg = ChatMessage(
+                        role="user",
+                        content=req.message,
+                        script_id=req.script_id,
+                        owner_id=current_user.id,
+                    )
+                    ai_msg = ChatMessage(
+                        role="assistant",
+                        content="".join(full_response),
+                        script_id=req.script_id,
+                        owner_id=current_user.id,
+                    )
+                    db.add_all([user_msg, ai_msg])
+                    db.commit()
+                except Exception:
+                    db.rollback()
 
-        # Save messages to DB after streaming completes
-        user_msg = ChatMessage(
-            role="user",
-            content=req.message,
-            script_id=req.script_id,
-            owner_id=current_user.id,
-        )
-        ai_msg = ChatMessage(
-            role="assistant",
-            content="".join(full_response),
-            script_id=req.script_id,
-            owner_id=current_user.id,
-        )
-        db.add_all([user_msg, ai_msg])
-        db.commit()
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
@@ -146,7 +163,7 @@ async def chat_stream(
 @router.get("/history")
 def get_chat_history(
     script_id: int | None = None,
-    limit: int = 50,
+    limit: int = Query(50, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -163,3 +180,43 @@ def get_chat_history(
         }
         for m in messages
     ]
+
+
+class DeleteMessagesRequest(BaseModel):
+    ids: list[int] = []
+
+
+@router.delete("/history")
+def clear_chat_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Xóa toàn bộ lịch sử chat của user (chỉ các tin không gắn script_id)."""
+    deleted = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.owner_id == current_user.id, ChatMessage.script_id.is_(None))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted": deleted}
+
+
+@router.post("/messages/delete")
+def delete_chat_messages(
+    req: DeleteMessagesRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Xóa các tin nhắn chat theo danh sách ID (thuộc về user hiện tại)."""
+    if not req.ids:
+        return {"deleted": 0}
+    deleted = (
+        db.query(ChatMessage)
+        .filter(
+            ChatMessage.owner_id == current_user.id,
+            ChatMessage.id.in_(req.ids),
+        )
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted": deleted}

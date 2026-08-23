@@ -77,7 +77,7 @@ class GenerateRequest(BaseModel):
 # ─── Endpoints ────────────────────────────────────────────────────────────────
 
 @router.get("/reference")
-def get_reference_tables():
+def get_reference_tables(_user = Depends(get_current_user)):
     """Static reference tables: conflict dynamics, default company tiers/laws."""
     return {
         "conflict_dynamics":     pm_svc.CONFLICT_DYNAMICS,
@@ -338,7 +338,7 @@ def get_giao_thoa_synthesis(
     """
     pm = pm_svc.get_map(db, universe_id)
 
-    company_laws = pm_svc.DEFAULT_COMPANY_LAWS  # 4 luật cứng của hệ thống NOVIVO
+    company_laws = pm_svc.DEFAULT_COMPANY_LAWS  # 4 luật cứng của hệ thống NOVIVO GENESIS
 
     # Universe power laws
     universe_laws = pm.power_laws if pm and pm.power_laws else []
