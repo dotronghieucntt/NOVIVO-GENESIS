@@ -1,0 +1,308 @@
+/* ─── Login page ──────────────────────────────────────────────────────────────
+   Chỉ dùng cho LoginPage.jsx. Toàn bộ màu lấy từ CSS variable trong index.css
+   nên trang hoạt động đúng ở cả theme dark lẫn light.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  /* Khung cuộn — <body> có overflow:hidden nên trang phải tự cuộn bên trong.
+     dvh để thanh địa chỉ trên mobile không cắt mất nội dung. */
+  .login-viewport {
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--bg-primary);
+  }
+
+  /* Lớp nội dung — luôn cao ít nhất bằng màn hình để 2 cột trải hết chiều cao,
+     nhưng vẫn giãn ra (và cuộn) khi màn hình quá thấp, ví dụ điện thoại xoay ngang. */
+  .login-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Lưới nền mờ dần ra rìa */
+  .login-grid-lines {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 42%, #000 0%, transparent 78%);
+    mask-image: radial-gradient(ellipse 85% 65% at 50% 42%, #000 0%, transparent 78%);
+  }
+  .light .login-grid-lines {
+    background-image:
+      linear-gradient(to right, rgba(17, 17, 24, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 17, 24, 0.055) 1px, transparent 1px);
+  }
+
+  /* Vệt sáng aurora */
+  .login-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(90px);
+    will-change: transform;
+  }
+  /* Theme sáng: giảm mạnh vệt màu, nếu không nền trắng bị đục */
+  .light .login-blob {
+    opacity: 0.22 !important;
+    filter: blur(120px);
+  }
+
+  /* Vignette làm tối/sáng dần ra rìa — đổi theo theme */
+  .login-vignette {
+    background: radial-gradient(ellipse at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.45) 100%);
+  }
+  .light .login-vignette {
+    background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(248, 248, 252, 0.85) 100%);
+  }
+
+  /* Đường viền gradient mảnh phía trên card */
+  .login-card {
+    position: relative;
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012)),
+      var(--bg-card);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 24px 64px -16px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(139, 92, 246, 0.75),
+      rgba(34, 211, 238, 0.55),
+      transparent
+    );
+  }
+  .light .login-card {
+    background: var(--bg-card);
+    box-shadow:
+      0 20px 50px -18px rgba(17, 17, 24, 0.22),
+      0 2px 8px rgba(17, 17, 24, 0.06);
+  }
+
+  /* Vầng sáng quanh logo */
+  .login-orb {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.22), transparent 70%),
+      var(--bg-secondary);
+    box-shadow: 0 0 40px -8px rgba(139, 92, 246, 0.45);
+  }
+
+  /* ── Ô nhập liệu ────────────────────────────────────────────────────────── */
+  .login-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .login-field:focus-within {
+    border-color: rgba(139, 92, 246, 0.55);
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.14);
+  }
+  .login-field[data-invalid='true'] {
+    border-color: rgba(244, 63, 94, 0.5);
+  }
+  .login-field[data-invalid='true']:focus-within {
+    border-color: rgba(244, 63, 94, 0.7);
+    box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.12);
+  }
+
+  .login-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--text-primary);
+    /* 16px chặn iOS Safari tự zoom khi focus vào input */
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .login-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  @media (min-width: 480px) {
+    .login-input { font-size: 15px; }
+  }
+  .login-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.55;
+  }
+  /* Autofill của Chrome mặc định nền trắng — ép về nền theme */
+  .login-input:-webkit-autofill,
+  .login-input:-webkit-autofill:hover,
+  .login-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px var(--bg-secondary) inset;
+    -webkit-text-fill-color: var(--text-primary);
+    caret-color: var(--text-primary);
+    transition: background-color 9999s ease-out;
+  }
+  .login-field:focus-within .login-field-icon { color: var(--brand-light); }
+  .login-field-icon {
+    color: var(--text-secondary);
+    transition: color 0.18s ease;
+  }
+
+  /* Nút hiện/ẩn mật khẩu — nền hover hợp lệ ở cả 2 theme */
+  .login-eye-btn {
+    color: var(--text-secondary);
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .login-eye-btn:hover {
+    color: var(--text-primary);
+    background: rgba(139, 92, 246, 0.12);
+  }
+  .login-eye-btn:focus-visible {
+    outline: none;
+    color: var(--text-primary);
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.5);
+  }
+
+  /* ── Checkbox "ghi nhớ" ─────────────────────────────────────────────────── */
+  .login-check {
+    position: relative;
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .login-check input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .login-check-box {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: #fff;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .login-check-box svg {
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .login-check input:checked ~ .login-check-box {
+    border-color: transparent;
+    background: linear-gradient(135deg, #8b5cf6, #d946ef);
+  }
+  .login-check input:checked ~ .login-check-box svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .login-check input:focus-visible ~ .login-check-box {
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.35);
+  }
+
+  /* ── Nút đăng nhập ─────────────────────────────────────────────────────── */
+  .login-submit {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, #7c3aed 0%, #a855f7 38%, #d946ef 62%, #06b6d4 100%);
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+    box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.75);
+    transition: background-position 0.5s ease, box-shadow 0.25s ease, transform 0.12s ease;
+  }
+  .login-submit:hover:not(:disabled) {
+    background-position: 100% 50%;
+    box-shadow: 0 14px 36px -10px rgba(139, 92, 246, 0.9);
+  }
+  .login-submit:active:not(:disabled) { transform: translateY(1px); }
+  .login-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .login-submit:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--bg-primary), 0 0 0 5px rgba(139, 92, 246, 0.7);
+  }
+  /* Vệt sáng quét ngang khi hover */
+  .login-submit-shine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    transform: translateX(-160%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    pointer-events: none;
+  }
+  .login-submit:hover:not(:disabled) .login-submit-shine {
+    animation: loginShine 0.85s ease-out;
+  }
+
+  /* Link phụ */
+  .login-link {
+    color: var(--text-secondary);
+    transition: color 0.15s ease;
+  }
+  .login-link:hover { color: var(--brand-light); }
+}
+
+/* ── Animation ────────────────────────────────────────────────────────────── */
+@keyframes loginDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(7%, 9%, 0) scale(1.14); }
+}
+@keyframes loginDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.06); }
+  50%      { transform: translate3d(-9%, -7%, 0) scale(0.94); }
+}
+@keyframes loginDriftC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(5%, -11%, 0) scale(1.18); }
+}
+@keyframes loginShine {
+  from { transform: translateX(-160%) skewX(-20deg); }
+  to   { transform: translateX(320%) skewX(-20deg); }
+}
+
+.login-blob-a { animation: loginDriftA 19s ease-in-out infinite; }
+.login-blob-b { animation: loginDriftB 24s ease-in-out infinite; }
+.login-blob-c { animation: loginDriftC 28s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-blob-a,
+  .login-blob-b,
+  .login-blob-c,
+  .login-submit-shine {
+    animation: none !important;
+  }
+}
