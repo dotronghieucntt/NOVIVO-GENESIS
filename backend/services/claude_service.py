@@ -2,7 +2,7 @@
 Claude (Anthropic) AI Service — dùng cho 3-tầng AI Review theo spec.
 
 API key đọc từ SystemSetting DB trước, fallback về .env.
-Provider: direct (api.anthropic.com) | proxy (OpusMax) | genz (gwai.cloud).
+Provider: direct (api.anthropic.com) | genz (gwai.cloud).
   - genz cần override User-Agent (proxy chặn UA mặc định SDK) và normalize model
     về họ Genz (haiku-4-5/sonnet/opus-4-7) theo genz_mode (default|max).
 Models mặc định theo spec:
@@ -23,19 +23,7 @@ from config import settings
 
 logger = logging.getLogger(__name__)
 
-# Map Claude/OpusMax model → Gemini fallback tương đương
-OPUSMAX_SUPPORTED_MODELS = {
-    "claude-haiku-4-5",
-    "claude-opus-4-6",
-    "claude-opus-4-6-thinking",
-    "claude-opus-4-7",
-    "claude-opus-4-7-thinking",
-    "claude-opus-4-8",
-    "claude-opus-4-8-thinking",
-    "claude-sonnet-4-5",
-    "claude-sonnet-4-6",
-}
-
+# Map Claude model → Gemini fallback tương đương
 _GEMINI_FALLBACK = {
     "claude-haiku-4-5":           "gemini-2.5-flash-lite",
     "claude-sonnet-4-5":          "gemini-2.5-flash",
@@ -74,7 +62,7 @@ def _get_effective_key() -> str:
 
 
 def _get_effective_provider() -> str:
-    """Đọc provider direct/proxy từ DB trước, fallback .env."""
+    """Đọc provider direct/genz từ DB trước, fallback .env."""
     try:
         from database import SessionLocal
         from models.setting import SystemSetting
@@ -83,14 +71,14 @@ def _get_effective_provider() -> str:
             row = db.query(SystemSetting).filter(SystemSetting.key == "anthropic_provider").first()
             if row and row.value:
                 provider = row.value.strip().lower()
-                if provider in {"direct", "proxy"}:
+                if provider in {"direct", "genz"}:
                     return provider
         finally:
             db.close()
     except Exception:
         pass
     provider = (getattr(settings, "ANTHROPIC_PROVIDER", "direct") or "direct").strip().lower()
-    return provider if provider in {"direct", "proxy"} else "direct"
+    return provider if provider in {"direct", "genz"} else "direct"
 
 
 def _get_effective_base_url() -> str:
@@ -139,8 +127,6 @@ def _build_client(api_key: str) -> anthropic.Anthropic:
         # → phải override UA. Dùng api_key (x-api-key) — proxy chấp nhận cả x-api-key lẫn Bearer.
         return anthropic.Anthropic(api_key=api_key, base_url=base_url, max_retries=1,
                                    default_headers={"User-Agent": "NOVIVO GENESIS/1.0"})
-    if provider == "proxy" and base_url:
-        return anthropic.Anthropic(api_key=api_key, base_url=base_url, max_retries=1)
     return anthropic.Anthropic(api_key=api_key, max_retries=1)
 
 
@@ -151,8 +137,6 @@ def _build_async_client(api_key: str) -> anthropic.AsyncAnthropic:
     if provider == "genz" and base_url:
         return anthropic.AsyncAnthropic(api_key=api_key, base_url=base_url, max_retries=1,
                                         default_headers={"User-Agent": "NOVIVO GENESIS/1.0"})
-    if provider == "proxy" and base_url:
-        return anthropic.AsyncAnthropic(api_key=api_key, base_url=base_url, max_retries=1)
     return anthropic.AsyncAnthropic(api_key=api_key, max_retries=1)
 
 
@@ -212,14 +196,11 @@ def _normalize_model_for_provider(model: str) -> str:
         if normalized != model:
             logger.info("[claude_service] Genz: model %s → %s", model, normalized)
         return normalized
-    if provider == "proxy" and model not in OPUSMAX_SUPPORTED_MODELS:
-        logger.warning("[claude_service] Model %s không có trong OpusMax, fallback về claude-sonnet-4-6", model)
-        return "claude-sonnet-4-6"
     return model
 
 
 def is_configured() -> bool:
-    """Kiểm tra Anthropic/OpusMax API key đã được cấu hình chưa."""
+    """Kiểm tra Anthropic API key đã được cấu hình chưa."""
     return bool(_get_effective_key())
 
 
@@ -279,7 +260,7 @@ async def generate_text(
         kwargs["system"] = system_instruction
     try:
         # Bọc SDK đồng bộ bằng to_thread để không chặn event loop uvicorn;
-        # timeout=60 để request không treo vĩnh viễn khi proxy opusmax.shop chậm/đứng.
+        # timeout=60 để request không treo vĩnh viễn khi proxy chậm/đứng.
         response = await asyncio.to_thread(client.messages.create, timeout=60, **kwargs)
         return _extract_text(response)
     except anthropic.APIError as _prov_err:
@@ -287,7 +268,7 @@ async def generate_text(
         # → fallback Gemini. Triết lý docstring: người dùng chỉ cần Gemini key là hệ thống chạy được.
         # Không raise RuntimeError để router không trả 502 — caller nhận text từ Gemini.
         gemini_model = _GEMINI_FALLBACK.get(model, "gemini-3.5-flash")
-        logger.warning("[claude_service] Claude/OpusMax lỗi (%s: %s) → fallback sang Gemini (%s)", type(_prov_err).__name__, _prov_err, gemini_model)
+        logger.warning("[claude_service] Claude lỗi (%s: %s) → fallback sang Gemini (%s)", type(_prov_err).__name__, _prov_err, gemini_model)
         from services.gemini_service import generate_text as _gemini_gen
         return await _gemini_gen(prompt, model=gemini_model, temperature=temperature, system_instruction=system_instruction)
 
@@ -332,6 +313,6 @@ async def generate_text_with_usage(
         return text, in_tok, out_tok
     except anthropic.APIError as _prov_err:
         gemini_model = _GEMINI_FALLBACK.get(model, "gemini-3.5-flash")
-        logger.warning("[claude_service] Claude/OpusMax lỗi (%s: %s) → fallback sang Gemini (%s)", type(_prov_err).__name__, _prov_err, gemini_model)
+        logger.warning("[claude_service] Claude lỗi (%s: %s) → fallback sang Gemini (%s)", type(_prov_err).__name__, _prov_err, gemini_model)
         from services.gemini_service import generate_text_with_usage as _gemini_gen
         return await _gemini_gen(prompt, model=gemini_model, temperature=temperature, system_instruction=system_instruction)

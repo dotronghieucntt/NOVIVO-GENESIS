@@ -38,7 +38,7 @@ const CLAUDE_MODELS = [
 ]
 
 const REVIEW_MODELS = [
-  // OpusMax / Anthropic-compatible models (confirmed via /v1/models)
+  // Anthropic-compatible models (confirmed via /v1/models)
   { value: 'claude-opus-4-8',          label: 'Claude Opus 4.8',          badge: 'Mạnh nhất' },
   { value: 'claude-opus-4-8-thinking', label: 'Claude Opus 4.8 Thinking', badge: 'Reasoning' },
   { value: 'claude-sonnet-4-6',        label: 'Claude Sonnet 4.6',        badge: 'Cân bằng'  },
@@ -48,15 +48,15 @@ const REVIEW_MODELS = [
   { value: 'claude-opus-4-6',          label: 'Claude Opus 4.6',          badge: 'Legacy'    },
   { value: 'claude-opus-4-6-thinking', label: 'Claude Opus 4.6 Thinking', badge: 'Legacy'    },
   { value: 'claude-sonnet-4-5',        label: 'Claude Sonnet 4.5',        badge: 'Legacy'    },
-  // Gemini fallback — dùng khi chưa có Anthropic/OpusMax key hoặc chọn thủ công
+  // Gemini fallback — dùng khi chưa có Anthropic key hoặc chọn thủ công
   { value: 'gemini-3.5-flash',         label: 'Gemini 3.5 Flash',         badge: 'Gemini'    },
   { value: 'gemini-2.5-flash',         label: 'Gemini 2.5 Flash',         badge: 'Gemini'    },
 ]
 
 const REVIEW_MODEL_VALUES = new Set(REVIEW_MODELS.map(m => m.value))
 
-// Coerce giá trị model đã lưu trong DB về 1 model còn hợp lệ với OpusMax/proxy.
-// Tránh trường hợp DB còn model chính hãng (vd claude-fable-5) → chọn Proxy sẽ không chạy được.
+// Coerce giá trị model đã lưu trong DB về 1 model còn hợp lệ với provider đang chọn.
+// Tránh trường hợp DB còn model chính hãng (vd claude-fable-5) → chọn Genz sẽ không chạy được.
 function coerceReviewModel(saved, fallback) {
   if (saved && REVIEW_MODEL_VALUES.has(saved)) return saved
   return fallback
@@ -72,17 +72,9 @@ const DEPT_ROLE_DEFS = [
   { key: 'dept_qc_model',            label: 'QC Agent',                     desc: 'Kiểm tra chất lượng pass/fail — cần suy luận chặt chẽ.',              def: 'claude-sonnet-4-6' },
 ]
 
-// Màu ô model theo provider đang chọn: Direct = cam (Anthropic), Proxy = cyan (OpusMax), Genz = emerald.
+// Màu ô model theo provider đang chọn: Direct = cam (Anthropic), Genz = emerald.
 // Để người dùng nhìn vào là biết model đang chạy qua đâu.
 function modelAccentClasses(provider) {
-  if (provider === 'proxy') {
-    return {
-      selectedBorder: 'border-cyan-500',
-      selectedBg: 'bg-cyan-500/10',
-      selectedText: 'text-cyan-300',
-      label: 'OpusMax',
-    }
-  }
   if (provider === 'genz') {
     return {
       selectedBorder: 'border-emerald-500',
@@ -101,24 +93,18 @@ function modelAccentClasses(provider) {
 
 // Base URL mặc định theo provider — để auto-fill khi đổi provider.
 const PROVIDER_DEFAULT_URLS = {
-  proxy: 'https://opusmax.shop',
   genz: 'https://1gw.gwai.cloud',
 }
 const PROVIDER_DEFAULT_URL_LIST = Object.values(PROVIDER_DEFAULT_URLS)
 
 // Model nào mỗi provider THỰC SỰ phục vụ — đồng bộ backend
-// (OPUSMAX_SUPPORTED_MODELS + _GENZ_AVAILABLE trong claude_service.py).
-// Để khi chọn Direct/Proxy/Genz, dropdown chỉ hiện model thuộc provider đó.
+// (_GENZ_AVAILABLE trong claude_service.py).
+// Để khi chọn Direct/Genz, dropdown chỉ hiện model thuộc provider đó.
 const MODELS_BY_PROVIDER = {
   direct: new Set([
     'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-opus-4-8-thinking',
     'claude-haiku-4-5', 'claude-opus-4-7', 'claude-opus-4-7-thinking',
     'claude-opus-4-6', 'claude-opus-4-6-thinking', 'claude-sonnet-4-5',
-  ]),
-  proxy: new Set([
-    'claude-haiku-4-5', 'claude-opus-4-6', 'claude-opus-4-6-thinking',
-    'claude-opus-4-7', 'claude-opus-4-7-thinking', 'claude-opus-4-8',
-    'claude-opus-4-8-thinking', 'claude-sonnet-4-5', 'claude-sonnet-4-6',
   ]),
   genz_default: new Set(['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-7', 'claude-opus-4-6']),
   genz_max:     new Set(['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-8', 'claude-opus-4-7', 'claude-opus-4-6']),
@@ -168,8 +154,8 @@ export default function SettingsPage() {
   const [aiModel, setAiModel]               = useState('')
   const [tavilyKey, setTavilyKey]           = useState('')
   const [anthropicKey, setAnthropicKey]     = useState('')
-  const [anthropicProvider, setAnthropicProvider] = useState('proxy')
-  const [anthropicBaseUrl, setAnthropicBaseUrl]   = useState('https://opusmax.shop')
+  const [anthropicProvider, setAnthropicProvider] = useState('direct')
+  const [anthropicBaseUrl, setAnthropicBaseUrl]   = useState('')
   const [genzMode, setGenzMode]                   = useState('default')
   const [showAnthropic, setShowAnthropic]   = useState(false)
   const [telegramToken, setTelegramToken]   = useState('')
@@ -202,8 +188,8 @@ export default function SettingsPage() {
       setAiModel(d.ai_model || (d.ai_provider === 'claude' ? 'claude-sonnet-4-6' : 'gemini-3.5-flash'))
       setTavilyKey(isAdmin ? (d.tavily_api_key || '') : '')
       setAnthropicKey(isAdmin ? (d.anthropic_api_key || '') : '')
-      setAnthropicProvider(d.anthropic_provider || 'proxy')
-      setAnthropicBaseUrl(d.anthropic_base_url || 'https://opusmax.shop')
+      setAnthropicProvider(d.anthropic_provider || 'direct')
+      setAnthropicBaseUrl(d.anthropic_base_url || '')
       setGenzMode(d.genz_mode === 'max' ? 'max' : 'default')
       setTelegramToken(isAdmin ? (d.telegram_bot_token || '') : '')
       setTelegramChatId(d.telegram_chat_id || '')
@@ -259,8 +245,8 @@ export default function SettingsPage() {
       if (aiModel !== (remote.ai_model || '')) payload.ai_model = aiModel
       if (tavilyKey !== remote.tavily_api_key) payload.tavily_api_key = tavilyKey
       if (anthropicKey !== remote.anthropic_api_key) payload.anthropic_api_key = anthropicKey
-      if (anthropicProvider !== (remote.anthropic_provider || 'proxy')) payload.anthropic_provider = anthropicProvider
-      if (anthropicBaseUrl !== (remote.anthropic_base_url || 'https://opusmax.shop')) payload.anthropic_base_url = anthropicBaseUrl
+      if (anthropicProvider !== (remote.anthropic_provider || 'direct')) payload.anthropic_provider = anthropicProvider
+      if (anthropicBaseUrl !== (remote.anthropic_base_url || '')) payload.anthropic_base_url = anthropicBaseUrl
       if (genzMode !== (remote.genz_mode || 'default')) payload.genz_mode = genzMode
       if (telegramToken !== remote.telegram_bot_token) payload.telegram_bot_token = telegramToken
       if (telegramChatId !== remote.telegram_chat_id) payload.telegram_chat_id = telegramChatId
@@ -327,7 +313,7 @@ export default function SettingsPage() {
     try {
       const r = await settingsApi.testClaude(anthropicKey, 'claude-haiku-4-5', anthropicProvider, anthropicBaseUrl, genzMode)
       setClaudeTestResult(r.data)
-      toast.success('Anthropic/OpusMax API Key hợp lệ!')
+      toast.success('Anthropic API Key hợp lệ!')
     } catch (err) {
       const detail = err.response?.data?.detail || 'Kết nối thất bại'
       setClaudeTestResult({ error: detail })
@@ -696,18 +682,15 @@ export default function SettingsPage() {
             </div>
 
             {/* Provider selector */}
-            <div className='grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
               {[
                 { value: 'direct', label: 'Direct Anthropic', tip: 'Gọi thẳng api.anthropic.com bằng Anthropic key.', sub: 'Chính hãng' },
-                { value: 'proxy', label: 'Proxy OpusMax', tip: 'Gọi Claude qua OpusMax bằng Anthropic-compatible API.', sub: 'Đại lý phân phối' },
                 { value: 'genz', label: 'Proxy Genz', tip: 'Gọi Claude qua Genz (gwai.cloud). Hỗ trợ mode default/max (max = extended thinking + 1M context).', sub: 'Đại lý phân phối' },
               ].map(p => {
                 const active = anthropicProvider === p.value
                 const accent = p.value === 'genz' ? 'border-emerald-500 bg-emerald-500/10'
-                  : p.value === 'proxy' ? 'border-cyan-500 bg-cyan-500/10'
                   : 'border-orange-500 bg-orange-500/10'
                 const subColor = p.value === 'genz' ? 'text-emerald-300'
-                  : p.value === 'proxy' ? 'text-cyan-300'
                   : 'text-orange-300'
                 return (
                 <Tooltip key={p.value} text={p.tip} position='bottom' maxWidth={260} className="w-full h-full">
@@ -736,17 +719,17 @@ export default function SettingsPage() {
             }`}>
               <Info size={12} className='flex-shrink-0 mt-0.5' />
               {remote.anthropic_key_set
-                ? `Claude đang dùng qua ${anthropicProvider === 'proxy' ? 'OpusMax proxy' : anthropicProvider === 'genz' ? `Genz proxy (mode ${genzMode === 'max' ? 'Max' : 'Default'})` : 'Direct Anthropic'}.`
+                ? `Claude đang dùng qua ${anthropicProvider === 'genz' ? `Genz proxy (mode ${genzMode === 'max' ? 'Max' : 'Default'})` : 'Direct Anthropic'}.`
                 : 'Chưa có key hợp lệ → các luồng Claude tự fallback sang Gemini. Hệ thống vẫn chạy đầy đủ.'
               }
             </div>
 
             <div className='relative mb-3'>
-              <Tooltip text={isAdmin ? (anthropicProvider === 'proxy' ? 'Nhập OpusMax key dạng sk-...' : anthropicProvider === 'genz' ? 'Nhập Genz key dạng sk-ant-api03-...' : 'Nhập Anthropic key dạng sk-ant-api03-...') : 'Chỉ Admin có thể xem.'} position='top' maxWidth={280} className='w-full'>
+              <Tooltip text={isAdmin ? (anthropicProvider === 'genz' ? 'Nhập Genz key dạng sk-ant-api03-...' : 'Nhập Anthropic key dạng sk-ant-api03-...') : 'Chỉ Admin có thể xem.'} position='top' maxWidth={280} className='w-full'>
                 <input
                   type={showAnthropic ? 'text' : 'password'}
                   className={INPUT + ' pr-10 min-h-[40px] disabled:opacity-50'}
-                  placeholder={isAdmin ? (anthropicProvider === 'proxy' ? 'sk-... (OpusMax)' : anthropicProvider === 'genz' ? 'sk-ant-api03-... (Genz)' : 'sk-ant-api03-...') : '(chỉ admin xem được)'}
+                  placeholder={isAdmin ? (anthropicProvider === 'genz' ? 'sk-ant-api03-... (Genz)' : 'sk-ant-api03-...') : '(chỉ admin xem được)'}
                   value={anthropicKey}
                   onChange={e => setAnthropicKey(e.target.value)}
                   disabled={!isAdmin}
@@ -760,9 +743,9 @@ export default function SettingsPage() {
               )}
             </div>
 
-            {(anthropicProvider === 'proxy' || anthropicProvider === 'genz') && (
+            {anthropicProvider === 'genz' && (
               <div className='mb-3'>
-                <Tooltip text={`Base URL ${anthropicProvider === 'genz' ? 'Genz (gwai.cloud)' : 'OpusMax'}. SDK Anthropic sẽ gọi {base_url}/v1/messages và {base_url}/v1/models.`} position='top' maxWidth={300}>
+                <Tooltip text='Base URL Genz (gwai.cloud). SDK Anthropic sẽ gọi {base_url}/v1/messages và {base_url}/v1/models.' position='top' maxWidth={300}>
                   <label className={LABEL}>Proxy Base URL</label>
                 </Tooltip>
                 <input
@@ -771,7 +754,7 @@ export default function SettingsPage() {
                   value={anthropicBaseUrl}
                   onChange={e => setAnthropicBaseUrl(e.target.value)}
                   disabled={!isAdmin}
-                  placeholder={anthropicProvider === 'genz' ? 'https://1gw.gwai.cloud' : 'https://opusmax.shop'}
+                  placeholder='https://1gw.gwai.cloud'
                 />
               </div>
             )}

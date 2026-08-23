@@ -24,10 +24,10 @@ _ALL_DEFAULTS = {
     # AI Core — Provider mặc định toàn cục (gemini | claude); model rỗng = default từng provider
     "ai_provider": "gemini",
     "ai_model": "",
-    # AI Core — Anthropic/Claude (direct | proxy OpusMax | genz gwai.cloud)
+    # AI Core — Anthropic/Claude (direct | genz gwai.cloud)
     "anthropic_api_key": "",  # load từ .env qua config.py — KHÔNG hardcode key thật
-    "anthropic_provider": "proxy",
-    "anthropic_base_url": "https://opusmax.shop",
+    "anthropic_provider": "direct",
+    "anthropic_base_url": "",
     # Genz-specific: mode default|max (max = extended thinking + 1M context, theo docx Genz)
     "genz_mode": "default",
     # Web Search
@@ -127,7 +127,7 @@ class SettingsUpdate(BaseModel):
     # AI Core — Provider mặc định toàn cục
     ai_provider: str | None = None
     ai_model: str | None = None
-    # AI Core — Anthropic/Claude (direct or proxy)
+    # AI Core — Anthropic/Claude (direct or genz)
     anthropic_api_key: str | None = None
     anthropic_provider: str | None = None
     anthropic_base_url: str | None = None
@@ -223,8 +223,8 @@ def update_settings(
 
     if "anthropic_provider" in payload:
         provider = payload["anthropic_provider"].strip().lower()
-        if provider not in {"direct", "proxy", "genz"}:
-            raise HTTPException(400, "anthropic_provider phải là direct, proxy hoặc genz")
+        if provider not in {"direct", "genz"}:
+            raise HTTPException(400, "anthropic_provider phải là direct hoặc genz")
         set_setting(db, "anthropic_provider", provider)
         updated["anthropic_provider"] = provider
 
@@ -443,11 +443,11 @@ def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tup
     if not key:
         key = get_setting(db, "anthropic_api_key") or getattr(cfg, "ANTHROPIC_API_KEY", "") or ""
     if not key:
-        raise HTTPException(status_code=400, detail="Chưa cấu hình Anthropic/OpusMax API Key")
+        raise HTTPException(status_code=400, detail="Chưa cấu hình Anthropic API Key")
 
     provider = (body.provider or get_setting(db, "anthropic_provider") or getattr(cfg, "ANTHROPIC_PROVIDER", "direct") or "direct").strip().lower()
-    if provider not in {"direct", "proxy", "genz"}:
-        raise HTTPException(status_code=400, detail="Provider phải là direct, proxy hoặc genz")
+    if provider not in {"direct", "genz"}:
+        raise HTTPException(status_code=400, detail="Provider phải là direct hoặc genz")
 
     base_url = (body.base_url or get_setting(db, "anthropic_base_url") or getattr(cfg, "ANTHROPIC_BASE_URL", "") or "").strip().rstrip("/")
     if provider == "genz" and not base_url:
@@ -462,8 +462,6 @@ def _resolve_anthropic_proxy_config(body: TestClaudeRequest, db: Session) -> tup
 def _make_anthropic_client(_anthropic, key: str, provider: str, base_url: str):
     if provider == "genz" and base_url:
         return _anthropic.Anthropic(api_key=key, base_url=base_url, default_headers=_GENZ_DEFAULT_HEADERS)
-    if provider == "proxy" and base_url:
-        return _anthropic.Anthropic(api_key=key, base_url=base_url)
     return _anthropic.Anthropic(api_key=key)
 
 
@@ -487,7 +485,7 @@ async def test_claude(
             max_tokens=10,
             messages=[{"role": "user", "content": "reply OK"}],
         )
-        return {"ok": True, "message": f"Key hợp lệ — model: {model}", "model": model, "provider": provider, "base_url": base_url if provider in ("proxy", "genz") else "", "genz_mode": genz_mode if provider == "genz" else None}
+        return {"ok": True, "message": f"Key hợp lệ — model: {model}", "model": model, "provider": provider, "base_url": base_url if provider == "genz" else "", "genz_mode": genz_mode if provider == "genz" else None}
     except _anthropic.AuthenticationError:
         raise HTTPException(status_code=400, detail="Anthropic API Key không hợp lệ (401).")
     except _anthropic.RateLimitError:
@@ -502,7 +500,7 @@ async def list_anthropic_models(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    """List Claude/OpusMax models using Anthropic-compatible /v1/models."""
+    """List Claude models using Anthropic-compatible /v1/models."""
     import anthropic as _anthropic
 
     key, provider, base_url, genz_mode = _resolve_anthropic_proxy_config(body, db)
@@ -520,20 +518,20 @@ async def list_anthropic_models(
         return {
             "ok": True,
             "provider": provider,
-            "base_url": base_url if provider in ("proxy", "genz") else "",
+            "base_url": base_url if provider == "genz" else "",
             "count": len(models),
             "models": models,
         }
     except _anthropic.AuthenticationError:
-        raise HTTPException(status_code=400, detail="Anthropic/OpusMax API Key không hợp lệ (401).")
+        raise HTTPException(status_code=400, detail="Anthropic API Key không hợp lệ (401).")
     except _anthropic.RateLimitError:
         raise HTTPException(status_code=429, detail="Provider rate/usage limit — thử lại sau hoặc đổi key.")
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Không lấy được danh sách model: {str(e)[:200]}")
 
 
-# Model OpusMax/Anthropic dùng cho nút "Test tất cả model"
-_OPUSMAX_TEST_MODELS = [
+# Model Anthropic dùng cho nút "Test tất cả model"
+_ANTHROPIC_TEST_MODELS = [
     "claude-haiku-4-5",
     "claude-opus-4-6",
     "claude-opus-4-6-thinking",
@@ -570,18 +568,15 @@ async def test_all_anthropic_models(
         client = _anthropic.Anthropic(api_key=key, base_url=base_url, max_retries=0, timeout=20,
                                       default_headers=_GENZ_DEFAULT_HEADERS)
         test_models = _GENZ_TEST_MODELS.get(genz_mode, _GENZ_TEST_MODELS["default"])
-    elif provider == "proxy" and base_url:
-        client = _anthropic.Anthropic(api_key=key, base_url=base_url, max_retries=0, timeout=20)
-        test_models = _OPUSMAX_TEST_MODELS
     else:
         client = _anthropic.Anthropic(api_key=key, max_retries=0, timeout=20)
-        test_models = _OPUSMAX_TEST_MODELS
+        test_models = _ANTHROPIC_TEST_MODELS
 
     def _classify(exc) -> str:
         """'dead' = chết chắc (503 no-accounts / 404 / 400 bad model); 'errored' = tạm thời."""
         msg = str(exc).lower()
         status = getattr(exc, "status_code", None)
-        # OpusMax hết pool account cho model này → chết chắc, không phải tạm thời
+        # Provider hết pool account cho model này → chết chắc, không phải tạm thời
         if "no available accounts" in msg:
             return "dead"
         if status == 404 or "not found" in msg or "model_not_found" in msg:
@@ -618,7 +613,7 @@ async def test_all_anthropic_models(
     return {
         "ok": True,
         "provider": provider,
-        "base_url": base_url if provider in ("proxy", "genz") else "",
+        "base_url": base_url if provider == "genz" else "",
         "genz_mode": genz_mode if provider == "genz" else None,
         "total": len(results),
         "alive_count": len(alive),
