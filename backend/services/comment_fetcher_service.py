@@ -47,26 +47,101 @@ def detect_platform(url: str) -> str:
     return "webpage"
 
 
+class BlockedAddressError(Exception):
+    """Địa chỉ đích không phải public — chặn để tránh SSRF."""
+
+
+def _ip_is_public(raw: str) -> bool:
+    """True nếu IP là địa chỉ public thật sự (không nội bộ/metadata)."""
+    try:
+        ip = ipaddress.ip_address(raw)
+    except ValueError:
+        return False
+    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+        return False
+    # ::ffff:127.0.0.1 và họ hàng: IPv4 nội bộ nguỵ trang dưới dạng IPv6.
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None and not _ip_is_public(str(mapped)):
+        return False
+    return True
+
+
+def _resolve_public_addr(host: str, port: int) -> str:
+    """Resolve host rồi trả về IP để connect, hoặc raise nếu có địa chỉ nội bộ.
+
+    Trả IP chứ không trả hostname là điểm mấu chốt: caller connect thẳng vào
+    đúng IP vừa kiểm tra, nên một bản ghi DNS TTL ngắn không thể trả IP public
+    lúc kiểm tra rồi trả 127.0.0.1 lúc thật sự mở kết nối (DNS rebinding).
+    """
+    if not host or host.lower() == "localhost":
+        raise BlockedAddressError(f"host bị chặn: {host!r}")
+    try:
+        ipaddress.ip_address(host)
+        addrs = [host]
+    except ValueError:
+        try:
+            addrs = [info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+        except socket.gaierror as exc:
+            raise BlockedAddressError(f"không resolve được {host!r}: {exc}") from exc
+    if not addrs:
+        raise BlockedAddressError(f"{host!r} không resolve ra địa chỉ nào")
+    # Chặn nếu BẤT KỲ bản ghi nào là nội bộ — host public hợp lệ không bao giờ
+    # trả về địa chỉ private lẫn trong danh sách.
+    for addr in addrs:
+        if not _ip_is_public(addr):
+            raise BlockedAddressError(f"{host!r} resolve tới địa chỉ nội bộ {addr}")
+    return addrs[0]
+
+
 def _is_public_url(url: str) -> bool:
     """
     Chặn SSRF: chỉ cho phép http(s) trỏ tới địa chỉ public.
     Từ chối localhost / loopback / private / link-local (vd 169.254.169.254 metadata)
     để URL do người dùng dán vào không thể khiến server tự gọi vào mạng nội bộ.
+
+    Đây là lớp kiểm tra sớm cho thông báo lỗi dễ hiểu; lớp chặn thật nằm ở
+    _guarded_transport(), vốn validate ngay tại thời điểm mở socket.
     """
     try:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https"):
             return False
-        host = parsed.hostname
-        if not host or host.lower() == "localhost":
-            return False
-        for info in socket.getaddrinfo(host, None):
-            ip = ipaddress.ip_address(info[4][0])
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
-                return False
+        _resolve_public_addr(parsed.hostname or "", parsed.port or (443 if parsed.scheme == "https" else 80))
         return True
     except Exception:
         return False
+
+
+def _guarded_transport():
+    """httpx transport chỉ mở được kết nối tới IP public đã kiểm tra.
+
+    httpcore gọi connect_tcp(host, port) — đúng chỗ DNS được resolve — rồi sau
+    đó gọi start_tls(server_hostname=<hostname gốc>) riêng. Nên thay hostname
+    bằng IP đã validate ở bước connect vẫn giữ nguyên SNI và việc verify chứng
+    chỉ theo tên miền thật.
+    """
+    import httpx
+    from httpcore._backends.base import AsyncNetworkBackend
+
+    class _PublicOnlyBackend(AsyncNetworkBackend):
+        def __init__(self, inner: AsyncNetworkBackend) -> None:
+            self._inner = inner
+
+        async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+            addr = await asyncio.to_thread(_resolve_public_addr, host, port)
+            return await self._inner.connect_tcp(
+                addr, port, timeout=timeout, local_address=local_address, socket_options=socket_options
+            )
+
+        async def connect_unix_socket(self, *args, **kwargs):
+            raise BlockedAddressError("unix socket không được phép")
+
+        async def sleep(self, seconds: float) -> None:
+            await self._inner.sleep(seconds)
+
+    transport = httpx.AsyncHTTPTransport(retries=0)
+    transport._pool._network_backend = _PublicOnlyBackend(transport._pool._network_backend)
+    return transport
 
 
 # ── yt-dlp (YouTube / TikTok) ────────────────────────────────────────────────
@@ -204,6 +279,7 @@ async def _fetch_webpage(url: str) -> list[dict]:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(20.0, connect=8.0),
             follow_redirects=False, headers=headers,
+            transport=_guarded_transport(),
         ) as client:
             current = url
             for _ in range(MAX_REDIRECT_HOPS):
