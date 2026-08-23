@@ -2,6 +2,9 @@
 .env
 .env.local
 .env.*.local
+.cloudflare/*.json
+.cloudflared/
+cert.pem
 
 # ── Python ────────────────────────────────────────────────────────────────────
 __pycache__/

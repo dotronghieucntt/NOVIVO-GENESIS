@@ -20,3 +20,5 @@ sentence-transformers
 aiosqlite
 python-dotenv
 email-validator
+pystray
+Pillow
