@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from core.deps import get_db, get_current_user
+from core.ai_errors import ai_http_error
 import services.calendar_service as svc
 
 logger = logging.getLogger(__name__)
@@ -379,15 +380,12 @@ async def generate_calendar(
     try:
         result = await svc.generate_calendar_template(db, universe_id)
         return {"ok": True, "template": result}
-    except RuntimeError as e:
-        logger.error(f"[Calendar] generate failed (AI provider): {e}")
-        raise HTTPException(status_code=502, detail=f"Lỗi AI provider: {e}")
     except (ValueError, KeyError) as e:
         logger.error(f"[Calendar] generate failed (parse): {e}")
         raise HTTPException(status_code=422, detail=f"AI trả về dữ liệu không hợp lệ: {e}")
     except Exception as e:
         logger.error(f"[Calendar] generate failed: {e}")
-        raise HTTPException(status_code=502, detail=f"Lỗi gọi AI: {e}")
+        raise ai_http_error(e, "sinh lịch vũ trụ")
 
 
 @router.post("/{universe_id}/apply-template")

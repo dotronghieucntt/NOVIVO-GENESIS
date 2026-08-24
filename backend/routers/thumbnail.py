@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import get_db
+from core.http_errors import from_value_error
 from core.deps import get_current_user
 from models.user import User
 from services import thumbnail_service as thumb_svc
@@ -35,7 +36,8 @@ async def generate_variants(
     try:
         return await thumb_svc.generate_variants(db, episode_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/episodes/{episode_id}")
@@ -59,7 +61,8 @@ def select_variant(
     try:
         return thumb_svc.select_variant(db, episode_id, variant)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/episodes/{episode_id}/auto-select")
@@ -72,7 +75,8 @@ def auto_select_winner(
     try:
         return thumb_svc.auto_select_winner(db, episode_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.patch("/episodes/{episode_id}/ctr")
@@ -86,7 +90,8 @@ def update_ctr(
     try:
         return thumb_svc.update_ctr(db, episode_id, body.variant, body.ctr)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/list")

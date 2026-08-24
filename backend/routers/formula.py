@@ -24,6 +24,8 @@ from sqlalchemy.orm import Session
 
 from core.deps import get_current_user, require_admin
 from database import get_db
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from models.user import User
 from models.universe import ViralFormula, FormulaType, FormulaSaturation
 from services import formula_service
@@ -246,7 +248,8 @@ def record_result(
             episode_id=body.episode_id,
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     return _formula_out(f)
 
 
@@ -274,6 +277,8 @@ async def chatbot_parse(
         draft = await formula_service.parse_formula_from_description(body.description)
     except ValueError as e:
         raise HTTPException(422, f"AI parse failed: {e}")
+    except Exception as e:
+        raise ai_http_error(e, "phân tích công thức bằng AI")
     return {"draft": draft, "message": "Xem lại draft, chỉnh sửa nếu cần, rồi gọi /chatbot/confirm"}
 
 

@@ -87,6 +87,59 @@ def update_user(
 
 
 
+@router.get("/rag-status")
+def rag_status(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Rows in SQL vs vectors in ChromaDB, per semantic-search module."""
+    from services.rag_status_service import get_status
+    return {"ok": True, **get_status(db)}
+
+
+@router.post("/rag-status/reindex-all")
+async def rag_reindex_all(
+    _: User = Depends(require_admin),
+):
+    """Rebuild every semantic index from SQL. One embedding call per row - slow.
+
+    Runs on a worker thread with its own Session: the rebuild issues an embedding
+    call per row and would otherwise block the event loop for the whole request.
+    """
+    import anyio.to_thread
+    from database import SessionLocal
+    from services.rag_status_service import reindex_all
+
+    def _run():
+        db = SessionLocal()
+        try:
+            return reindex_all(db)
+        finally:
+            db.close()
+
+    return {"ok": True, **await anyio.to_thread.run_sync(_run)}
+
+
+@router.get("/orphans")
+def scan_orphans(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Rows still pointing at a universe that no longer exists (read-only)."""
+    from services.universe_purge_service import find_orphans
+    return {"ok": True, **find_orphans(db)}
+
+
+@router.post("/orphans/purge")
+def purge_orphan_rows(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Delete what GET /orphans reports. Take a backup first."""
+    from services.universe_purge_service import purge_orphans
+    return {"ok": True, **purge_orphans(db)}
+
+
 @router.post("/backup")
 def create_backup(
     _: User = Depends(require_admin),
@@ -107,7 +160,15 @@ def download_backup(
     filename: str,
     _: User = Depends(require_admin),
 ):
-    path = backup_service.get_backup_file_path(filename)
+    # get_backup_file_path raises ValueError on a path-traversal attempt and
+    # FileNotFoundError on a missing file; both used to escape as a 500 with the raw
+    # exception text instead of a normal client error.
+    try:
+        path = backup_service.get_backup_file_path(filename)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Tên file backup không hợp lệ")
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Không tìm thấy file backup")
     return FileResponse(path, filename=filename, media_type='application/zip')
 
 

@@ -63,7 +63,21 @@ const STATUS_META = {
   published:  { label: 'Đã xuất bản', color: 'text-green-400',   bg: 'bg-green-500/10',   border: 'border-green-500/20',   dot: 'bg-green-400' },
 }
 
+// Bốn mốc hiển thị trên thanh tiến trình.
 const STATUS_PIPELINE = ['scripted', 'rough_cut', 'approved', 'published']
+
+// Thứ tự thật của EpisodeStatus ở backend. Thanh tiến trình trước đây tra thẳng
+// vào STATUS_PIPELINE, nên tập đang ở queued / generating / assembling cho ra
+// index -1 và hiện như "chưa bắt đầu" ngay giữa lúc đang được sản xuất.
+const STATUS_ORDER = ['queued', 'generating', 'scripted', 'assembling', 'rough_cut', 'approved', 'published']
+const pipelineIdx = (status) => {
+  const i = STATUS_ORDER.indexOf(status)
+  if (i < 0) return -1
+  // Mốc cuối cùng mà tập đã đi qua hoặc đang đứng.
+  let last = -1
+  STATUS_PIPELINE.forEach((s, k) => { if (STATUS_ORDER.indexOf(s) <= i) last = k })
+  return last
+}
 
 const STATUS_FILTERS = [
   { key: null,        label: 'Tất cả',      icon: null },
@@ -71,6 +85,10 @@ const STATUS_FILTERS = [
   { key: 'rough_cut', label: 'Cần sửa',     icon: '✏️' },
   { key: 'approved',  label: 'Đã duyệt',    icon: '✅' },
   { key: 'published', label: 'Đã xuất bản', icon: '🚀' },
+  // Ba trạng thái tạm thời: không có bộ lọc nào chạm tới chúng ngoài "Tất cả".
+  { key: 'queued',     label: 'Chờ xử lý',   icon: '⏳' },
+  { key: 'generating', label: 'Đang sinh',   icon: '⚙️' },
+  { key: 'assembling', label: 'Đang dựng',   icon: '🎬' },
 ]
 
 const GEN_STEPS = [
@@ -129,7 +147,7 @@ function StatusBadge({ status, size = 'sm' }) {
 // ── Pipeline dots ─────────────────────────────────────────────────────────────
 
 function StatusPipeline({ status }) {
-  const currentIdx = STATUS_PIPELINE.indexOf(status)
+  const currentIdx = pipelineIdx(status)
   return (
     <div className="flex flex-row flex-wrap items-center gap-1">
       {STATUS_PIPELINE.map((s, i) => {
@@ -706,7 +724,7 @@ function EpisodeDetailDrawer({ ep: initialEp, onClose, onRefresh }) {
                       <div className="flex items-center gap-2 overflow-x-auto pb-1">
                         {STATUS_PIPELINE.map((s, i) => {
                           const m = STATUS_META[s]
-                          const currIdx = STATUS_PIPELINE.indexOf(ep.status)
+                          const currIdx = pipelineIdx(ep.status)
                           const done = i < currIdx
                           const curr = i === currIdx
                           return (

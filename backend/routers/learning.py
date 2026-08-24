@@ -82,6 +82,41 @@ def list_due(db: Session = Depends(get_db), _ = Depends(get_current_user)):
     ]
 
 
+# NOTE: this must stay ABOVE the "/checkins/{checkin_id}" route. FastAPI matches
+# routes in declaration order, so with {checkin_id} first the literal path
+# /checkins/history was swallowed by it and always answered 422
+# ("history" is not a valid int) — the Learning page's history tab could never load.
+@router.get("/checkins/history")
+def list_checkin_history(
+    universe_id: Optional[int] = None,
+    limit: int = 30,
+    db: Session = Depends(get_db),
+    _ = Depends(get_current_user),
+):
+    """Answered + skipped + expired check-ins history."""
+    from models.learning import EpisodeCheckIn, CheckInStatus
+    q = db.query(EpisodeCheckIn).filter(
+        EpisodeCheckIn.status.in_([CheckInStatus.answered, CheckInStatus.skipped, CheckInStatus.expired])
+    )
+    if universe_id:
+        q = q.filter(EpisodeCheckIn.universe_id == universe_id)
+    checkins = q.order_by(EpisodeCheckIn.answered_at.desc().nullslast()).limit(limit).all()
+    return [
+        {
+            "id":           ci.id,
+            "episode_id":   ci.episode_id,
+            "universe_id":  ci.universe_id,
+            "timing":       _enum_value(ci.timing),
+            "status":       _enum_value(ci.status),
+            "questions":    ci.questions or [],
+            "answers":      ci.answers or {},
+            "due_at":       _dt_iso(ci.due_at),
+            "answered_at":  _dt_iso(ci.answered_at),
+        }
+        for ci in checkins
+    ]
+
+
 @router.get("/checkins/{checkin_id}")
 def get_checkin(checkin_id: int, db: Session = Depends(get_db), _ = Depends(get_current_user)):
     from models.learning import EpisodeCheckIn
@@ -315,37 +350,6 @@ def update_lesson(
     db.commit()
     db.refresh(lesson)
     return _lesson_dict(lesson)
-
-
-@router.get("/checkins/history")
-def list_checkin_history(
-    universe_id: Optional[int] = None,
-    limit: int = 30,
-    db: Session = Depends(get_db),
-    _ = Depends(get_current_user),
-):
-    """Answered + skipped + expired check-ins history."""
-    from models.learning import EpisodeCheckIn, CheckInStatus
-    q = db.query(EpisodeCheckIn).filter(
-        EpisodeCheckIn.status.in_([CheckInStatus.answered, CheckInStatus.skipped, CheckInStatus.expired])
-    )
-    if universe_id:
-        q = q.filter(EpisodeCheckIn.universe_id == universe_id)
-    checkins = q.order_by(EpisodeCheckIn.answered_at.desc().nullslast()).limit(limit).all()
-    return [
-        {
-            "id":           ci.id,
-            "episode_id":   ci.episode_id,
-            "universe_id":  ci.universe_id,
-            "timing":       _enum_value(ci.timing),
-            "status":       _enum_value(ci.status),
-            "questions":    ci.questions or [],
-            "answers":      ci.answers or {},
-            "due_at":       _dt_iso(ci.due_at),
-            "answered_at":  _dt_iso(ci.answered_at),
-        }
-        for ci in checkins
-    ]
 
 
 @router.post("/promote")

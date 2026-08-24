@@ -305,11 +305,13 @@ def match_event_to_universes(db: Session, event_data: dict) -> list[dict]:
 
     Returns list of matches sorted by match_score desc.
     """
-    from models.universe import Universe, MacroArc
+    from models.universe import Universe, UniverseStatus, MacroArc
     from services import emotion_service
     from services import audience_service as _aud_svc
 
-    universes = db.query(Universe).filter(Universe.is_active == True).all()
+    # Universe has no `is_active` column; the old filter raised AttributeError and
+    # made POST /api/events/create answer 500 every time.
+    universes = db.query(Universe).filter(Universe.status == UniverseStatus.active).all()
     matches = []
 
     arc_stage_fit = set(event_data.get("arc_stage_fit", []))

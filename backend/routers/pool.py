@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from core.deps import get_db, get_current_user
+from core.http_errors import from_value_error
 from models.user import User, UserRole
 from services import pool_service
 
@@ -302,7 +303,8 @@ async def generate_ideas(
         ideas = await pool_service.generate_ideas(db, mp_id)
         return [pool_service._idea_out(i) for i in ideas]
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/run-engine")

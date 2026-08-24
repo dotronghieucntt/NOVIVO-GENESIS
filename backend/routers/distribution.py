@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import get_db
+from core.http_errors import from_value_error
 from core.deps import get_current_user, require_admin
 from models.user import User
 from services import distribution_service as dist_svc
@@ -62,7 +63,8 @@ def create_schedule(
             user_id=user.id,
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/schedules")
@@ -172,7 +174,8 @@ async def generate_plan(
     try:
         return await dist_svc.generate_distribution_plan(db, episode_id, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/optimal-times/{platform}")

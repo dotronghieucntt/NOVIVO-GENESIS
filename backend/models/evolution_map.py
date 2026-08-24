@@ -28,13 +28,26 @@ from sqlalchemy import (
 
 
 class EvolutionStage(str, enum.Enum):
-    # ── New Biblical 6-stage arc ──────────────────────────────────────────────
-    khai_sinh  = "khai_sinh"   # Vườn Địa Đàng — nguyên thủy, thuần khiết, hỗn loạn
-    sa_nga     = "sa_nga"      # Sa Ngã — con rắn xuất hiện, trật tự cũ sụp đổ
-    dong_hoang = "dong_hoang"  # Đồng Hoang — 40 năm sa mạc, xây lại từ đầu
-    phuc_sinh  = "phuc_sinh"   # Phục Sinh — từ tro tàn vươn lên mạnh hơn
-    cuc_thinh  = "cuc_thinh"   # Vương Quốc — đỉnh cao sau phục sinh, giai cấp cứng, mầm cách mạng mới
-    khai_huyen = "khai_huyen"  # Khải Huyền — hoàn thành sứ mệnh, chuyển hóa sang tầm mới
+    """Social-evolution stages of a universe's world.
+
+    ORDER MATTERS and is the one in ``evolution_map_service.STAGE_ORDER``, which
+    the whole module runs on (advance_stage, the stage cards, the frontend
+    timeline): the society reaches its rotten peak (Vương Quốc) and only *then*
+    is reborn (Phục Sinh). The members used to be declared with phuc_sinh before
+    cuc_thinh, contradicting both the runtime order and the stage descriptions in
+    the service ("Phục Sinh ... mang ký ức của 4 giai đoạn trước").
+
+    Deliberately NOT the same order as ``MacroStage`` in models/universe.py, which
+    tracks the *story* arc (resurrection then kingdom). The two live on separate
+    tables and never read each other.
+    """
+    # ── 6-stage arc — keep in sync with evolution_map_service.STAGE_ORDER ─────
+    khai_sinh  = "khai_sinh"   # 1. Vườn Địa Đàng — nguyên thủy, thuần khiết, hỗn loạn
+    sa_nga     = "sa_nga"      # 2. Sa Ngã — con rắn xuất hiện, trật tự cũ sụp đổ
+    dong_hoang = "dong_hoang"  # 3. Đồng Hoang — 40 năm sa mạc, xây lại từ đầu
+    cuc_thinh  = "cuc_thinh"   # 4. Vương Quốc — đỉnh cao, giai cấp cứng, bất bình đẳng cực đại
+    phuc_sinh  = "phuc_sinh"   # 5. Phục Sinh — từ tro tàn vươn lên, trật tự mới
+    khai_huyen = "khai_huyen"  # 6. Khải Huyền — hoàn thành sứ mệnh, chuyển hóa sang tầm mới
     # ── Legacy (backward compat, still accepted in DB) ────────────────────────
     troi_day   = "troi_day"    # LEGACY → sa_nga
     bien_co    = "bien_co"     # LEGACY → dong_hoang

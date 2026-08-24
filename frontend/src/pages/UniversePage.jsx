@@ -187,6 +187,33 @@ function CreateUniverseModal({ onClose, onCreated }) {
     setHistory([])
   }
 
+  // Khởi tạo nhanh — bỏ qua wizard, tạo thẳng bộ khung chạy được ngay.
+  const [qsName, setQsName] = useState('')
+  const [qsNiche, setQsNiche] = useState('')
+  const [qsLoading, setQsLoading] = useState(false)
+  const runQuickStart = async () => {
+    if (!qsName.trim()) { toast.error('Nhập tên vũ trụ để khởi tạo nhanh'); return }
+    setQsLoading(true)
+    try {
+      const r = await universeApi.quickStartUniverse({
+        name: qsName.trim(),
+        niche: qsNiche.trim() || undefined,
+        target_platform: form.target_platform,
+        platform: form.target_platform,
+      })
+      const created = r?.data
+      if (!created?.universe_id) throw new Error('Server không trả về vũ trụ vừa tạo')
+      const n = created.created ?? {}
+      toast.success(
+        `Đã dựng "${created.universe_name}" — ${(n.rules || []).length} luật, ` +
+        `${(n.formulas || []).length} công thức, sẵn sàng sinh kịch bản.`
+      )
+      onCreated({ id: created.universe_id, name: created.universe_name, slug: created.universe_slug })
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || e?.message || 'Khởi tạo nhanh thất bại')
+    } finally { setQsLoading(false) }
+  }
+
   const [aiDesc, setAiDesc] = useState('')
   const [aiLoading, setAiLoading] = useState(false)
   const runAiGenerate = async () => {
@@ -300,6 +327,34 @@ function CreateUniverseModal({ onClose, onCreated }) {
           {step === 1 && (
             <>
               <HistorySuggest history={history} onSelect={applyHistory} onClear={clearHistory} />
+
+              {/* Khởi tạo nhanh — không gọi AI, dựng sẵn khung chạy được */}
+              <div className="mb-4 p-3 sm:p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5">
+                <div className="flex items-center justify-between mb-2 gap-2">
+                  <span className="text-[11px] text-emerald-300 font-semibold uppercase tracking-wide flex items-center gap-1.5">
+                    <Zap size={12} /> Khởi tạo nhanh
+                  </span>
+                  <span className="text-[10px] text-gray-600 text-right">Bỏ qua wizard — dựng khung chạy được ngay</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input className={INPUT} placeholder="Tên vũ trụ *" value={qsName}
+                    onChange={e => setQsName(e.target.value)} disabled={qsLoading} />
+                  <input className={INPUT} placeholder="Ngách (tuỳ chọn) — VD: dọn nhà, trồng rau" value={qsNiche}
+                    onChange={e => setQsNiche(e.target.value)} disabled={qsLoading} />
+                </div>
+                <div className="flex justify-end mt-2">
+                  <button onClick={runQuickStart} disabled={qsLoading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                    {qsLoading
+                      ? <><Loader2 size={12} className="animate-spin" /> Đang dựng…</>
+                      : <><Zap size={12} /> Dựng ngay</>}
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-600 mt-1.5">
+                  Tạo luôn Vũ trụ + Macro Arc (Khai Sinh) + Mùa 1 + 5 luật máu + 3 công thức khởi đầu.
+                  Xã Hội Vạn Vật và nhân vật có thể bổ sung sau.
+                </p>
+              </div>
 
               {/* Tạo nhanh bằng AI */}
               <div className="mb-4 p-3 sm:p-4 rounded-xl border border-cyan-500/25 bg-cyan-500/5">

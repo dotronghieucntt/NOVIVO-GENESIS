@@ -108,15 +108,21 @@ def get_universe_values(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    """Get universe value config + truths that match strongest_in_phases for this universe's arc stage."""
+    """Get universe value config + truths whose strongest_in_phases fit this universe's arc stage."""
     uv = truth_service.get_universe_values(db, universe_id)
 
-    # Include matched truths (optional enrichment)
+    # Truths that actually fit the universe's current arc stage. This used to append
+    # every truth carrying a non-empty strongest_in_phases - i.e. it returned the whole
+    # catalogue and the "matched" label meant nothing, even though the docstring and the
+    # UI both present it as a stage-specific shortlist.
     matched = []
+    current_stage = None
     try:
-        all_truths = truth_service.get_truths(db)
-        for t in all_truths:
-            if t.strongest_in_phases:
+        current_stage = truth_service.get_current_stage(db, universe_id)
+        wanted = truth_service.phases_for_stage(current_stage)
+        for t in truth_service.get_truths(db):
+            phases = set(t.strongest_in_phases or [])
+            if phases and (not wanted or phases & wanted):
                 matched.append(_truth_out(t))
     except Exception:
         pass
@@ -124,6 +130,7 @@ def get_universe_values(
     return {
         "id": uv.id,
         "universe_id": uv.universe_id,
+        "current_stage": current_stage,
         "core_values": uv.core_values or [],
         "central_truth": uv.central_truth,
         "lesson_per_episode": uv.lesson_per_episode,

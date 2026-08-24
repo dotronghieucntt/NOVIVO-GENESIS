@@ -7,7 +7,7 @@ import { adminApi, authApi } from '@/lib/api'
 import { unwrapList, asObject } from '@/lib/normalize'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { INPUT_LG, SELECT_LG, BTN_PRIMARY, LABEL, CARD } from '@/lib/uiTokens'
+import { INPUT_LG, SELECT_LG, BTN_PRIMARY, BTN_GHOST, LABEL, CARD } from '@/lib/uiTokens'
 
 // ─── Style tokens — import từ @/lib/uiTokens ───
 
@@ -30,6 +30,21 @@ export default function AdminPage() {
 
   const [backupting, setBackupting] = useState(false)
   const [backupInfo, setBackupInfo] = useState(null)
+
+  // Dữ liệu mồ côi — dòng của vũ trụ đã xóa còn sót lại ở các bảng khác.
+  const [orphans, setOrphans] = useState(null)
+  const [orphanScanning, setOrphanScanning] = useState(false)
+  const [orphanPurging, setOrphanPurging] = useState(false)
+
+  // Danh sách backup đã tạo — trước đây chỉ thấy được file vừa tạo trong phiên này.
+  const [backups, setBackups] = useState(null)
+  const [backupsLoading, setBackupsLoading] = useState(false)
+  const [downloading, setDownloading] = useState('')
+
+  // Tìm kiếm ngữ nghĩa (RAG) — số dòng trong DB so với số vector đã index.
+  const [rag, setRag] = useState(null)
+  const [ragLoading, setRagLoading] = useState(false)
+  const [ragReindexing, setRagReindexing] = useState(false)
 
   useEffect(() => {
     if (tab === 'stats') {
@@ -55,9 +70,75 @@ export default function AdminPage() {
       const r = await adminApi.createBackup()
       setBackupInfo(asObject(r.data.backup))
       toast.success('Đã sao lưu dữ liệu hệ thống')
+      if (backups) loadBackups()
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Không thể sao lưu dữ liệu')
     } finally { setBackupting(false) }
+  }
+
+  const loadBackups = async () => {
+    setBackupsLoading(true)
+    try {
+      const r = await adminApi.listBackups()
+      setBackups(unwrapList(r.data?.backups ?? r.data))
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không tải được danh sách backup')
+    } finally { setBackupsLoading(false) }
+  }
+
+  const downloadBackup = async (filename) => {
+    setDownloading(filename)
+    try {
+      await adminApi.downloadBackup(filename)
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không tải được file backup')
+    } finally { setDownloading('') }
+  }
+
+  const loadRag = async () => {
+    setRagLoading(true)
+    try {
+      const r = await adminApi.ragStatus()
+      setRag(asObject(r.data))
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không đọc được trạng thái RAG')
+    } finally { setRagLoading(false) }
+  }
+
+  const reindexRag = async () => {
+    setRagReindexing(true)
+    try {
+      const r = await adminApi.ragReindexAll()
+      setRag(asObject(r.data?.status))
+      const failed = Object.values(r.data?.results || {}).filter(x => !x.ok).length
+      if (failed) toast.error(`Index lại xong nhưng ${failed} module lỗi — xem log server.`)
+      else toast.success('Đã index lại toàn bộ tìm kiếm ngữ nghĩa.')
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Index lại thất bại')
+    } finally { setRagReindexing(false) }
+  }
+
+  const scanOrphans = async () => {
+    setOrphanScanning(true)
+    try {
+      const r = await adminApi.scanOrphans()
+      setOrphans(asObject(r.data))
+      if (!r.data?.total) toast.success('Không có dữ liệu mồ côi nào.')
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không quét được dữ liệu mồ côi')
+    } finally { setOrphanScanning(false) }
+  }
+
+  const purgeOrphans = async () => {
+    setOrphanPurging(true)
+    try {
+      const r = await adminApi.purgeOrphans()
+      toast.success(`Đã dọn ${r.data?.total ?? 0} dòng mồ côi.`)
+      setOrphans(null)
+      await scanOrphans()
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không dọn được dữ liệu mồ côi')
+    } finally { setOrphanPurging(false) }
   }
 
   const createUser = async (e) => {
@@ -165,6 +246,116 @@ export default function AdminPage() {
                   <div><strong>Thời gian:</strong> {new Date(backupInfo.created_at).toLocaleString()}</div>
                 </div>
               )}
+
+              {/* Tìm kiếm ngữ nghĩa (RAG) */}
+              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 mb-3 sm:mb-4 md:mb-5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white/85">Tìm kiếm ngữ nghĩa (RAG)</div>
+                    <div className="text-[10px] text-white/40 mt-0.5 break-words">
+                      Số dòng trong DB so với số vector đã index. Thiếu vector = trang đó tìm kiếm luôn ra rỗng.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button onClick={loadRag} disabled={ragLoading} className={BTN_GHOST}>
+                      {ragLoading ? <><Loader2 size={13} className="animate-spin" /> Đang kiểm tra…</> : 'Kiểm tra'}
+                    </button>
+                    {rag && !rag.healthy && (
+                      <button onClick={reindexRag} disabled={ragReindexing}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-xs min-h-[40px] bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white transition-all">
+                        {ragReindexing ? <><Loader2 size={13} className="animate-spin" /> Đang index…</> : 'Index lại tất cả'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {rag && (
+                  <div className="space-y-0.5">
+                    {(rag.modules || []).map(m => (
+                      <div key={m.key} className="flex items-center gap-2 text-[10px]">
+                        <span className="flex-1 min-w-0 truncate text-white/55">{m.label}</span>
+                        <span className={
+                          m.state === 'ok' ? 'text-green-400/70 shrink-0'
+                          : m.state === 'stale' ? 'text-amber-400 shrink-0'
+                          : 'text-rose-400 shrink-0'
+                        }>
+                          {m.vectors ?? '?'} / {m.rows ?? '?'}
+                          {m.state === 'stale' ? ' — thiếu vector' : m.state === 'unreachable' ? ' — không đọc được' : ''}
+                        </span>
+                      </div>
+                    ))}
+                    {rag.healthy && <div className="text-[10px] text-green-300/70 pt-1">Mọi index đều đầy đủ.</div>}
+                    {ragReindexing && <div className="text-[10px] text-white/35 pt-1">Mỗi dòng là một lần gọi embedding — có thể mất vài phút.</div>}
+                  </div>
+                )}
+              </div>
+
+              {/* Các bản sao lưu đã có */}
+              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 mb-3 sm:mb-4 md:mb-5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white/85">Bản sao lưu đã có</div>
+                    <div className="text-[10px] text-white/40 mt-0.5">Lưu trong thư mục <code>backend/backups/</code>.</div>
+                  </div>
+                  <button onClick={loadBackups} disabled={backupsLoading} className={BTN_GHOST}>
+                    {backupsLoading ? <><Loader2 size={13} className="animate-spin" /> Đang tải…</> : 'Xem danh sách'}
+                  </button>
+                </div>
+                {backups && (
+                  backups.length === 0 ? (
+                    <div className="text-[10px] text-white/30">Chưa có bản sao lưu nào.</div>
+                  ) : (
+                    <div className="space-y-1">
+                      {backups.map(b => (
+                        <div key={b.file} className="flex items-center gap-2 text-[11px]">
+                          <span className="flex-1 min-w-0 truncate text-white/70">{b.file}</span>
+                          <span className="shrink-0 text-white/30">{(b.size / 1024 / 1024).toFixed(1)} MB</span>
+                          <span className="shrink-0 text-white/25 hidden sm:inline">{new Date(b.created_at).toLocaleString()}</span>
+                          <button onClick={() => downloadBackup(b.file)} disabled={downloading === b.file}
+                            className="shrink-0 px-2 py-1 rounded-lg text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-white/70 disabled:opacity-40 transition-colors">
+                            {downloading === b.file ? 'Đang tải…' : 'Tải về'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+
+              {/* Dọn dữ liệu mồ côi */}
+              <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 mb-3 sm:mb-4 md:mb-5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white/85">Dữ liệu mồ côi</div>
+                    <div className="text-[10px] text-white/40 mt-0.5 break-words">
+                      Dòng còn sót của những vũ trụ đã bị xóa — không hiện ở bất kỳ trang nào nhưng vẫn chiếm chỗ.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button onClick={scanOrphans} disabled={orphanScanning} className={BTN_GHOST}>
+                      {orphanScanning ? <><Loader2 size={13} className="animate-spin" /> Đang quét…</> : 'Quét'}
+                    </button>
+                    {orphans?.total > 0 && (
+                      <button onClick={purgeOrphans} disabled={orphanPurging}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-xs min-h-[40px] bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white transition-all">
+                        {orphanPurging ? <><Loader2 size={13} className="animate-spin" /> Đang dọn…</> : `Dọn ${orphans.total} dòng`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {orphans && (
+                  orphans.total > 0 ? (
+                    <div className="text-[10px] text-amber-200/80 space-y-0.5 break-words">
+                      <div>Vũ trụ đã xóa còn dữ liệu: {(orphans.orphan_universe_ids || []).join(', ')}</div>
+                      {Object.entries(orphans.rows || {})
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([table, n]) => <div key={table} className="text-white/40">{table}: {n}</div>)}
+                      <div className="text-white/30 pt-1">Nên bấm "Sao lưu hệ thống" trước khi dọn.</div>
+                    </div>
+                  ) : (
+                    <div className="text-[10px] text-green-300/70">Sạch — không còn dòng mồ côi nào.</div>
+                  )
+                )}
+              </div>
               <div className="space-y-3">
                 {Object.entries(stats.scripts_by_status || {}).map(([status, count]) => (
                   <div key={status} className="flex items-center gap-2 sm:gap-3 md:gap-4">

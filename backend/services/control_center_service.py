@@ -26,10 +26,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from models.universe import (
-    Universe, Episode, EpisodeStatus,
+    Universe, UniverseStatus, Episode, EpisodeStatus,
     ViralRule, ViralFormula, CinematicTechnique,
     PlatformRule,
-    MacroArc, SeasonArc,
+    MacroArc, SeasonArc, MACRO_STAGE_ORDER,
     SystemChangeLog, ChangeType,
     RuleCategory, FormulaType,
 )
@@ -71,7 +71,10 @@ def get_impact_preview(
         total_q = total_q.filter(Episode.universe_id == universe_id)
     total_eps = total_q.count()
 
-    universe_count = 1 if universe_id else db.query(Universe).filter(Universe.is_active == True).count()
+    # Universe has no `is_active` column — active/paused/archived lives in `status`.
+    # The old `Universe.is_active` reference raised AttributeError, so GET /api/control/preview
+    # answered 500 every single time and the Control Center impact preview never rendered.
+    universe_count = 1 if universe_id else db.query(Universe).filter(Universe.status == UniverseStatus.active).count()
 
     warning = None
     if queued > 20:
@@ -571,7 +574,11 @@ def get_arc_panel(db: Session, universe_id: int) -> dict:
     arc = db.query(MacroArc).filter(MacroArc.universe_id == universe_id).first()
     season = db.query(SeasonArc).filter(SeasonArc.universe_id == universe_id).order_by(SeasonArc.season_number.desc()).first()
 
-    stages = ["khai_sinh", "troi_day", "cuc_thinh", "bien_co", "phuc_sinh"]
+    # The real arc is the 6-stage biblical order declared in models/universe.py.
+    # This used to be a hardcoded legacy 5-stage list ("troi_day"/"bien_co"), so the
+    # Control Center timeline tab could only ever set 2 obsolete stages and could
+    # never reach sa_nga / dong_hoang / khai_huyen at all.
+    stages = [st.value for st in MACRO_STAGE_ORDER]
     current_stage = arc.current_stage.value if arc and arc.current_stage else "khai_sinh"
     stage_progress = arc.stage_progress_pct if arc and hasattr(arc, "stage_progress_pct") else 0
 
@@ -583,10 +590,17 @@ def get_arc_panel(db: Session, universe_id: int) -> dict:
         "current_stage":  current_stage,
         "stage_progress": stage_progress,
         "stages":         stages,
+        # SeasonArc has no `theme` / `target_end_episode` columns — reading them raised
+        # AttributeError and made GET /api/control/universe/{id}/arc answer 500 for every
+        # universe that actually has a season row, so the Control Center "Dòng Thời Gian"
+        # tab silently rendered an empty card. Use the real columns instead.
         "season": {
-            "number":          season.season_number if season else 1,
-            "theme":           season.theme if season else None,
-            "target_episode":  season.target_end_episode if season and hasattr(season, "target_end_episode") else None,
+            "number":          season.season_number,
+            "theme":           season.title,
+            "premise":         season.premise,
+            "target_episode":  season.end_episode or season.target_episodes,
+            "progress":        season.arc_progress,
+            "is_complete":     season.is_complete,
         } if season else None,
         "arc_id": arc.id if arc else None,
     }
@@ -602,7 +616,7 @@ def update_arc_progress(
 ) -> dict:
     """
     Update arc stage and/or progress for a universe.
-    stage: one of khai_sinh / troi_day / cuc_thinh / bien_co / phuc_sinh
+    stage: one of khai_sinh / sa_nga / dong_hoang / phuc_sinh / cuc_thinh / khai_huyen
     progress_pct: 0-100
     conflict_level: 0-10
     """
@@ -1062,10 +1076,11 @@ def get_script_preview(db: Session, universe_id: int) -> dict:
     else:
         conflict_label = "Bình lặng — xây dựng thế giới"
 
-    stage_labels = {
-        "khai_sinh": "Khai Sinh", "troi_day": "Trỗi Dậy",
-        "cuc_thinh": "Cực Thịnh", "bien_co": "Biến Cố", "phuc_sinh": "Phục Sinh",
-    }
+    # Reuse the model's label table instead of a partial copy: the local map was
+    # missing sa_nga / dong_hoang / khai_huyen, so a universe in any of those three
+    # stages had the raw slug printed in the preview card.
+    from models.universe import MacroStage, _MACRO_STAGE_LABELS
+    stage_labels = {st.value: _MACRO_STAGE_LABELS[st][0] for st in MacroStage}
 
     return {
         "universe_id":   universe_id,
@@ -1093,11 +1108,15 @@ def get_script_preview(db: Session, universe_id: int) -> dict:
 
 def _stage_to_mood(stage: str, conflict: int) -> str:
     moods = {
-        "khai_sinh": "Tò mò · Khám phá · Kỳ diệu",
-        "troi_day":  "Quyết tâm · Hào hứng · Thử thách",
-        "cuc_thinh": "Đỉnh cao · Ngưỡng mộ · Ganh tị",
-        "bien_co":   "Bàng hoàng · Lo sợ · Đau đớn",
-        "phuc_sinh": "Hy vọng · Vượt qua · Cảm xúc dâng trào",
+        "khai_sinh":  "Tò mò · Khám phá · Kỳ diệu",
+        "sa_nga":     "Sốc · Phản bội · Không thể rời mắt",
+        "dong_hoang": "Bàng hoàng · Lo sợ · Đau đớn · Đồng cảm",
+        "phuc_sinh":  "Hy vọng · Vượt qua · Cảm xúc dâng trào",
+        "cuc_thinh":  "Đỉnh cao · Ngưỡng mộ · Ganh tị",
+        "khai_huyen": "Mãn nguyện · Chuyển hóa · Kết tinh",
+        # Legacy stages, kept so old rows still render a mood.
+        "troi_day":   "Quyết tâm · Hào hứng · Thử thách",
+        "bien_co":    "Bàng hoàng · Lo sợ · Đau đớn",
     }
     base = moods.get(stage, "Trung tính")
     if conflict >= 7:

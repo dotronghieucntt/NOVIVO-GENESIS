@@ -213,6 +213,25 @@ export const adminApi = {
   getStats: () => api.get('/admin/stats'),
   createBackup: () => api.post('/admin/backup'),
   listBackups: () => api.get('/admin/backups'),
+  // Dữ liệu mồ côi — dòng của vũ trụ đã xóa nhưng còn sót lại trong DB.
+  // Trạng thái tìm kiếm ngữ nghĩa (RAG) — số dòng trong DB so với số vector đã index.
+  ragStatus: () => api.get('/admin/rag-status'),
+  ragReindexAll: () => api.post('/admin/rag-status/reindex-all', null, { timeout: 600000 }),
+  scanOrphans: () => api.get('/admin/orphans'),
+  purgeOrphans: () => api.post('/admin/orphans/purge'),
+  // Tải file backup về. Endpoint yêu cầu JWT nên phải đi qua axios (một thẻ <a href>
+  // sẽ không mang theo header Authorization) rồi mới bung ra blob.
+  downloadBackup: async (filename) => {
+    const r = await api.get(`/admin/backups/${encodeURIComponent(filename)}`, { responseType: 'blob' })
+    const url = URL.createObjectURL(r.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  },
 }
 
 // ─── System Settings ─────────────────────────────────────────────────────────
@@ -290,6 +309,9 @@ export const universeApi = {
   getUniverse: (id) => api.get(`/universe/universes/${id}`),
   createUniverse: (data) => api.post('/universe/universes', data),
   generateUniverseDraft: (data) => api.post('/universe/universes/generate', data),
+  // Bootstrap 1 phát: Universe + MacroArc + Mùa 1 + 5 luật + 3 công thức.
+  // Endpoint có sẵn từ đầu nhưng chưa từng có nút nào gọi tới.
+  quickStartUniverse: (data) => api.post('/universe/universes/quick-start', data),
   updateUniverse: (id, data) => api.patch(`/universe/universes/${id}`, data),
   deleteUniverse: (id) => api.delete(`/universe/universes/${id}`),
   // Characters
@@ -636,6 +658,12 @@ export const powerMapApi = {
   update:    (universeId, body)          => api.put(`/power/${universeId}`, body),
   philosophy:(universeId)                => api.get(`/power/${universeId}/philosophy`),
   generate:  (universeId, text, aspect)  => api.post(`/power/${universeId}/generate`, { text, aspect: aspect || 'all' }),
+  // Tầng 2 & Tầng 3 — hai endpoint này có sẵn từ đầu nhưng chưa từng được gọi,
+  // nên hai tab tương ứng chỉ hiện form nhập chứ không hiện kết quả tổng hợp.
+  giaoThoa:          (universeId)        => api.get(`/power/${universeId}/giao-thoa`),
+  companyLeaderboard:(days)              => api.get('/power/company/leaderboard', { params: { days } }),
+  tierCheck:         (userId)            => api.get(`/power/company/tier-check/${userId}`),
+  promoteUser:       (userId)            => api.post(`/power/company/promote/${userId}`),
 }
 
 export const evolutionApi = {
@@ -777,6 +805,10 @@ export const intLibraryApi = {
   addMystery:       (universeId, body)          => api.post(`/int-library/${universeId}/mysteries`, body),
   updateMystery:    (universeId, id, body)      => api.patch(`/int-library/${universeId}/mysteries/${id}`, body),
   deleteMystery:    (universeId, id)            => api.delete(`/int-library/${universeId}/mysteries/${id}`),
+  getMystery:       (universeId, id)            => api.get(`/int-library/${universeId}/mysteries/${id}`),
+  // Manh mối / giải đáp — backend đã có sẵn nhưng UI chưa bao giờ gọi tới.
+  addMysteryClue:   (universeId, id, body)      => api.post(`/int-library/${universeId}/mysteries/${id}/clue`, body),
+  solveMystery:     (universeId, id, params)    => api.post(`/int-library/${universeId}/mysteries/${id}/solve`, null, { params }),
   // Laws & Community (read-only)
   listLaws:         (universeId)               => api.get(`/int-library/${universeId}/laws`),
   listCommunity:    (universeId)               => api.get(`/int-library/${universeId}/community`),
@@ -844,6 +876,14 @@ export const openSystemApi = {
   generate:         (body = {})                 => api.post('/open/generate', body),
   judgeProposal:    (id, body)                  => api.put(`/open/proposals/${id}/judge`, body),
   linkProposal:     (id, body)                  => api.put(`/open/proposals/${id}/link`, body),
+  // 5 Nguồn Sáng Tạo — the generators + their reference catalogs. These endpoints
+  // existed on the backend from the start but nothing in the UI ever called them.
+  domains:          ()                          => api.get('/open/domains'),
+  peripheralZones:  ()                          => api.get('/open/peripheral-zones'),
+  crossCombine:     (body)                      => api.post('/open/cross-combine', body),
+  paradox:          (body)                      => api.post('/open/paradox', body),
+  futureBackward:   (body)                      => api.post('/open/future-backward', body),
+  peripheralScan:   (body)                      => api.post('/open/peripheral-scan', body),
 }
 
 // ─── Module 24 — Giao Diện Nhân Viên (Employee Workflow) ─────────────────────

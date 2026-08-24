@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from core.deps import get_current_user, require_admin, require_menu
 from database import get_db
+from core.ai_errors import ai_http_error
 from models.user import User
 from models.universe import Episode, EpisodeStatus, Universe
 
@@ -144,7 +145,9 @@ async def run_orchestrator(
             target_episode_number=target_episode_number,
         )
     except RuntimeError as e:
-        raise HTTPException(500, str(e))
+        # Nearly always "AI provider unavailable / no key" rather than a real crash,
+        # so map it to the same 429/503/504 vocabulary the rest of the app uses.
+        raise ai_http_error(e, "sinh kịch bản")
 
     # LUẬT 1 — MINH BẠCH HOÀN TOÀN: ghi trail event cho mọi lần sinh kịch bản
     try:

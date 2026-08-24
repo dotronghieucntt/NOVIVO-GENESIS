@@ -62,3 +62,13 @@ yarn-error.log*
 backend/seed_*.py
 backend/inspect_db.py
 backend/uvicorn_*.txt
+
+# Runtime state written by the backend at startup — machine-local, never source.
+# The daily-job date flags were tracked, so every run showed up as a diff.
+backend/.canvas_pulse_date
+backend/.learning_loop_date
+backend/.open_system_pulse_date
+backend/.tech_scan_date
+backend/backups/
+.playwright-mcp/
+frontend/tmp/

@@ -280,13 +280,25 @@ async def submit_exercise(
     db.refresh(sub)
 
     # Grade in background
+    submission_id = sub.id
+
     def _run_grade():
+        # Own DB session: the request-scoped `db` dependency is already closed by
+        # the time a background task runs, and sharing a Session across the
+        # request thread and the background threadpool is not safe. Every other
+        # background task in this codebase opens its own session - this one did not.
         import asyncio
+        from database import SessionLocal
+        bg_db = SessionLocal()
         loop = asyncio.new_event_loop()
         try:
-            loop.run_until_complete(academy_service.grade_submission(db, sub.id))
+            loop.run_until_complete(academy_service.grade_submission(bg_db, submission_id))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).error("[Academy] grade_submission failed: %s", exc)
         finally:
             loop.close()
+            bg_db.close()
 
     background.add_task(_run_grade)
     return {"ok": True, "submission_id": sub.id, "message": "Đang chấm điểm — kết quả sẽ có trong vài giây..."}

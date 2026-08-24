@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from core.deps import get_db, get_current_user
+from core.ai_errors import ai_http_error
 from services import evolution_map_service as svc
 from services.gemini_service import generate_text
 from utils.json_helpers import extract_json_object
@@ -295,10 +296,8 @@ Xuất JSON với các trường sau (chỉ điền những gì có trong mô t�
 
     try:
         raw = await generate_text(prompt, system_instruction=system, temperature=0.3)
-    except RuntimeError as e:
-        raise HTTPException(status_code=502, detail=f"Lỗi AI provider: {e}")
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Lỗi gọi AI: {e}")
+        raise ai_http_error(e, "sinh bản đồ tiến hóa")
 
     parsed = extract_json_object(raw)
     if not parsed:

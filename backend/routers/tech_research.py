@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from core.deps import get_db, get_current_user
+from core.http_errors import from_value_error
 from services import tech_research_service as svc
 
 router = APIRouter(prefix="/api/tech", tags=["tech-research"])
@@ -197,7 +198,8 @@ def update_entry(
     try:
         return svc.update_entry(db, entry_id, data)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Delete ───────────────────────────────────────────────────────────────────
@@ -211,7 +213,8 @@ def delete_entry(
     try:
         svc.delete_entry(db, entry_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── AI Evaluation ────────────────────────────────────────────────────────────
@@ -233,7 +236,8 @@ async def evaluate_entry(
     try:
         return await svc.evaluate_entry(db, entry_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/entries/{entry_id}/test-plan")
@@ -249,7 +253,8 @@ async def generate_test_plan(
     try:
         return await svc.generate_test_plan(db, entry_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/entries/{entry_id}/impact")
@@ -265,7 +270,8 @@ async def assess_module_impact(
     try:
         return await svc.assess_module_impact(db, entry_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Test Results ─────────────────────────────────────────────────────────────
@@ -285,7 +291,8 @@ def add_test_result(
     try:
         return svc.add_test_result(db, entry_id, body.dict())
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Integrate ────────────────────────────────────────────────────────────────
@@ -305,7 +312,8 @@ def integrate_entry(
     try:
         return svc.mark_integrated(db, entry_id, affected_modules=body.affected_modules)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Chatbot Workflow ─────────────────────────────────────────────────────────
@@ -351,7 +359,8 @@ async def chatbot_confirm(
             db, body.scan_id, overrides=body.overrides, user_id=user.id
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Scan History ─────────────────────────────────────────────────────────────
@@ -408,4 +417,5 @@ async def confirm_scan_entry(
             overrides=body.overrides, user_id=user.id
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)

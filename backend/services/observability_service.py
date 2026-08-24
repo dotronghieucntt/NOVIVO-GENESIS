@@ -90,6 +90,63 @@ def _status(count: int, module_key: str) -> str:
 
 # ─── LAYER 1: HEALTH SNAPSHOT ─────────────────────────────────────────────────
 
+def _ai_provider_health() -> dict:
+    """Which AI actually answers right now, and why."""
+    from services import claude_service, gemini_service
+    from services.settings_service import get_str
+
+    try:
+        claude = claude_service.auth_status()
+    except Exception:
+        claude = {"configured": False, "key_rejected": False, "provider": "", "retry_in_seconds": 0}
+
+    gemini_key = bool(gemini_service.settings.GEMINI_API_KEY) or _gemini_key_in_db()
+    preferred = (get_str("ai_provider", "gemini") or "gemini").lower()
+
+    if preferred == "claude" and claude.get("key_rejected"):
+        return {
+            "status": "warning",
+            "preferred": "claude",
+            "effective": "gemini" if gemini_key else "none",
+            "note": (
+                "Anthropic key bị từ chối (401) — mọi lệnh AI đang chạy bằng Gemini. "
+                "Vào Cài đặt > Test Claude để kiểm tra lại key."
+            ),
+            "retry_in_seconds": claude.get("retry_in_seconds", 0),
+        }
+    if preferred == "claude" and not claude.get("configured"):
+        return {
+            "status": "warning",
+            "preferred": "claude",
+            "effective": "gemini" if gemini_key else "none",
+            "note": "Chưa có Anthropic key — đang dùng Gemini.",
+            "retry_in_seconds": 0,
+        }
+    if not gemini_key and not claude.get("configured"):
+        return {
+            "status": "critical",
+            "preferred": preferred,
+            "effective": "none",
+            "note": "Chưa cấu hình API key nào — toàn bộ tính năng AI không chạy được.",
+            "retry_in_seconds": 0,
+        }
+    return {
+        "status": "healthy",
+        "preferred": preferred,
+        "effective": preferred,
+        "note": "",
+        "retry_in_seconds": 0,
+    }
+
+
+def _gemini_key_in_db() -> bool:
+    try:
+        from services.settings_service import get_str
+        return bool(get_str("gemini_api_key", ""))
+    except Exception:
+        return False
+
+
 def get_health_snapshot(db: Session) -> dict:
     """
     Full system health right now — counts + status per module.
@@ -191,8 +248,26 @@ def get_health_snapshot(db: Session) -> dict:
     critical_count = sum(1 for m in modules if m["status"] == "critical")
     warning_mod_count = sum(1 for m in modules if m["status"] == "warning")
 
+    # AI provider health. A rejected Anthropic key used to be completely invisible:
+    # every call silently fell back to Gemini, so the founder kept believing the
+    # configured Claude model was doing the work. Surface it here.
+    ai_provider = _ai_provider_health()
+    if ai_provider["status"] != "healthy" and critical_count == 0:
+        warning_mod_count += 1
+
+    # FFmpeg is the one external binary the whole Production stage depends on.
+    # Without it no video can be assembled, so say so up front rather than letting
+    # each pipeline run discover it.
+    import shutil as _shutil
+    import os as _os
+    ffmpeg_installed = _shutil.which(_os.environ.get("FFMPEG_BIN", "ffmpeg")) is not None
+    if not ffmpeg_installed and critical_count == 0:
+        warning_mod_count += 1
+
     return {
         "system_status": "critical" if critical_count > 0 else ("warning" if warning_mod_count > 0 else "healthy"),
+        "ai_provider": ai_provider,
+        "ffmpeg_installed": ffmpeg_installed,
         "modules": modules,
         "universe_summary": {
             "total":   universe_count,

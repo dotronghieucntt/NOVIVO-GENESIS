@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from core.deps import get_db, get_current_user, require_admin
+from core.ai_errors import ai_http_error
 from services import founder_voice_service
 
 router = APIRouter(prefix="/api/voice", tags=["founder_voice"])
@@ -128,7 +129,10 @@ def delete_entry(entry_id: int, db: Session = Depends(get_db), _=Depends(require
 
 @router.post("/chatbot/parse")
 async def chatbot_parse(body: ParseRequest, _=Depends(require_admin)):
-    return await founder_voice_service.parse_voice_entry(body.observation)
+    try:
+        return await founder_voice_service.parse_voice_entry(body.observation)
+    except Exception as e:
+        raise ai_http_error(e, "phân tích quan sát Founder")
 
 
 @router.post("/chatbot/confirm", status_code=201)

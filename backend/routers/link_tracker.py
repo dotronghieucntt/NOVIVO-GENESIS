@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from core.deps import get_current_user, require_admin
 from database import get_db
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from models.user import User
 from services import link_tracker_service as svc
 
@@ -41,7 +43,7 @@ async def create_link(
     try:
         return await svc.create_link(db, body.url.strip(), body.universe_id, body.kind)
     except Exception as e:
-        raise HTTPException(500, f"Lỗi khi tạo + phân tích link: {e}")
+        raise ai_http_error(e, "tạo + phân tích link")
 
 
 @router.get("")
@@ -79,7 +81,8 @@ def update_link(
     try:
         return svc.update_link(db, link_id, body.model_dump(exclude_none=True))
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.delete("/{link_id}")
@@ -102,9 +105,10 @@ async def reanalyze(
     try:
         return await svc.reanalyze(db, link_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     except Exception as e:
-        raise HTTPException(500, f"Lỗi khi phân tích lại: {e}")
+        raise ai_http_error(e, "phân tích lại link")
 
 
 @router.post("/run-cycle")

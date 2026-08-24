@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import get_db
+from core.http_errors import from_value_error
 from core.deps import get_current_user, require_admin
 from models.user import User
 from services import community_service as comm_svc
@@ -205,7 +206,8 @@ def promote_to_queue(
     try:
         return comm_svc.promote_to_queue(db, signal_id, user.id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/signals/{signal_id}/reject")
@@ -218,7 +220,8 @@ def reject_signal(
     try:
         return comm_svc.reject_signal(db, signal_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/signals/{signal_id}/restore")
@@ -231,4 +234,5 @@ def restore_signal(
     try:
         return comm_svc.restore_signal(db, signal_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)

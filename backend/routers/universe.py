@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from core.deps import get_current_user, require_admin, require_menu
 from database import get_db
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from models.user import User
 from models.universe import (
     RuleCategory, ViralRule,
@@ -327,25 +329,15 @@ def delete_universe(
     if not u:
         raise HTTPException(404, "Universe not found")
 
-    # Universe.characters/episodes/macro_arc/seasons/society cascade via ORM
-    # relationships (see models/universe.py), but AudienceProfile, PowerMap,
-    # EvolutionMap and UniverseCalendar live in their own model modules with
-    # no cascade wired back to Universe — and SQLite FK enforcement is off in
-    # this project (no PRAGMA foreign_keys=ON), so without this they'd be
-    # silently left behind as orphaned rows pointing at a deleted universe_id.
-    from models.audience_profile import AudienceProfile
-    from models.power_map import PowerMap
-    from models.evolution_map import EvolutionMap
-    from models.calendar import UniverseCalendar, CalendarMilestone, WeeklyPlan, SpecialEvent
-    db.query(AudienceProfile).filter(AudienceProfile.universe_id == universe_id).delete()
-    db.query(PowerMap).filter(PowerMap.universe_id == universe_id).delete()
-    db.query(EvolutionMap).filter(EvolutionMap.universe_id == universe_id).delete()
-    cal = db.query(UniverseCalendar).filter(UniverseCalendar.universe_id == universe_id).first()
-    if cal:
-        db.query(CalendarMilestone).filter(CalendarMilestone.calendar_id == cal.id).delete()
-        db.query(WeeklyPlan).filter(WeeklyPlan.calendar_id == cal.id).delete()
-        db.query(SpecialEvent).filter(SpecialEvent.calendar_id == cal.id).delete()
-        db.delete(cal)
+    # SQLite runs without PRAGMA foreign_keys=ON here and only a few models wire a
+    # cascade back to Universe, so anything not explicitly removed survives as an
+    # orphan row pointing at a dead universe_id. This used to be a hand-written list
+    # covering 4 modules out of ~49 tables that carry a universe_id (plus the tables
+    # hanging off those), which is why the DB accumulated hundreds of stranded rows.
+    # purge_universe_children walks the mapper metadata instead, so every module -
+    # including ones added later - is covered automatically.
+    from services.universe_purge_service import purge_universe_children
+    purge_universe_children(db, universe_id)
 
     db.delete(u)
     db.commit()
@@ -776,7 +768,8 @@ def upsert_society(
             db, universe_id, **body.model_dump(exclude_none=True)
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     return _society_out(soc)
 
 
@@ -828,7 +821,8 @@ async def clone_universe(
             new_platform=body.new_platform,
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/universes/{universe_id}/clone/suggestions")
@@ -842,7 +836,8 @@ async def clone_suggestions(
     try:
         return await suggest_clone_targets(db, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ──────────────────────────────────────────────
@@ -907,7 +902,10 @@ def quick_start_universe(
         description=description,
         target_platform=target_platform,
         conflict_level=min(10, max(0, body.conflict_level or 3)),
-        is_active=True,
+        # Universe has no `is_active` column - active/paused/archived lives in
+        # `status`. Passing is_active=True raised TypeError and made the whole
+        # Quick-Start flow fail before a single row was written.
+        status=UniverseStatus.active,
     )
     db.add(universe)
     db.flush()   # get universe.id
@@ -1176,10 +1174,8 @@ Trả về ĐÚNG 1 JSON object (KHÔNG markdown, KHÔNG giải thích thêm) v�
 
     try:
         raw = await generate_text(prompt, temperature=0.85)
-    except RuntimeError as e:
-        raise HTTPException(502, f"Lỗi AI provider: {e}")
     except Exception as e:
-        raise HTTPException(502, f"Lỗi gọi AI: {e}")
+        raise ai_http_error(e, "sinh vũ trụ bằng AI")
     raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("```", 2)[1] if raw.count("```") >= 2 else raw

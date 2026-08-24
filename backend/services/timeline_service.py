@@ -347,10 +347,13 @@ async def auto_generate_potential_nodes(
     ) or "  (Chưa có lịch sử)"
 
     # Unresolved seeds (gieo nhưng chưa thu hoạch)
+    # Rows written before the request body was typed can hold non-dict entries;
+    # every reader below calls .get() on them, so filter once here.
     all_seeds = []
     for n in recent_happened:
         for s in (n.seeds_planted or []):
-            all_seeds.append(s)
+            if isinstance(s, dict):
+                all_seeds.append(s)
 
     seeds_text = ""
     if all_seeds:
@@ -640,8 +643,20 @@ def check_power_balance(db: Session, universe_id: int) -> dict:
     else:
         recommendation = f"✅ Cán cân khỏe mạnh ({faction_a_pct}-{faction_b_pct}). Tension được duy trì tốt."
 
+    # Giai đoạn arc thật của Vũ trụ. Trang Timeline vẽ dải giai đoạn nhưng chưa
+    # từng có dữ liệu này nên luôn tô sáng ô đầu tiên bất kể Vũ trụ đang ở đâu.
+    arc_stage = None
+    try:
+        from models.universe import MacroArc as _MacroArc
+        _arc = db.query(_MacroArc).filter(_MacroArc.universe_id == universe_id).first()
+        if _arc and _arc.current_stage:
+            arc_stage = getattr(_arc.current_stage, "value", _arc.current_stage)
+    except Exception:
+        pass
+
     return {
         "universe_id":   universe_id,
+        "arc_stage":     arc_stage,
         "conflict_level": conflict,
         "power_balance": power_note or f"{faction_a_pct}-{faction_b_pct}",
         "faction_a_pct": faction_a_pct,
@@ -696,13 +711,14 @@ def get_seeds_to_plant(db: Session, universe_id: int, current_episode: int) -> d
     all_planted: list[dict] = []
     for n in all_happened:
         for s in (n.seeds_planted or []):
-            all_planted.append({**s, "planted_by_node_id": n.id, "planted_by_title": n.title})
+            if isinstance(s, dict):
+                all_planted.append({**s, "planted_by_node_id": n.id, "planted_by_title": n.title})
 
     # Collect all harvested seed_ids
     all_harvested_ids: set[str] = set()
     for n in all_happened:
         for h in (n.seeds_harvested or []):
-            sid = h.get("seed_id")
+            sid = h.get("seed_id") if isinstance(h, dict) else None
             if sid:
                 all_harvested_ids.add(sid)
 

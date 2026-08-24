@@ -269,6 +269,11 @@ def get_voice_block(
         "values":        "🌟 GIÁ TRỊ CỐT LÕI",
         "visual":        "📷 THỊ GIÁC",
         "storytelling":  "📖 TRIẾT LÝ KỂ CHUYỆN",
+        # Có dữ liệu thật nhưng thiếu ở đây — trước giờ rơi vào fallback
+        # và vào prompt dưới dạng slug trần "BELIEF" / "STYLE" / "VALUE".
+        "belief":        "🧭 NIỀM TIN CỐT LÕI",
+        "style":         "✨ PHONG CÁCH",
+        "value":         "🌟 GIÁ TRỊ CỐT LÕI",
     }
 
     lines = ["=== TIẾNG NÓI FOUNDER (Triết lý thẩm mỹ — đọc để hiểu hồn của hệ thống) ==="]

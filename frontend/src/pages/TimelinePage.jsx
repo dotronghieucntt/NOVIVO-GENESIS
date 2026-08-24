@@ -33,12 +33,19 @@ const TYPE_CFG = {
   potential: { label: 'Tiềm năng', emoji: '⚪', color: 'text-white/50',   bg: 'bg-white/5'       },
   branch:    { label: 'Nhánh',     emoji: '🟢', color: 'text-green-400',  bg: 'bg-green-500/10'  },
 }
+// 6 giai đoạn thật của MacroArc (models/universe.py). Danh sách cũ ở đây là bản
+// 5 giai đoạn đã bỏ ('troi_day', 'bien_co'), nên Sa Ngã / Đồng Hoang / Khải Huyền
+// không bao giờ hiện ra dù Vũ trụ đang đứng ở đó.
 const PHASES = [
-  { key: 'khai_sinh', label: 'Khai Sinh',  emoji: '🌱', desc: 'Hoang sơ, hỗn loạn, manh nha' },
-  { key: 'troi_day',  label: 'Trỗi Dậy',  emoji: '⚡', desc: 'Bắt đầu có trật tự, sức mạnh' },
-  { key: 'cuc_thinh', label: 'Cực Thịnh', emoji: '👑', desc: 'Đỉnh cao, giàu có, sang trọng' },
-  { key: 'bien_co',   label: 'Biến Cố',   emoji: '🌊', desc: 'Khủng hoảng, mất mát, thử thách' },
-  { key: 'phuc_sinh', label: 'Phục Sinh', emoji: '✨', desc: 'Vượt qua, đạt tầm vóc mới' },
+  { key: 'khai_sinh',  label: 'Khai Sinh',  emoji: '🌱', desc: 'Vườn Địa Đàng — hoang sơ, thuần khiết, hỗn loạn' },
+  { key: 'sa_nga',     label: 'Sa Ngã',     emoji: '🐍', desc: 'Con rắn xuất hiện — trật tự cũ sụp đổ' },
+  { key: 'dong_hoang', label: 'Đồng Hoang', emoji: '🏜️', desc: '40 năm sa mạc — đau thật, xây lại từ đầu' },
+  { key: 'phuc_sinh',  label: 'Phục Sinh',  emoji: '✨', desc: 'Từ tro tàn vươn lên, mạnh hơn trước' },
+  { key: 'cuc_thinh',  label: 'Vương Quốc', emoji: '👑', desc: 'Đỉnh cao sau phục sinh — giai cấp cứng, mầm cách mạng' },
+  { key: 'khai_huyen', label: 'Khải Huyền', emoji: '🌠', desc: 'Hoàn thành sứ mệnh — chuyển hóa sang tầm mới' },
+  // Hai giai đoạn cũ, giữ lại để Vũ trụ chưa migrate vẫn có nhãn.
+  { key: 'troi_day',   label: 'Trỗi Dậy ⚠', emoji: '⚡', desc: 'Giai đoạn cũ — nay tách thành Sa Ngã + Đồng Hoang', legacy: true },
+  { key: 'bien_co',    label: 'Biến Cố ⚠',  emoji: '🌊', desc: 'Giai đoạn cũ — nay tách thành Sa Ngã + Đồng Hoang', legacy: true },
 ]
 const TABS = ['Tổng Quan', 'Cây Nodes', 'Hạt Giống', 'Prompt Block']
 
@@ -733,6 +740,11 @@ export default function TimelinePage() {
   const potentials    = currentData?.next_potentials ?? treeData?.pending_potentials ?? []
   const currentNode   = currentData?.current_node    ?? treeData?.current_node ?? null
   const total         = treeData?.total_nodes ?? 0
+  // Giai đoạn arc thật, do power-balance trả về. Trước đây dải giai đoạn tô cứng
+  // ô đầu tiên nên luôn báo "Khai Sinh" kể cả khi Vũ trụ đã đi xa hơn nhiều.
+  const arcStage      = powerBalance?.arc_stage ?? null
+  // Chỉ hiện giai đoạn cũ khi Vũ trụ thật sự đang đứng ở đó.
+  const visiblePhases = PHASES.filter(p => !p.legacy || p.key === arcStage)
   const byStatus      = treeData?.stats?.by_status ?? {}
 
   const visibleNodes = allNodes.filter(n => {
@@ -798,18 +810,21 @@ export default function TimelinePage() {
         {/* Phase track */}
         {total > 0 && (
           <div className="flex items-center gap-1 mt-4 overflow-x-auto pb-1 no-scrollbar">
-            {PHASES.map((ph, i) => (
-              <Tooltip key={ph.key} text={ph.desc} position="bottom">
-                <div className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap cursor-default',
-                  i === 0
-                    ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                    : 'bg-white/[0.03] text-white/20 border border-white/[0.05]')}>
-                  <span>{ph.emoji}</span>
-                  <span className="font-medium">{ph.label}</span>
-                  {i === 0 && <span className="text-[9px] text-violet-400/60">● Hiện tại</span>}
-                </div>
-              </Tooltip>
-            ))}
+            {visiblePhases.map((ph) => {
+              const active = ph.key === arcStage
+              return (
+                <Tooltip key={ph.key} text={ph.desc} position="bottom">
+                  <div className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap cursor-default',
+                    active
+                      ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
+                      : 'bg-white/[0.03] text-white/20 border border-white/[0.05]')}>
+                    <span>{ph.emoji}</span>
+                    <span className="font-medium">{ph.label}</span>
+                    {active && <span className="text-[9px] text-violet-400/60">● Hiện tại</span>}
+                  </div>
+                </Tooltip>
+              )
+            })}
           </div>
         )}
       </div>

@@ -43,6 +43,42 @@ VALUE_PHASE_MATRIX = {
     "Truyền cảm hứng":{"khai_sinh": 2, "troi_day": 2, "cuc_thinh": 1, "bien_co": 0, "phuc_sinh": 3},
 }
 
+# ── MacroStage -> the phase vocabulary this module's content is written in ────
+# The Truth content (VALUE_PHASE_MATRIX and every truth's `strongest_in_phases`)
+# was authored against the old 5-phase arc, while MacroArc now runs the 6-stage
+# biblical arc. models/universe.py records how they line up: `troi_day` and
+# `bien_co` were both superseded by `sa_nga` + `dong_hoang`. Map through that so a
+# universe in one of the three newer stages still matches phase-tagged content
+# instead of matching nothing.
+_STAGE_TO_PHASES: dict[str, set[str]] = {
+    "khai_sinh":  {"khai_sinh"},
+    "sa_nga":     {"troi_day", "bien_co"},
+    "dong_hoang": {"troi_day", "bien_co"},
+    "cuc_thinh":  {"cuc_thinh"},
+    "phuc_sinh":  {"phuc_sinh"},
+    "khai_huyen": {"phuc_sinh"},
+    # stages still stored on older rows
+    "troi_day":   {"troi_day"},
+    "bien_co":    {"bien_co"},
+}
+
+
+def phases_for_stage(stage: str | None) -> set[str]:
+    """Legacy phase labels that apply to a universe sitting in `stage`."""
+    if not stage:
+        return set()
+    return _STAGE_TO_PHASES.get(stage, {stage})
+
+
+def get_current_stage(db, universe_id: int) -> str | None:
+    """The universe's MacroArc stage, or None when it has no arc yet."""
+    from models.universe import MacroArc
+    arc = db.query(MacroArc).filter(MacroArc.universe_id == universe_id).first()
+    if not arc or not arc.current_stage:
+        return None
+    return getattr(arc.current_stage, "value", arc.current_stage)
+
+
 SCORE_LABEL = {3: "●●●", 2: "●●", 1: "●", 0: "○"}
 PHASES = ["khai_sinh", "troi_day", "cuc_thinh", "bien_co", "phuc_sinh"]
 

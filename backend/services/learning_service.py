@@ -201,6 +201,13 @@ async def generate_questions(
 
     ep       = db.query(Episode).filter(Episode.id == ci.episode_id).first()
     universe = db.query(Universe).filter(Universe.id == ci.universe_id).first()
+    # The episode row can be gone (deleted universe / manually removed episode)
+    # while its check-ins survive. Every line below dereferences `ep`, so without
+    # this guard the endpoint crashed with AttributeError on NoneType.script_json.
+    if not ep:
+        raise ValueError(
+            f"Không tìm thấy tập của check-in {checkin_id} (episode_id={ci.episode_id})"
+        )
 
     # ── Build context for question generation ────────────────────────────────
     context_parts = []

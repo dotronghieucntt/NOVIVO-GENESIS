@@ -12,6 +12,7 @@ from config import settings
 logger = logging.getLogger(__name__)
 
 _client: genai.Client | None = None
+_client_key: str | None = None
 
 
 def _get_effective_key() -> str:
@@ -104,9 +105,27 @@ def _make_config(model: str, temperature: float, system_instruction: str | None 
 
 
 def _get_client() -> genai.Client:
-    global _client
-    if _client is None:
-        _client = genai.Client(api_key=_get_effective_key())
+    """Cached Gemini client, rebuilt whenever the effective key changes.
+
+    Two things used to go wrong here:
+      * With no key configured, `genai.Client(api_key="")` still constructs, and the
+        failure only showed up much later as
+        `AttributeError: 'BaseApiClient' object has no attribute '_async_httpx_client'`
+        - unreadable, and it looked like an app crash instead of a settings problem.
+      * The client was cached on `is None` alone, so it kept using whatever key was
+        present at first use; it only picked up a new key because the settings route
+        remembers to reset the global by hand.
+    """
+    global _client, _client_key
+    key = _get_effective_key()
+    if not key:
+        raise RuntimeError(
+            "No API key was provided - chưa cấu hình Gemini API key. "
+            "Vào Cài đặt > AI để nhập key."
+        )
+    if _client is None or _client_key != key:
+        _client = genai.Client(api_key=key)
+        _client_key = key
     return _client
 
 

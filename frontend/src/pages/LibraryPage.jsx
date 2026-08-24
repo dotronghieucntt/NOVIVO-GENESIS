@@ -16,7 +16,7 @@ import {
 import { universeApi, extLibraryApi, intLibraryApi } from '@/lib/api'
 import toast from 'react-hot-toast'
 import { Tooltip } from '@/components/Tooltip'
-import { BTN_GHOST, cn } from '@/lib/uiTokens'
+import { BTN_GHOST, INPUT_LG, cn } from '@/lib/uiTokens'
 
 // ─── Ext: 6 loại tài liệu bên ngoài ─────────────────────────────────────────
 
@@ -467,6 +467,10 @@ function IntSectionPanel({ universeId, section }) {
       ) : (
         <div className="space-y-1.5">
           {filtered.map(item => (
+            section.id === 'mysteries' ? (
+              <MysteryRow key={item.id} mystery={item} universeId={universeId}
+                onRefresh={load} onDelete={() => setConfirmDeleteId(item.id)} />
+            ) :
             <div key={item.id} className="rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 flex items-start gap-3 hover:bg-white/[0.05] transition-colors">
               <section.icon size={14} className={cn('mt-0.5 shrink-0', section.color)} />
               <div className="flex-1 min-w-0">
@@ -492,6 +496,148 @@ function IntSectionPanel({ universeId, section }) {
             onConfirm={() => { deleteItem(confirmDeleteId); setConfirmDeleteId(null) }}
             onCancel={() => setConfirmDeleteId(null)}
           />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+// ─── Bí Ẩn Chưa Giải — hàng mở rộng ──────────────────────────────────────────
+// Backend đã có sẵn "thêm manh mối" và "đánh dấu đã giải" ngay từ đầu, nhưng
+// giao diện chỉ liệt kê được tên bí ẩn nên hai thao tác đó không dùng được.
+function MysteryRow({ mystery, universeId, onRefresh, onDelete }) {
+  const [open, setOpen]       = useState(false)
+  const [clueEp, setClueEp]   = useState('')
+  const [clueText, setClue]   = useState('')
+  const [saving, setSaving]   = useState(false)
+  const [solveEp, setSolveEp] = useState('')
+  const [solveText, setSolve] = useState('')
+  const [solving, setSolving] = useState(false)
+
+  const solved = mystery.status === 'solved'
+  const clues  = Array.isArray(mystery.clues) ? mystery.clues.filter(c => c && typeof c === 'object') : []
+
+  async function addClue() {
+    const ep = Number(clueEp)
+    if (!clueText.trim()) return toast.error('Cần nhập nội dung manh mối.')
+    if (!Number.isInteger(ep) || ep < 1) return toast.error('Tập phải là số nguyên ≥ 1.')
+    setSaving(true)
+    try {
+      await intLibraryApi.addMysteryClue(universeId, mystery.id, { ep, clue: clueText.trim() })
+      toast.success('Đã thêm manh mối!')
+      setClue(''); setClueEp('')
+      onRefresh()
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Thêm manh mối thất bại.')
+    } finally { setSaving(false) }
+  }
+
+  async function doSolve() {
+    const ep = Number(solveEp)
+    if (!solveText.trim()) return toast.error('Cần nhập lời giải.')
+    if (!Number.isInteger(ep) || ep < 1) return toast.error('Tập tiết lộ phải là số nguyên ≥ 1.')
+    setSolving(true)
+    try {
+      await intLibraryApi.solveMystery(universeId, mystery.id, { revealed_ep: ep, resolution: solveText.trim() })
+      toast.success('Đã đánh dấu bí ẩn được giải!')
+      setSolve(''); setSolveEp('')
+      onRefresh()
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Đánh dấu thất bại.')
+    } finally { setSolving(false) }
+  }
+
+  return (
+    <div className="rounded-lg border border-white/[0.07] bg-white/[0.03] overflow-hidden">
+      <div className="flex items-start gap-3 px-3 py-2.5">
+        <HelpCircle size={14} className={cn('mt-0.5 shrink-0', solved ? 'text-green-400' : 'text-cyan-400')} />
+        <button onClick={() => setOpen(p => !p)} className="flex-1 min-w-0 text-left">
+          <div className="text-xs font-medium text-white/90 break-words">{mystery.title ?? '(không có tên)'}</div>
+          <div className="text-[10px] text-white/35 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>{clues.length} manh mối</span>
+            {mystery.first_appeared_ep ? <span>· Xuất hiện tập {mystery.first_appeared_ep}</span> : null}
+            {typeof mystery.tension_level === 'number' ? <span>· Căng thẳng {mystery.tension_level}/10</span> : null}
+            {solved
+              ? <span className="text-green-400">· Đã giải ở tập {mystery.revealed_ep ?? '?'}</span>
+              : <span className="text-amber-400">· Chưa giải</span>}
+          </div>
+        </button>
+        <button onClick={() => setOpen(p => !p)}
+          className="shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-white/25 hover:text-white/70 hover:bg-white/5 transition-colors">
+          <ChevronDown size={13} className={cn('transition-transform', open && 'rotate-180')} />
+        </button>
+        <Tooltip text="Xóa bí ẩn này." position="left">
+          <button onClick={onDelete}
+            className="shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-white/20 hover:text-rose-400 hover:bg-white/5 transition-colors">
+            <Trash2 size={12} />
+          </button>
+        </Tooltip>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden">
+            <div className="px-3 pb-3 pt-1 space-y-3 border-t border-white/[0.05]">
+              {mystery.description && (
+                <p className="text-[11px] text-white/50 leading-relaxed break-words whitespace-pre-wrap">{mystery.description}</p>
+              )}
+
+              {/* Manh mối đã gieo */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] text-white/40 font-medium">Manh mối đã gieo</div>
+                {clues.length === 0
+                  ? <div className="text-[10px] text-white/25">Chưa có manh mối nào.</div>
+                  : (
+                    <ul className="space-y-1">
+                      {clues.map((c, i) => (
+                        <li key={i} className="text-[11px] text-white/60 break-words">
+                          <span className="text-cyan-400/70">Tập {c.ep ?? '?'}:</span> {c.clue ?? ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+              </div>
+
+              {!solved && (
+                <>
+                  {/* Thêm manh mối */}
+                  <div className="grid grid-cols-1 sm:grid-cols-[90px_1fr_auto] gap-2">
+                    <input type="number" min={1} className={INPUT_LG + ' text-xs'} placeholder="Tập"
+                      value={clueEp} onChange={e => setClueEp(e.target.value)} />
+                    <input className={INPUT_LG + ' text-xs'} placeholder="Manh mối gieo ở tập này…"
+                      value={clueText} onChange={e => setClue(e.target.value)} />
+                    <button onClick={addClue} disabled={saving}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-cyan-600/25 hover:bg-cyan-600/45 disabled:opacity-40 text-cyan-200 transition-colors min-h-[40px]">
+                      {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />} Thêm
+                    </button>
+                  </div>
+
+                  {/* Đánh dấu đã giải */}
+                  <div className="pt-2 border-t border-white/[0.05] space-y-2">
+                    <div className="text-[10px] text-white/40 font-medium">Đánh dấu đã giải</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-[90px_1fr_auto] gap-2">
+                      <input type="number" min={1} className={INPUT_LG + ' text-xs'} placeholder="Tập"
+                        value={solveEp} onChange={e => setSolveEp(e.target.value)} />
+                      <input className={INPUT_LG + ' text-xs'} placeholder="Lời giải là gì…"
+                        value={solveText} onChange={e => setSolve(e.target.value)} />
+                      <button onClick={doSolve} disabled={solving}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-green-600/25 hover:bg-green-600/45 disabled:opacity-40 text-green-200 transition-colors min-h-[40px]">
+                        {solving ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle2 size={11} />} Đã giải
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {solved && mystery.resolution && (
+                <div className="rounded-lg border border-green-500/25 bg-green-500/[0.07] px-3 py-2">
+                  <div className="text-[10px] text-green-300/70 mb-0.5">Lời giải (tập {mystery.revealed_ep ?? '?'})</div>
+                  <div className="text-[11px] text-white/70 break-words whitespace-pre-wrap">{mystery.resolution}</div>
+                </div>
+              )}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

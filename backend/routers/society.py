@@ -28,6 +28,7 @@ import logging
 import json
 
 from core.deps import get_db, get_current_user
+from core.ai_errors import ai_http_error
 from models.user import User, UserRole
 from utils.json_helpers import extract_json_object, safe_json_loads
 
@@ -376,7 +377,7 @@ async def generate_template(
     try:
         raw = await generate_text(prompt, temperature=0.85)
     except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Gemini unavailable: {e}")
+        raise ai_http_error(e, "sinh khuôn mẫu xã hội")
 
     data = extract_json_object(raw)
     if not data:

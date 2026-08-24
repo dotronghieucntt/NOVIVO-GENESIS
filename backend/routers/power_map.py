@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Any
 
 from database import get_db
-from core.deps import get_current_user
+from core.ai_errors import ai_http_error
+from core.deps import get_current_user, require_tier
 from services import power_map_service as pm_svc
 
 router = APIRouter(prefix="/api/power", tags=["Power Map"])
@@ -240,10 +241,8 @@ Schema cho "all":
 
     try:
         raw = await generate_text(prompt, temperature=0.4)
-    except RuntimeError as e:
-        raise HTTPException(status_code=502, detail=f"Lỗi AI provider: {e}")
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Lỗi gọi AI: {e}")
+        raise ai_http_error(e, "sinh bản đồ quyền lực")
 
     parsed = extract_json_object(raw)
     if not parsed:
@@ -313,7 +312,11 @@ def check_tier_advancement(
 def promote_user(
     user_id: int,
     db: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
+    # Founder/admin only. This endpoint lowers `company_tier`, which is exactly what
+    # require_tier() gates on, so with a plain login check any staff member could
+    # call it on themselves and climb to Tier 1 — unlocking every tier-gated
+    # feature in the app. The UI never calls it, so the hole was invisible.
+    current_user = Depends(require_tier(1)),
 ):
     """
     LUẬT 4 — Thực hiện lên tầng sau khi pass check.

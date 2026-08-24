@@ -154,6 +154,9 @@ const RULE_TYPES = [
   { value: 'hashtag',          label: 'Hashtag',                icon: Hash },
   { value: 'engagement',       label: 'Engagement',             icon: MessageCircle },
   { value: 'algorithm_signal', label: 'Tín hiệu thuật toán',    icon: Zap },
+  // Có trong enum PlatformRuleType và đang có luật thật, nhưng thiếu ở đây nên
+  // những luật đó không lọc được và hiện sai nhãn.
+  { value: 'content_format',   label: 'Định dạng nội dung',    icon: FileText },
   { value: 'custom',           label: 'Insight kênh (Trained)', icon: Target },
 ]
 

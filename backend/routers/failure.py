@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from core.deps import get_db, get_current_user, require_admin
+from core.ai_errors import ai_http_error
 from services import failure_service
 
 router = APIRouter(prefix="/api/failure", tags=["failure"])
@@ -144,11 +145,14 @@ def delete_entry(entry_id: int, db: Session = Depends(get_db), _=Depends(require
 
 @router.post("/chatbot/parse")
 async def chatbot_parse(body: ParseRequest, _=Depends(require_admin)):
-    return await failure_service.parse_failure_report(
-        body.description,
-        body.universe_id,
-        body.follow_up_context,
-    )
+    try:
+        return await failure_service.parse_failure_report(
+            body.description,
+            body.universe_id,
+            body.follow_up_context,
+        )
+    except Exception as e:
+        raise ai_http_error(e, "phân tích báo cáo thất bại")
 
 
 @router.post("/chatbot/confirm", status_code=201)

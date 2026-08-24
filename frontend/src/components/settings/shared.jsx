@@ -4,8 +4,14 @@ import { settingsApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
-// Shared styles — re-export từ uiTokens (single source of truth)
-export { INPUT, LABEL, CARD, BTN_PRIMARY } from '@/lib/uiTokens'
+// Shared styles — single source of truth là uiTokens.
+// LƯU Ý: 'export ... from' CHỈ tái xuất cho module khác import, nó KHÔNG tạo
+// binding trong scope của chính file này. Trước đây file chỉ có dòng re-export,
+// nên NumberField và SaveBar dưới đây tham chiếu tới LABEL / INPUT / BTN_PRIMARY
+// chưa hề tồn tại và crash ngay khi render — kéo theo tab AI và tab Tự Động Hóa
+// của trang Cài đặt (kể cả nút Lưu). Build không bắt được vì cú pháp vẫn hợp lệ.
+import { INPUT, LABEL, CARD, BTN_PRIMARY } from '@/lib/uiTokens'
+export { INPUT, LABEL, CARD, BTN_PRIMARY }
 
 // Tooltip gọn (dùng trong các tab setting mới)
 export function MiniTip({ text, children = <Info size={11} className='text-gray-500 flex-shrink-0 mt-0.5' /> }) {

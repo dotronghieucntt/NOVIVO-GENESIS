@@ -36,6 +36,7 @@ from typing import Optional, List
 from datetime import date
 
 from database import get_db
+from core.http_errors import from_value_error
 from core.deps import get_current_user, require_admin
 from models.user import User
 from services import employee_workflow_service as _svc
@@ -165,7 +166,8 @@ def start_assignment(
     try:
         return _svc.start_assignment(db, current_user.id, assignment_id)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/assignments/{assignment_id}/steps/{step_id}/complete")

@@ -19,6 +19,8 @@ logging.basicConfig(level=logging.INFO)
 # Suppress noisy third-party loggers
 for _noisy in ("httpx", "httpcore", "google", "google_genai", "google.genai", "asyncio"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
+from sqlalchemy.exc import IntegrityError
+from core.enum_guard import InvalidEnumValue, install as install_enum_guard
 from database import init_db
 from models.user import User, UserRole
 from database import SessionLocal
@@ -54,6 +56,7 @@ from config import settings
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: initialize DB and seed defaults
+    install_enum_guard()
     init_db()
     _seed_admin()
     _seed_viral_rules()
@@ -74,6 +77,7 @@ async def lifespan(app: FastAPI):
     _asyncio.create_task(_async_trend_monitor_scheduler())
     _asyncio.create_task(_async_ext_library_crawler_scheduler())
     _asyncio.create_task(_async_link_tracker_scheduler())
+    _asyncio.create_task(_daily_job_supervisor())
     yield
 
 
@@ -316,7 +320,7 @@ def _warmup_memory():
         print(f"[WARN] Voice/Failure library warmup failed (non-fatal): {e}")
 
 
-def _daily_canvas_pulse():
+def _daily_canvas_pulse(quiet: bool = False):
     """
     Record daily canvas pulse (Mảnh 3 — time passage).
     Uses a simple file-based lock so it only runs once per calendar day
@@ -330,7 +334,8 @@ def _daily_canvas_pulse():
         if os.path.exists(flag_path):
             with open(flag_path) as f:
                 if f.read().strip() == today_str:
-                    print("[Canvas] Daily pulse already recorded today — skipping")
+                    if not quiet:
+                        print("[Canvas] Daily pulse already recorded today — skipping")
                     return
         from services.canvas_service import record_daily_pulse
         db = SessionLocal()
@@ -345,7 +350,7 @@ def _daily_canvas_pulse():
         print(f"[WARN] Canvas daily pulse failed (non-fatal): {e}")
 
 
-def _daily_learning_loop():
+def _daily_learning_loop(quiet: bool = False):
     """
     Sync learning loop maintenance (runs on startup, file-locked once per day):
       - Expire check-ins overdue by > 14 days
@@ -359,7 +364,8 @@ def _daily_learning_loop():
         if os.path.exists(flag_path):
             with open(flag_path) as f:
                 if f.read().strip() == today_str:
-                    print("[Learning] Daily loop already ran today — skipping")
+                    if not quiet:
+                        print("[Learning] Daily loop already ran today — skipping")
                     return
 
         from models.learning import EpisodeCheckIn, CheckInStatus
@@ -387,12 +393,17 @@ def _daily_learning_loop():
 
 async def _async_learning_maintenance():
     """
-    Async background task (fires once after startup):
+    Startup kick-off; _daily_job_supervisor() repeats it hourly:
       1. Generate questions for due check-ins that don't have any yet
       2. Run check_and_promote() — auto-elevate lessons → ViralRules
     """
     import asyncio
     await asyncio.sleep(5)  # Give the server a moment to fully start
+    await _async_learning_maintenance_once()
+
+
+async def _async_learning_maintenance_once():
+    """The maintenance pass itself, minus the startup delay."""
     from services.learning_service import get_due_checkins, generate_questions, check_and_promote
     db = SessionLocal()
     try:
@@ -424,20 +435,27 @@ async def _async_learning_maintenance():
 
 async def _async_tech_scan():
     """
-    Async background task (fires once per calendar day after startup):
-    Auto-scan pre-defined technology sources and save discovered entries.
-    Uses a file-based lock to run at most once per day.
+    Startup kick-off for the daily tech scan. _daily_job_supervisor() re-runs it
+    every hour so it also fires on days the process never restarted; the
+    file-based date lock keeps it to at most one scan per calendar day.
     """
-    import asyncio, os
-    from datetime import date
+    import asyncio
     await asyncio.sleep(15)  # let server fully start before crawling
+    await _async_tech_scan_once()
+
+
+async def _async_tech_scan_once(quiet: bool = False):
+    """The scan itself, minus the startup delay. Safe to call any time."""
+    import os
+    from datetime import date
     try:
         flag_path = os.path.join(os.path.dirname(__file__), ".tech_scan_date")
         today_str = str(date.today())
         if os.path.exists(flag_path):
             with open(flag_path) as _f:
                 if _f.read().strip() == today_str:
-                    print("[TechScan] Daily scan already ran today — skipping")
+                    if not quiet:
+                        print("[TechScan] Daily scan already ran today — skipping")
                     return
         from services.tech_research_service import daily_auto_scan
         db = SessionLocal()
@@ -458,19 +476,27 @@ async def _async_open_system_pulse():
       BƯỚC 1: Hấp thụ — absorb new signals from tech_research, community, events, failures
       BƯỚC 3: Nổ     — AI generates PENDING proposals for Founder to judge
 
-    Bot chủ động: runs once per day at startup. Founder wakes up to new PENDING proposals.
-    Uses file-based lock (same pattern as tech scan).
+    Bot chủ động: Founder wakes up to new PENDING proposals. Kicked off at startup and
+    re-checked hourly by _daily_job_supervisor(); the file-based date lock keeps it
+    to at most one pulse per calendar day.
     """
-    import asyncio, os
-    from datetime import date
+    import asyncio
     await asyncio.sleep(25)  # after tech scan (15s), give extra 10s
+    await _async_open_system_pulse_once()
+
+
+async def _async_open_system_pulse_once(quiet: bool = False):
+    """The pulse itself, minus the startup delay. Safe to call any time."""
+    import os
+    from datetime import date
     try:
         flag_path = os.path.join(os.path.dirname(__file__), ".open_system_pulse_date")
         today_str = str(date.today())
         if os.path.exists(flag_path):
             with open(flag_path) as _f:
                 if _f.read().strip() == today_str:
-                    print("[OpenSystem] Daily pulse already ran today — skipping")
+                    if not quiet:
+                        print("[OpenSystem] Daily pulse already ran today — skipping")
                     return
         from services.open_system_service import daily_open_system_pulse
         db = SessionLocal()
@@ -487,6 +513,28 @@ async def _async_open_system_pulse():
             db.close()
     except Exception as e:
         print(f"[WARN] Open system daily pulse failed (non-fatal): {e}")
+
+
+async def _daily_job_supervisor():
+    """Re-run the once-a-day jobs when the calendar day rolls over.
+
+    Every job below already refuses to work twice in one day (file-based date
+    flag), but they were only ever called from the startup hook. This process is
+    kept alive for days by the watchdog, so from day two on there was no canvas
+    pulse, no check-in expiry, no tech scan and no Open System proposals waiting
+    in the morning. Poll hourly and let each job's own flag decide.
+    """
+    import asyncio
+    while True:
+        await asyncio.sleep(3600)
+        try:
+            _daily_canvas_pulse(quiet=True)
+            _daily_learning_loop(quiet=True)
+            await _async_learning_maintenance_once()
+            await _async_tech_scan_once(quiet=True)
+            await _async_open_system_pulse_once(quiet=True)
+        except Exception as exc:
+            print(f"[WARN] Daily job supervisor iteration failed (non-fatal): {exc}")
 
 
 async def _async_review_scheduler():
@@ -754,19 +802,68 @@ async def health_check():
     return {'status': 'ok', 'app': settings.APP_NAME}
 
 
+@app.exception_handler(InvalidEnumValue)
+async def invalid_enum_handler(request: Request, exc: InvalidEnumValue):
+    """A value outside a declared enum was about to be written.
+
+    Before the guard existed this reached the DB verbatim and every later read of
+    that table answered 500 forever; now it is a normal validation error.
+    """
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    """DB constraint violations are client errors, not server crashes."""
+    raw = str(getattr(exc, "orig", exc))
+    if "UNIQUE constraint" in raw:
+        status_code, detail = 409, "Dữ liệu đã tồn tại (trùng khóa duy nhất)."
+    elif "NOT NULL constraint" in raw:
+        status_code, detail = 422, "Thiếu trường bắt buộc."
+    elif "FOREIGN KEY constraint" in raw:
+        status_code, detail = 422, "Tham chiếu tới bản ghi không tồn tại."
+    else:
+        status_code, detail = 400, "Yêu cầu vi phạm ràng buộc dữ liệu."
+    if settings.DEBUG:
+        detail = f"{detail} [{raw}]"
+    print(f"[INTEGRITY ERROR] {request.method} {request.url}", flush=True)
+    return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    """Service layer signals "bad request" / "not found" by raising ValueError.
+
+    Most routers already translate it, but a handful never did and the message -
+    usually a ready-to-show Vietnamese sentence like "Không tìm thấy tập" - reached the
+    user as a bare "Internal server error" 500 instead.
+    """
+    if isinstance(exc, InvalidEnumValue):       # has its own 422 handler
+        raise exc
+    msg = str(exc)
+    low = msg.lower()
+    not_found = "not found" in low or "không tìm thấy" in low
+    print(f"[VALUE ERROR] {request.method} {request.url} -> {msg}", flush=True)
+    return JSONResponse(status_code=404 if not_found else 400, content={"detail": msg})
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     from fastapi import HTTPException as FastHTTPException
     from starlette.exceptions import HTTPException as StarletteHTTPException
-    # Don't intercept HTTPExceptions — let FastAPI handle them normally
+    # Don't intercept HTTPExceptions - let FastAPI handle them normally
     if isinstance(exc, (FastHTTPException, StarletteHTTPException)):
         raise exc
     tb = traceback.format_exc()
     print(f"[UNHANDLED ERROR] {request.method} {request.url}\n{tb}", flush=True)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": f"Internal server error: {type(exc).__name__}: {exc}"},
+    # Exception text can carry SQL, file paths and row contents - only echo it
+    # back to the caller when the server is explicitly running in debug mode.
+    detail = (
+        f"Internal server error: {type(exc).__name__}: {exc}"
+        if settings.DEBUG
+        else "Lỗi hệ thống. Vui lòng thử lại hoặc xem log server."
     )
+    return JSONResponse(status_code=500, content={"detail": detail})
 
 
 if __name__ == "__main__":

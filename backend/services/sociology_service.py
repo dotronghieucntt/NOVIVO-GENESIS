@@ -319,6 +319,16 @@ def record_evaluation(db, universe_id: int, eval_data: dict) -> dict:
 # ORCHESTRATOR BLOCK — injected into user_message
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _issue_dicts(cfg) -> list[dict]:
+    """active_issues entries that are actually dicts.
+
+    The PUT body used to accept a bare `list`, so rows can hold plain strings.
+    Every consumer calls `.get("is_active")` on the entries, which raised
+    AttributeError and answered 500 on every read of the Sociology page.
+    """
+    return [i for i in (getattr(cfg, "active_issues", None) or []) if isinstance(i, dict)]
+
+
 def get_sociology_block(db, universe_id: int) -> str:
     """
     Returns the XÃ HỘI HỌC block for injection into the Orchestrator user_message.
@@ -341,7 +351,7 @@ def get_sociology_block(db, universe_id: int) -> str:
     if not cfg:
         return ""
 
-    active = [i for i in (cfg.active_issues or []) if i.get("is_active")]
+    active = [i for i in _issue_dicts(cfg) if i.get("is_active")]
     if not active:
         return ""
 
@@ -423,7 +433,7 @@ def get_sociology_for_tool(db, universe_id: int) -> dict:
             "note": "Chưa cấu hình Xã hội học. Chạy POST /api/sociology/{id}/analyze để AI gợi ý.",
         }
 
-    active = [i for i in (cfg.active_issues or []) if i.get("is_active")]
+    active = [i for i in _issue_dicts(cfg) if i.get("is_active")]
     issue_summaries = []
     for iss in active:
         ref = SOCIOLOGY_ISSUES.get(iss["issue_id"], {})
@@ -588,7 +598,11 @@ Chỉ list các issues THỰC SỰ phù hợp với Vũ trụ này (tối thiể
                 "last_used_episode":    None,
             })
         else:
-            existing = next((i for i in (cfg.active_issues or []) if i["issue_id"] == issue_id), None)
+            existing = next(
+                (i for i in (cfg.active_issues or [])
+                 if isinstance(i, dict) and i.get("issue_id") == issue_id),
+                None,
+            )
             if existing:
                 existing["is_active"] = False
                 new_issues.append(existing)
@@ -640,7 +654,7 @@ async def ai_evaluate_episode(db, universe_id: int, episode_num: int,
     if not cfg:
         return {"skipped": True, "reason": "No sociology config"}
 
-    active = [i for i in (cfg.active_issues or []) if i.get("is_active")]
+    active = [i for i in _issue_dicts(cfg) if i.get("is_active")]
     if not active:
         return {"skipped": True, "reason": "No active issues"}
 
@@ -759,11 +773,11 @@ def get_all_issues_reference() -> dict:
 def _to_dict(cfg) -> dict:
     if cfg is None:
         return None
-    active = [i for i in (cfg.active_issues or []) if i.get("is_active")]
+    active = [i for i in _issue_dicts(cfg) if i.get("is_active")]
     return {
         "id":                   cfg.id,
         "universe_id":          cfg.universe_id,
-        "active_issues":        cfg.active_issues or [],
+        "active_issues":        _issue_dicts(cfg),
         "active_count":         len(active),
         "primary_issue":        cfg.primary_issue,
         "primary_issue_label":  SOCIOLOGY_ISSUES.get(cfg.primary_issue or "", {}).get("label"),

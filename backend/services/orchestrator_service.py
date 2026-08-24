@@ -2564,12 +2564,14 @@ Tốc độ voice hiện tại: {ep.voice_speed}x
 Hãy phân tích và đề xuất điều chỉnh cụ thể.
 """
 
-    try:
-        raw = await generate_text(prompt, system_instruction=_FEEDBACK_SYSTEM, temperature=0.3)
-        data = _extract_json(raw)
-    except Exception as e:
-        logger.error(f"[SelfCorrection] Failed: {e}")
-        return None
+    # Callers need to tell "AI is down" apart from "AI answered something we could
+    # not parse" — both used to come back as a bare None, which the API surfaced as
+    # a generic 500 "Self-correction agent failed - check logs".
+    raw = await generate_text(prompt, system_instruction=_FEEDBACK_SYSTEM, temperature=0.3)
+    data = _extract_json(raw)
+    if not isinstance(data, dict) or not data:
+        logger.error("[SelfCorrection] AI returned unparseable output: %s", (raw or "")[:200])
+        raise ValueError("AI trả về dữ liệu không đọc được — thử lại.")
 
     # Apply voice_speed automatically
     old_val = data.get("old_value")

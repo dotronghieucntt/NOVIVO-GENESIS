@@ -167,6 +167,43 @@ function HealthDashboard({ health, metrics, pipeline, loading }) {
         )}
       </div>
 
+      {/* AI provider — nhà cung cấp nào đang thực sự trả lời.
+          Key Anthropic bị từ chối trước đây hoàn toàn vô hình: mọi lệnh AI âm thầm
+          rơi về Gemini nên Founder vẫn tưởng model đã cấu hình đang chạy. */}
+      {health.ai_provider && health.ai_provider.status !== 'healthy' && (
+        <div className={`flex items-start gap-3 p-3 sm:p-4 rounded-2xl border ${
+          health.ai_provider.status === 'critical'
+            ? 'border-red-500/30 bg-red-500/10'
+            : 'border-amber-500/30 bg-amber-500/10'}`}>
+          <AlertTriangle size={18} className={health.ai_provider.status === 'critical' ? 'text-red-400 mt-0.5 shrink-0' : 'text-amber-400 mt-0.5 shrink-0'} />
+          <div className="min-w-0">
+            <p className={`text-xs font-bold ${health.ai_provider.status === 'critical' ? 'text-red-300' : 'text-amber-300'}`}>
+              AI provider: đã chọn {health.ai_provider.preferred} — đang thực chạy bằng {health.ai_provider.effective}
+            </p>
+            <p className="text-[11px] text-gray-400 mt-1 break-words">{health.ai_provider.note}</p>
+            {health.ai_provider.retry_in_seconds > 0 && (
+              <p className="text-[10px] text-gray-600 mt-1">
+                Sẽ thử lại sau ~{Math.ceil(health.ai_provider.retry_in_seconds / 60)} phút.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* FFmpeg — bắt buộc cho khâu dựng video */}
+      {health.ffmpeg_installed === false && (
+        <div className="flex items-start gap-3 p-3 sm:p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10">
+          <AlertTriangle size={18} className="text-amber-400 mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-amber-300">Chưa cài FFmpeg — không dựng được video</p>
+            <p className="text-[11px] text-gray-400 mt-1 break-words">
+              Mọi khâu khác vẫn chạy (ý tưởng, kịch bản, phân phối), riêng bước lắp ráp video sẽ báo lỗi.
+              Cài FFmpeg rồi thêm vào PATH, hoặc đặt biến môi trường <code>FFMPEG_BIN</code> trỏ tới ffmpeg.exe.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Module grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
         {asArray(health.modules).map(mod => {

@@ -395,7 +395,10 @@ def get_drama_block(db, universe_id: int) -> str:
 
     # ── Tầng 3: Controversy Questions ───────────────────────────────────────
     lines.append("\n[TẦNG 3 — Ý KIẾN TRÁI CHIỀU: Câu Hỏi Không Có Đáp Án Đúng Tuyệt Đối]")
-    active_questions = [q for q in (cfg.controversy_questions or []) if q.get("active", True)]
+    # Read through the same normalizer the write path uses: rows can still hold
+    # bare strings (AI-generated batches skip upsert_config), and q.get() on a str
+    # took the whole Orchestrator drama block down with an AttributeError.
+    active_questions = [q for q in _normalize_controversy_questions(cfg.controversy_questions) if q.get("active", True)]
     if active_questions:
         for q in active_questions[:2]:  # max 2 controversy questions per ep
             type_label = CONTROVERSY_QUESTION_TYPES.get(q.get("type", ""), {}).get("label", q.get("type", "?"))

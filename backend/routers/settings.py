@@ -220,6 +220,10 @@ def update_settings(
     if "anthropic_api_key" in payload:
         set_setting(db, "anthropic_api_key", payload["anthropic_api_key"].strip())
         updated["anthropic_api_key"] = "updated"
+        # A new key must be retried immediately, not sit behind the auth breaker
+        # that the previous rejected key opened.
+        from services.claude_service import clear_auth_block
+        clear_auth_block()
 
     if "anthropic_provider" in payload:
         provider = payload["anthropic_provider"].strip().lower()
@@ -485,6 +489,9 @@ async def test_claude(
             max_tokens=10,
             messages=[{"role": "user", "content": "reply OK"}],
         )
+        # The key works: drop any standing auth block so the next AI call uses Claude.
+        from services.claude_service import clear_auth_block
+        clear_auth_block()
         return {"ok": True, "message": f"Key hợp lệ — model: {model}", "model": model, "provider": provider, "base_url": base_url if provider == "genz" else "", "genz_mode": genz_mode if provider == "genz" else None}
     except _anthropic.AuthenticationError:
         raise HTTPException(status_code=400, detail="Anthropic API Key không hợp lệ (401).")

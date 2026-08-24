@@ -5,6 +5,7 @@ from typing import Optional
 import re
 from difflib import SequenceMatcher
 from database import get_db
+from core.ai_errors import ai_http_error
 from models.user import User
 from models.content import ContentHistory
 from models.script import Script
@@ -129,12 +130,7 @@ async def plan_topics(
             db=db,
         )
     except Exception as e:
-        err = str(e)
-        if "429" in err or "RESOURCE_EXHAUSTED" in err or "spending cap" in err.lower():
-            raise HTTPException(status_code=429, detail="Gemini API đã hết quota / vượt spending cap. Vào AI Studio để kiểm tra.")
-        if "503" in err or "UNAVAILABLE" in err or "high demand" in err.lower():
-            raise HTTPException(status_code=503, detail="AI đang quá tải, vui lòng thử lại sau ít phút.")
-        raise HTTPException(status_code=500, detail=f"Lỗi tạo chủ đề: {err[:200]}")
+        raise ai_http_error(e, "tạo chủ đề")
     return {"topics": topics}
 
 
@@ -157,12 +153,7 @@ async def create_script(
             universe_id=req.universe_id,
         )
     except Exception as e:
-        err = str(e)
-        if "429" in err or "RESOURCE_EXHAUSTED" in err or "spending cap" in err.lower():
-            raise HTTPException(status_code=429, detail="Gemini API đã hết quota / vượt spending cap. Vào AI Studio để kiểm tra.")
-        if "503" in err or "UNAVAILABLE" in err or "high demand" in err.lower():
-            raise HTTPException(status_code=503, detail="AI đang quá tải, vui lòng thử lại sau ít phút.")
-        raise HTTPException(status_code=500, detail=f"Lỗi tạo kịch bản: {err[:200]}")
+        raise ai_http_error(e, "tạo kịch bản")
 
     if req.save:
         # Save topic to history (anti-duplication tracking)

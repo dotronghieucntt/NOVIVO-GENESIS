@@ -19,10 +19,11 @@ Endpoints:
 
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy.orm import Session
 
 from core.deps import get_db, get_current_user, require_admin
+from core.http_errors import from_value_error
 from models.user import User
 from models.timeline_node import NodeType, NodeStatus
 from services import timeline_service as svc
@@ -31,6 +32,22 @@ router = APIRouter(prefix="/api/timeline", tags=["timeline"])
 
 
 # ─── Schemas ──────────────────────────────────────────────────────────────────
+
+class Seed(BaseModel):
+    """One planted / harvested story seed.
+
+    These land in the `seeds_planted` / `seeds_harvested` JSON columns and every
+    consumer treats the entries as dicts (`s.get("detail")`, `h.get("seed_id")`).
+    The fields used to be plain `list`, so a caller could store ["abc"] there and
+    every later read of that universe's timeline crashed with
+    AttributeError: 'str' object has no attribute 'get'.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    detail:         Optional[str] = None
+    seed_id:        Optional[str] = None
+    target_episode: Optional[int] = None
+
 
 class CreateNodeRequest(BaseModel):
     title: str
@@ -41,7 +58,7 @@ class CreateNodeRequest(BaseModel):
     probability_pct: int = Field(default=50, ge=0, le=100)
     agent_reasoning: Optional[str] = None
     power_balance_before: Optional[str] = None
-    seeds_planted: Optional[list] = None
+    seeds_planted: Optional[list[Seed]] = None
     consequences: Optional[str] = None
     episode_from: Optional[int] = None
     episode_to: Optional[int] = None
@@ -57,8 +74,8 @@ class UpdateNodeRequest(BaseModel):
     agent_reasoning: Optional[str] = None
     power_balance_before: Optional[str] = None
     power_balance_after: Optional[str] = None
-    seeds_planted: Optional[list] = None
-    seeds_harvested: Optional[list] = None
+    seeds_planted: Optional[list[Seed]] = None
+    seeds_harvested: Optional[list[Seed]] = None
     consequences: Optional[str] = None
     episode_from: Optional[int] = None
     episode_to: Optional[int] = None
@@ -70,7 +87,7 @@ class CompleteNodeRequest(BaseModel):
     episode_to: int
     power_balance_after: Optional[str] = None
     consequences: Optional[str] = None
-    seeds_planted: Optional[list] = None
+    seeds_planted: Optional[list[Seed]] = None
     auto_generate: bool = True   # Tự động sinh 2-3 potential nodes
 
 
@@ -174,6 +191,13 @@ def get_timeline_prompt_block(
     }
 
 
+def _seeds(items) -> Optional[list[dict]]:
+    """Seed models -> plain dicts for the JSON column."""
+    if items is None:
+        return None
+    return [i.model_dump() for i in items]
+
+
 # ─── CREATE ────────────────────────────────────────────────────────────────────
 
 @router.post("/universe/{universe_id}/nodes", status_code=201)
@@ -200,7 +224,7 @@ def create_node(
             probability_pct=body.probability_pct,
             agent_reasoning=body.agent_reasoning,
             power_balance_before=body.power_balance_before,
-            seeds_planted=body.seeds_planted,
+            seeds_planted=_seeds(body.seeds_planted),
             consequences=body.consequences,
             episode_from=body.episode_from,
             episode_to=body.episode_to,
@@ -244,7 +268,8 @@ async def generate_potential_nodes(
             "message":   f"AI đã sinh {len(generated)} hướng tiếp theo. Dùng PATCH /nodes/{{id}}/choose để chọn.",
         }
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── UPDATE ────────────────────────────────────────────────────────────────────
@@ -277,7 +302,7 @@ async def complete_node(
             episode_to=body.episode_to,
             power_balance_after=body.power_balance_after,
             consequences=body.consequences,
-            seeds_planted=body.seeds_planted,
+            seeds_planted=_seeds(body.seeds_planted),
             auto_generate=body.auto_generate,
         )
     except ValueError as e:

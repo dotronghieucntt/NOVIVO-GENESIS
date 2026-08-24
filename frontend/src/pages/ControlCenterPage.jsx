@@ -756,12 +756,17 @@ function FormulasTab({ isAdmin }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 4 — ARC (DÒNG THỜI GIAN)
 // ═══════════════════════════════════════════════════════════════════════════════
+// 6-stage biblical arc — must stay in sync with MACRO_STAGE_ORDER in
+// backend/models/universe.py. This list used to be the obsolete 5-stage one
+// ('troi_day'/'bien_co'), which meant Sa Ngã, Đồng Hoang and Khải Huyền were
+// unreachable from this screen while two dead stages were offered instead.
 const ARC_STAGES = [
-  { value: 'khai_sinh', label: 'Khai Sinh', desc: 'Thế giới mới hình thành — xây dựng nền tảng', color: 'text-cyan-400' },
-  { value: 'troi_day',  label: 'Trỗi Dậy',  desc: 'Nhân vật phát triển, xung đột bắt đầu',    color: 'text-blue-400' },
-  { value: 'cuc_thinh', label: 'Cực Thịnh', desc: 'Đỉnh cao — drama + twist mạnh nhất',         color: 'text-violet-400' },
-  { value: 'bien_co',   label: 'Biến Cố',   desc: 'Khủng hoảng — mọi thứ vỡ vụn',              color: 'text-red-400' },
-  { value: 'phuc_sinh', label: 'Phục Sinh', desc: 'Hồi phục + kết thúc arc → chuẩn bị mới',   color: 'text-emerald-400' },
+  { value: 'khai_sinh',  label: 'Khai Sinh',  desc: 'Vườn Địa Đàng — nguyên thủy, thuần khiết, hỗn loạn', color: 'text-cyan-400' },
+  { value: 'sa_nga',     label: 'Sa Ngã',     desc: 'Con rắn xuất hiện — trật tự cũ sụp đổ',            color: 'text-amber-400' },
+  { value: 'dong_hoang', label: 'Đồng Hoang', desc: '40 năm sa mạc — xây lại từ đầu',                  color: 'text-orange-400' },
+  { value: 'phuc_sinh',  label: 'Phục Sinh',  desc: 'Từ tro tàn vươn lên mạnh hơn',                     color: 'text-emerald-400' },
+  { value: 'cuc_thinh',  label: 'Vương Quốc', desc: 'Đỉnh cao sau phục sinh — giai cấp cứng, mầm cách mạng',  color: 'text-violet-400' },
+  { value: 'khai_huyen', label: 'Khải Huyền', desc: 'Hoàn thành sứ mệnh — chuyển hóa sang tầm mới',      color: 'text-fuchsia-400' },
 ]
 
 function ArcCard({ universe, isAdmin }) {
@@ -838,7 +843,7 @@ function ArcCard({ universe, isAdmin }) {
                     <Tooltip text="Giai đoạn quyết định tone/drama/formula nào được ưu tiên. Thay đổi ngay lập tức ảnh hưởng kịch bản tiếp theo." position="top" maxWidth={280}>
                       <p className="text-[10px] text-white/50 font-medium flex items-center gap-1 cursor-help"><Info size={10} /> Giai đoạn hiện tại</p>
                     </Tooltip>
-                    <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-1.5">
                       {ARC_STAGES.map(s => (
                         <Tooltip key={s.value} text={s.desc} position="bottom" maxWidth={160}>
                           <button onClick={() => isAdmin && onChange('stage', s.value)} disabled={!isAdmin}

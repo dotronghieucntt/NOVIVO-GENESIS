@@ -13,10 +13,11 @@ Endpoints:
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 
 from core.deps import get_db, get_current_user
+from core.http_errors import from_value_error
 from services import sociology_service as svc
 
 router = APIRouter(prefix="/api/sociology", tags=["sociology"])
@@ -25,19 +26,28 @@ router = APIRouter(prefix="/api/sociology", tags=["sociology"])
 # ─── Schemas ──────────────────────────────────────────────────────────────────
 
 class IssueConfig(BaseModel):
+    # extra="allow" keeps any field the UI round-trips that is not listed here
+    # (it sends `label`, and rows written by the AI mapper also carry `emoji`,
+    # `depth_score`, `last_used_episode`) instead of silently dropping them.
+    model_config = ConfigDict(extra="allow")
+
     issue_id:             str
     is_active:            bool = True
     universe_mapping:     Optional[str] = None
     current_arc_focus:    Optional[str] = None
     intensity:            Optional[int] = 5    # 1-10
     audience_recognition: Optional[int] = 5    # 1-10
+    label:                Optional[str] = None
 
 
 class UpsertBody(BaseModel):
-    primary_issue:         Optional[str]       = None
-    active_issues:         Optional[list]      = None   # list of IssueConfig-like dicts
-    reflection_questions:  Optional[list]      = None
-    cross_connections:     Optional[dict]      = None
+    primary_issue:         Optional[str]                   = None
+    # Typed on purpose: this used to be a bare `list`, so a caller could store
+    # e.g. ["abc"] in the JSON column. Every later read then died in _to_dict on
+    # `i.get("is_active")` and the whole Sociology page answered 500 forever.
+    active_issues:         Optional[list[IssueConfig]]     = None
+    reflection_questions:  Optional[list[str]]             = None
+    cross_connections:     Optional[dict]                  = None
 
 
 class EvaluateBody(BaseModel):
@@ -104,13 +114,14 @@ def upsert_config(
     - Activate/deactivate individual issues with universe-specific mappings
     - Override reflection questions
     """
-    data = {k: v for k, v in body.dict().items() if v is not None}
+    data = {k: v for k, v in body.model_dump().items() if v is not None}
     if not data:
         raise HTTPException(422, "No fields to update")
     try:
         return svc.upsert_config(db, universe_id, data)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/{universe_id}/block")
@@ -148,7 +159,8 @@ async def analyze_universe(
     try:
         return await svc.ai_map_issues(db, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 # ─── Episode Evaluation ───────────────────────────────────────────────────────
@@ -179,7 +191,8 @@ async def evaluate_episode(
             db, universe_id, body.episode_num, body.script_text
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/{universe_id}/evaluation-log")

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from core.deps import get_db, get_current_user, require_admin
+from core.ai_errors import ai_http_error
 from models.universe import Episode
 from services import platform_service
 
@@ -137,8 +138,10 @@ def delete_rule(rule_id: int, db: Session = Depends(get_db), _=Depends(require_a
 @router.post("/chatbot/parse")
 async def chatbot_parse(body: ParseRequest, _=Depends(require_admin), db: Session = Depends(get_db)):
     """Founder describes a channel insight → AI parses into structured draft."""
-    result = await platform_service.parse_platform_insight(body.description, body.platform)
-    return result
+    try:
+        return await platform_service.parse_platform_insight(body.description, body.platform)
+    except Exception as e:
+        raise ai_http_error(e, "phân tích insight nền tảng")
 
 
 @router.post("/chatbot/confirm", status_code=201)

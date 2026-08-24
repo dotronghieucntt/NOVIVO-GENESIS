@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import get_db
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from core.deps import get_current_user, require_admin
 from models.user import User
 from services import budget_service as budget_svc
@@ -51,7 +53,8 @@ def add_entry(
             user_id=user.id,
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/entries")
@@ -114,7 +117,8 @@ def universe_report(
     try:
         return budget_svc.get_universe_report(db, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.get("/universe/{universe_id}/trend")
@@ -130,7 +134,8 @@ def universe_trend(
     try:
         return budget_svc.get_universe_trend(db, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
 
 
 @router.post("/universe/{universe_id}/analyze")
@@ -149,7 +154,10 @@ async def analyze_universe(
     try:
         return await budget_svc.analyze_universe_ai(db, universe_id)
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
+    except Exception as e:
+        raise ai_http_error(e, "phân tích ngân sách")
 
 
 @router.get("/global")

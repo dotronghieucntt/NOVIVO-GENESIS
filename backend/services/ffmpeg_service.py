@@ -352,22 +352,31 @@ async def assemble_rough_cut(
     out_path = ep_dir / "rough_cut.mp4"
 
     if not _ffmpeg_available():
-        # FFmpeg not installed — create a stub record and mark done anyway
-        logger.warning("[Assembly] FFmpeg not found — skipping actual assembly, marking done")
+        # FFmpeg missing used to be recorded as a *successful* assembly: the asset was
+        # marked ready, the episode advanced to rough_cut and the job reported 100%,
+        # while no video file was ever produced. The founder saw "xong" on the
+        # Production page and then got a 404 from the video endpoint with no
+        # explanation. Fail loudly instead and name the one thing that has to be
+        # installed.
+        msg = (
+            "Chưa cài FFmpeg nên không dựng được video. "
+            "Cài FFmpeg rồi thêm vào PATH (hoặc đặt biến môi trường FFMPEG_BIN "
+            "trỏ tới file ffmpeg.exe), sau đó chạy lại pipeline."
+        )
+        logger.error("[Assembly] %s", msg)
         out_asset = ProductionAsset(
             episode_id = episode_id,
             asset_type = AssetType.rough_cut,
             scene_index = -1,
             file_path  = str(out_path),
-            status     = AssetStatus.ready,
-            metadata_  = {"note": "ffmpeg_not_installed"},
+            status     = AssetStatus.failed,
+            metadata_  = {"note": "ffmpeg_not_installed", "error": msg},
         )
         db.add(out_asset)
-        ep.status = EpisodeStatus.rough_cut
-        job.status = JobStatus.done
-        job.progress = 100
+        job.error_msg = msg
+        job.log = (job.log or "") + "\n" + msg
         db.commit()
-        return True
+        return False
 
     cmd = _build_ffmpeg_command(ep.timeline_json, ep_dir, out_path)
 

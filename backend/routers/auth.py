@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from datetime import datetime, timezone
 from database import get_db
 from models.user import User, UserRole
@@ -33,6 +33,30 @@ class UserOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+    # `users.permissions` is a nullable TEXT column holding JSON, and `company_tier`
+    # can be NULL on rows created before that column existed. Building UserOut
+    # straight off the ORM row (login / register) therefore used to raise a
+    # ValidationError -> 500. Normalise both here so every construction path
+    # behaves like /api/auth/me already did.
+    @field_validator("permissions", mode="before")
+    @classmethod
+    def _coerce_permissions(cls, v):
+        if v is None or v == "":
+            return {"menus": {}, "features": {}}
+        if isinstance(v, str):
+            import json as _json
+            try:
+                parsed = _json.loads(v)
+            except (ValueError, TypeError):
+                return {"menus": {}, "features": {}}
+            return parsed if isinstance(parsed, dict) else {"menus": {}, "features": {}}
+        return v if isinstance(v, dict) else {"menus": {}, "features": {}}
+
+    @field_validator("company_tier", mode="before")
+    @classmethod
+    def _default_tier(cls, v):
+        return 4 if v is None else v
 
 
 class TokenOut(BaseModel):

@@ -81,10 +81,18 @@ const CATEGORIES = [
   { value: 'values',       label: 'Giá trị cốt lõi',   icon: Star,     color: 'text-amber-400',  bg: 'bg-amber-500/10',   border: 'border-amber-500/25',   tip: 'Những điều Founder tin sâu sắc về ý nghĩa và mục đích sáng tạo — kim chỉ nam' },
   { value: 'visual',       label: 'Thị giác',           icon: Eye,      color: 'text-green-400',  bg: 'bg-green-500/10',   border: 'border-green-500/25',   tip: 'Triết lý về hình ảnh, cinematography, visual composition, ánh sáng và màu sắc' },
   { value: 'storytelling', label: 'Triết lý kể chuyện', icon: BookOpen, color: 'text-orange-400', bg: 'bg-orange-500/10',  border: 'border-orange-500/25',  tip: 'Cách xây dựng câu chuyện, arc nhân vật, cấu trúc kịch bản, hook và reveal' },
+  // Ba mục dưới đây có trong enum VoiceCategory của backend và có dữ liệu thật,
+  // nhưng thiếu ở đây — nên mọi entry thuộc chúng đều rơi vào nhánh fallback và
+  // bị hiển thị nhầm thành "Thẩm mỹ".
+  { value: 'belief',       label: 'Niềm tin cốt lõi',   icon: Star,     color: 'text-cyan-400',   bg: 'bg-cyan-500/10',    border: 'border-cyan-500/25',    tip: 'Điều Founder tin là đúng về con người, khán giả và cách vận hành thế giới' },
+  { value: 'style',        label: 'Phong cách',          icon: Palette,  color: 'text-pink-400',   bg: 'bg-pink-500/10',    border: 'border-pink-500/25',    tip: 'Phong cách sản xuất và trình bày tổng thể — dấu vân tay nhận ra ngay' },
+  { value: 'value',        label: 'Giá trị (cũ)',       icon: Star,     color: 'text-amber-400',  bg: 'bg-amber-500/10',   border: 'border-amber-500/25',   tip: 'Bí danh cũ của "Giá trị cốt lõi" — giữ lại để các entry cũ vẫn hiển thị đúng' },
 ]
 
 function catMeta(value) {
-  return CATEGORIES.find(c => c.value === value) || CATEGORIES[0]
+  // Trả về undefined-safe: entry mang danh mục lạ sẽ hiện đúng slug của nó thay vì
+  // âm thầm đội lốt danh mục đầu tiên.
+  return CATEGORIES.find(c => c.value === value) || { ...CATEGORIES[0], label: value || '?' }
 }
 
 // ─── Weight bar visual ────────────────────────────────────────────────────────

@@ -21,6 +21,8 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from core.deps import get_db, get_current_user, require_admin
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from services import technique_service
 
 router = APIRouter(prefix="/api/technique", tags=["technique"])
@@ -235,7 +237,8 @@ def update_technique(
     try:
         t = technique_service.update_technique(db, technique_id, data)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     return _out(t)
 
 
@@ -258,7 +261,8 @@ def record_result(
             db, technique_id, body.retention_delta, body.comment_reaction, body.episode_id
         )
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     return _out(t)
 
 
@@ -268,7 +272,7 @@ async def chatbot_parse(body: TechniqueParseIn, _=Depends(require_admin)):
         draft = await technique_service.parse_technique_from_description(body.description)
         return {"draft": draft}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"AI parse failed: {e}")
+        raise ai_http_error(e, "phân tích kỹ xảo bằng AI")
 
 
 @router.post("/chatbot/confirm", status_code=status.HTTP_201_CREATED)

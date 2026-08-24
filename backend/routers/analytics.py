@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 
 from core.deps import get_current_user, require_admin
 from database import get_db
+from core.http_errors import from_value_error
+from core.ai_errors import ai_http_error
 from models.user import User
 from models.universe import PerformanceMetric, SelfCorrectionLog, Episode
 
@@ -106,7 +108,8 @@ async def ingest_metric(
             trigger_correction = body.trigger_correction,
         )
     except ValueError as e:
-        raise HTTPException(404, str(e))
+        # 404 chỉ đúng khi bản ghi không tồn tại; giá trị sai phải là 422.
+        raise from_value_error(e)
     return _metric_out(metric)
 
 
@@ -179,19 +182,25 @@ async def manual_self_correct(
     if not latest:
         raise HTTPException(400, "No metrics found for this episode — ingest metrics first")
 
-    log = await run_self_correction(db, episode_id, metrics={
-        "views":             latest.views,
-        "likes":             latest.likes,
-        "comments":          latest.comments,
-        "shares":            latest.shares,
-        "retention_3s":      latest.retention_3s,
-        "retention_30s":     latest.retention_30s,
-        "avg_watch_seconds": latest.avg_watch_seconds,
-        "drop_second":       latest.drop_second,
-        "ctr":               latest.ctr,
-    })
+    try:
+        log = await run_self_correction(db, episode_id, metrics={
+            "views":             latest.views,
+            "likes":             latest.likes,
+            "comments":          latest.comments,
+            "shares":            latest.shares,
+            "retention_3s":      latest.retention_3s,
+            "retention_30s":     latest.retention_30s,
+            "avg_watch_seconds": latest.avg_watch_seconds,
+            "drop_second":       latest.drop_second,
+            "ctr":               latest.ctr,
+        })
+    except ValueError as e:
+        # unparseable AI output
+        raise HTTPException(422, str(e))
+    except Exception as e:
+        raise ai_http_error(e, "chạy tự hiệu chỉnh")
     if not log:
-        raise HTTPException(500, "Self-correction agent failed — check logs")
+        raise HTTPException(404, f"Không tìm thấy tập id={episode_id}")
     return _correction_out(log)
 
 

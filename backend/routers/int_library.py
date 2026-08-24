@@ -47,6 +47,19 @@ def _require_manager(user: User):
         raise HTTPException(403, "Chỉ Manager / Admin mới được chỉnh sửa lore.")
 
 
+def _require_universe(db, universe_id: int):
+    """Reject writes aimed at a universe that does not exist.
+
+    The create endpoints took `universe_id` straight from the path and wrote it to
+    the row without checking, so a typo'd id silently produced lore that belongs to
+    nothing: it never shows up in any UI (every list is scoped to a real universe)
+    and never gets cleaned up when a universe is deleted.
+    """
+    from models.universe import Universe
+    if not db.query(Universe.id).filter(Universe.id == universe_id).first():
+        raise HTTPException(404, f"Không tìm thấy vũ trụ id={universe_id}")
+
+
 # ─── Schemas ──────────────────────────────────────────────────────────────────
 
 class ChronicleBody(BaseModel):
@@ -175,6 +188,7 @@ def add_chronicle(
     user: User = Depends(get_current_user),
 ):
     _require_manager(user)
+    _require_universe(db, universe_id)
     event = LoreChronicleEvent(
         universe_id=universe_id,
         source="manual",
@@ -268,6 +282,7 @@ def add_location(
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     _require_manager(user)
+    _require_universe(db, universe_id)
     loc = LoreLocation(universe_id=universe_id, **body.model_dump())
     db.add(loc)
     db.flush()
@@ -336,6 +351,7 @@ def add_artifact(
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     _require_manager(user)
+    _require_universe(db, universe_id)
     art = LoreArtifact(universe_id=universe_id, **body.model_dump())
     db.add(art)
     db.flush()
@@ -424,6 +440,7 @@ def add_mystery(
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     _require_manager(user)
+    _require_universe(db, universe_id)
     mys = LoreMystery(universe_id=universe_id, **body.model_dump())
     db.add(mys)
     db.flush()

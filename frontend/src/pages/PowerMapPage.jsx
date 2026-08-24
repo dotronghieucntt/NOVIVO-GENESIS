@@ -22,6 +22,7 @@ import {
   ChevronDown, ChevronUp,
 } from 'lucide-react'
 import { powerMapApi, universeApi } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { asArray, asString } from '@/lib/normalize'
 import { Tooltip } from '@/components/Tooltip'
@@ -440,6 +441,221 @@ function ConflictEditor({ data, onChange, conflictDynamics }) {
 }
 
 // ─── Company Power Tab ────────────────────────────────────────────────────────
+// ─── Tầng 3 — bảng Giao Thoa thật ────────────────────────────────────────────
+// Endpoint /power/{id}/giao-thoa chấm điểm mức khớp giữa 4 luật công ty và các
+// niềm tin Founder đã khai trong Vũ trụ. Trước đây tab "Giao Thoa" chỉ là form
+// nhập niềm tin — kết quả đối chiếu chưa bao giờ được hiển thị.
+function GiaoThoaPanel({ universeId, refreshKey }) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!universeId) return
+    let alive = true
+    setLoading(true)
+    powerMapApi.giaoThoa(universeId)
+      .then(r => { if (alive) setData(r.data) })
+      .catch(() => { if (alive) setData(null) })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [universeId, refreshKey])
+
+  if (loading) {
+    return <div className='flex justify-center py-4'><Loader2 size={16} className='animate-spin text-white/30' /></div>
+  }
+  if (!data) return null
+
+  const score = data.giao_thoa_score ?? 0
+  const tone = score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-amber-400' : 'text-rose-400'
+  const gaps = (data.mapping || []).filter(m => !m.is_aligned)
+
+  return (
+    <div className='rounded-xl border border-violet-500/20 bg-violet-500/5 p-4 space-y-3'>
+      <div className='flex items-center justify-between gap-3'>
+        <div className='min-w-0'>
+          <div className='text-xs font-semibold text-white/90'>Độ giao thoa hiện tại</div>
+          <div className='text-[10px] text-white/40 mt-0.5 break-words'>
+            Bao nhiêu luật vận hành của công ty đã được phản chiếu vào triết lý Vũ trụ.
+          </div>
+        </div>
+        <div className={`text-2xl font-bold shrink-0 ${tone}`}>{score}%</div>
+      </div>
+
+      <div className='h-1.5 rounded-full bg-white/[0.06] overflow-hidden'>
+        <div className={`h-full rounded-full transition-all ${score >= 75 ? 'bg-emerald-500' : score >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`}
+          style={{ width: `${score}%` }} />
+      </div>
+
+      {data.philosophy_brand && (
+        <div className='text-[10px] text-white/45 break-words'>
+          <span className='text-white/30'>Thương hiệu triết lý: </span>{data.philosophy_brand}
+        </div>
+      )}
+
+      {gaps.length === 0 ? (
+        <div className='text-[10px] text-emerald-300/80'>Cả 4 luật đều đã có biểu hiện trong Vũ trụ.</div>
+      ) : (
+        <div className='space-y-1.5'>
+          <div className='text-[10px] text-white/40 font-medium'>Còn thiếu ({gaps.length})</div>
+          {gaps.map((m, i) => (
+            <div key={i} className='text-[10px] text-white/55 break-words'>
+              <span className='text-rose-400/80'>{m.company_law?.icon} {m.company_law?.name}</span>
+              {' — '}{m.gap_note}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Mỗi dòng bảng xếp hạng: xem đã đủ tiêu chuẩn lên tầng chưa, và (Founder) xác nhận.
+// Hai endpoint tier-check / promote có sẵn từ đầu nhưng chưa từng có nút nào gọi.
+function LeaderboardRow({ row, rank, onChanged }) {
+  const { user } = useAuth()
+  const isFounder = user?.role === 'admin' || (user?.company_tier ?? 4) <= 1
+  const [check, setCheck] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const [promoting, setPromoting] = useState(false)
+
+  async function runCheck() {
+    setChecking(true)
+    try {
+      const r = await powerMapApi.tierCheck(row.user_id)
+      setCheck(r.data)
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Không kiểm tra được điều kiện lên tầng')
+    } finally { setChecking(false) }
+  }
+
+  async function promote() {
+    setPromoting(true)
+    try {
+      const r = await powerMapApi.promoteUser(row.user_id)
+      if (r.data?.success === false) toast.error(r.data.reason || 'Chưa đủ điều kiện')
+      else { toast.success(`Đã nâng ${row.full_name || row.username} lên Tầng ${r.data?.new_tier ?? '?'}`); setCheck(null); onChanged?.() }
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Nâng tầng thất bại')
+    } finally { setPromoting(false) }
+  }
+
+  const CHECK_LABEL = {
+    min_trail_events: 'Số việc đã làm',
+    min_win_rate:     'Tỷ lệ kết quả tốt',
+    min_days_active:  'Số ngày hoạt động',
+    required_actions: 'Loại việc bắt buộc',
+  }
+
+  return (
+    <div className='rounded-lg bg-white/[0.02] px-2 py-1.5'>
+      <div className='flex items-center gap-2 text-[11px]'>
+        <span className='w-5 text-white/30 shrink-0'>#{rank}</span>
+        <span className='flex-1 min-w-0 truncate text-white/80'>{row.full_name || row.username || `User ${row.user_id}`}</span>
+        <span className='shrink-0 text-white/25'>Tầng {row.company_tier ?? 4}</span>
+        {typeof row.win_rate === 'number' && (
+          <span className={`shrink-0 ${row.win_rate >= 75 ? 'text-emerald-400' : row.win_rate >= 60 ? 'text-amber-400' : 'text-white/45'}`}>
+            {row.win_rate}%
+          </span>
+        )}
+        {typeof row.total_actions === 'number' && <span className='shrink-0 text-white/25'>· {row.total_actions} việc</span>}
+        <button onClick={runCheck} disabled={checking}
+          className='shrink-0 px-2 py-1 rounded-md text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-white/60 disabled:opacity-40 transition-colors'>
+          {checking ? '…' : 'Kiểm tra tầng'}
+        </button>
+      </div>
+
+      {check && (
+        <div className='mt-1.5 pl-7 space-y-0.5'>
+          <div className={`text-[10px] ${check.can_advance ? 'text-emerald-400' : 'text-white/45'}`}>
+            {check.message}
+          </div>
+          {Object.entries(check.checks || {}).map(([key, c]) => (
+            <div key={key} className='text-[10px] text-white/40 break-words'>
+              <span className={c.passed ? 'text-emerald-400/70' : 'text-rose-400/70'}>{c.passed ? '✓' : '✗'}</span>{' '}
+              {CHECK_LABEL[key] ?? key}:{' '}
+              {key === 'required_actions'
+                ? (c.missing?.length ? `còn thiếu ${c.missing.join(', ')}` : 'đủ')
+                : `${c.actual} / ${c.required}`}
+            </div>
+          ))}
+          {check.can_advance && isFounder && (
+            <button onClick={promote} disabled={promoting}
+              className='mt-1 px-2.5 py-1 rounded-md text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white transition-colors'>
+              {promoting ? 'Đang nâng…' : `Xác nhận lên ${check.target_label}`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Tầng 2 — bảng xếp hạng theo kết quả thật ────────────────────────────────
+// LUẬT 2 "Quyền lực theo kết quả" có endpoint riêng tính win_rate từ Activity
+// Trail, nhưng tab Công Ty trước giờ chỉ hiện 4 tầng tĩnh do người dùng tự gõ.
+function CompanyLeaderboardPanel() {
+  const [days, setDays] = useState(30)
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = useCallback(() => setReloadKey(k => k + 1), [])
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    powerMapApi.companyLeaderboard(days)
+      .then(r => { if (alive) setData(r.data) })
+      .catch(() => { if (alive) setData(null) })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [days, reloadKey])
+
+  const rows = data?.leaderboard ?? []
+
+  return (
+    <div className='rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-3'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <div className='min-w-0'>
+          <div className='text-xs font-semibold text-white/90'>Xếp hạng theo kết quả thật</div>
+          <div className='text-[10px] text-white/40 mt-0.5 break-words'>{data?.law ?? 'Tính từ Activity Trail — không phải thâm niên.'}</div>
+        </div>
+        <select value={days} onChange={e => setDays(Number(e.target.value))}
+          className='px-2 py-1 rounded-lg bg-gray-950 border border-gray-700 text-[11px] text-gray-200 shrink-0'>
+          <option value={7}>7 ngày</option>
+          <option value={30}>30 ngày</option>
+          <option value={90}>90 ngày</option>
+        </select>
+      </div>
+
+      {loading ? (
+        <div className='flex justify-center py-3'><Loader2 size={16} className='animate-spin text-white/30' /></div>
+      ) : rows.length === 0 ? (
+        <div className='text-[10px] text-white/30'>
+          Chưa đủ dữ liệu Activity Trail trong {days} ngày qua để xếp hạng.
+        </div>
+      ) : (
+        <div className='space-y-1'>
+          {rows.map((r, i) => (
+            <LeaderboardRow key={r.user_id ?? i} row={r} rank={r.rank ?? i + 1} onChanged={reload} />
+          ))}
+        </div>
+      )}
+
+      {data?.tier_requirements && (
+        <div className='pt-2 border-t border-white/[0.06] space-y-1'>
+          <div className='text-[10px] text-white/40 font-medium'>Điều kiện lên tầng</div>
+          {Object.entries(data.tier_requirements).map(([tier, req]) => (
+            <div key={tier} className='text-[10px] text-white/45 break-words'>
+              Tầng {tier} — {req.label}: ≥{req.min_trail_events} việc · win rate ≥{req.min_win_rate}% · ≥{req.min_days_active} ngày
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function CompanyPowerTab({ data, onChange, defaultTiers, defaultLaws }) {
   const tiers = (asArray(data.company_tiers).length > 0 ? asArray(data.company_tiers) : asArray(defaultTiers))
   const laws  = (asArray(data.company_laws).length > 0 ? asArray(data.company_laws) : asArray(defaultLaws))
@@ -456,6 +672,7 @@ function CompanyPowerTab({ data, onChange, defaultTiers, defaultLaws }) {
         icon={Shield} color='text-blue-400' bgColor='bg-blue-500/5' borderColor='border-blue-500/20'
         text='Cấu trúc quyền lực nội bộ — áp dụng cùng triết lý quyền lực vào quản lý. Tầng 3 (Giao thoa) quan trọng hơn vì định nghĩa DNA. Nhấn ✏ để chỉnh sửa từng tầng.'
       />
+      <CompanyLeaderboardPanel />
       <div className='space-y-3'>
         <div className='flex items-center gap-2'>
           <span className='text-xs font-semibold text-white'>4 Tầng quyền lực nội bộ</span>
@@ -531,7 +748,7 @@ function CompanyPowerTab({ data, onChange, defaultTiers, defaultLaws }) {
 }
 
 // ─── Philosophy Tab ───────────────────────────────────────────────────────────
-function PhilosophyTab({ data, onChange }) {
+function PhilosophyTab({ data, onChange, universeId, refreshKey }) {
   const beliefs = data.founder_beliefs || []
   const [confirmDeleteIdx, setConfirmDeleteIdx] = useState(null)
 
@@ -551,6 +768,7 @@ function PhilosophyTab({ data, onChange }) {
 
   return (
     <div className='space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5'>
+      <GiaoThoaPanel universeId={universeId} refreshKey={refreshKey} />
       <div className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4'>
         <div className='flex items-center gap-2 sm:gap-3 md:gap-4 mb-2'>
           <Star size={13} className='text-amber-400' />
@@ -834,6 +1052,8 @@ function GenerateModal({ universeId, onClose, onSuccess }) {
 export default function PowerMapPage() {
   const [universes, setUniverses]           = useState([])
   const [universeId, setUniverseId]         = useState('')
+  // Bump after a save so the Giao Thoa panel re-scores with the new beliefs.
+  const [giaoThoaKey, setGiaoThoaKey]       = useState(0)
   const [mapData, setMapData]               = useState(null)
   const [formData, setFormData]             = useState({})
   const [philoGuide, setPhiloGuide]         = useState(null)
@@ -910,6 +1130,7 @@ export default function PowerMapPage() {
     try {
       await powerMapApi.update(universeId, formData)
       toast.success('Đã lưu Power Map ✓')
+      setGiaoThoaKey(k => k + 1)
       await load()
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Lỗi lưu Power Map')
@@ -1087,7 +1308,7 @@ export default function PowerMapPage() {
                           </div>
                         )}
                         {activeTab === 'company'    && <CompanyPowerTab  data={formData} onChange={handleFormChange} defaultTiers={defaultTiers} defaultLaws={defaultLaws} />}
-                        {activeTab === 'giao_thoa'  && <PhilosophyTab    data={formData} onChange={handleFormChange} />}
+                        {activeTab === 'giao_thoa'  && <PhilosophyTab    data={formData} onChange={handleFormChange} universeId={universeId} refreshKey={giaoThoaKey} />}
                       </motion.div>
                     </AnimatePresence>
                   </div>

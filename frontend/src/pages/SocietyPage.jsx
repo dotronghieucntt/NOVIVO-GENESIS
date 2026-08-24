@@ -3,7 +3,7 @@
  * 7-tier universal society blueprint applied to any universe.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, forwardRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Crown, Swords, Users, Scale, Eye, Skull,
@@ -113,11 +113,16 @@ const ROLE_COLORS = {
 }
 
 // ── Character Card ────────────────────────────────────────────────────────────
-function CharacterCard({ char, onEdit, onDelete }) {
+// forwardRef bắt buộc: thẻ này nằm trong <AnimatePresence mode="popLayout">, mà
+// popLayout cần ref tới DOM node để đo kích thước. Khi còn là function component
+// thường, React báo "Function components cannot be given refs", ref bị bỏ qua và
+// hiệu ứng exit / giữ chỗ khi xóa nhân vật không chạy đúng.
+const CharacterCard = forwardRef(function CharacterCard({ char, onEdit, onDelete }, ref) {
   const tier = TIERS.find(t => t.key === ROLE_TIER[char.role])
   const roleColor = ROLE_COLORS[char.role] || 'text-gray-400 bg-gray-700/30 border-gray-600/30'
   return (
     <motion.div
+      ref={ref}
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -171,7 +176,7 @@ function CharacterCard({ char, onEdit, onDelete }) {
       </div>
     </motion.div>
   )
-}
+})
 
 // ── Character Modal ────────────────────────────────────────────────────────────
 function CharacterModal({ initial, onClose, onSave, loading }) {

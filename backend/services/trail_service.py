@@ -594,6 +594,10 @@ def promote_user(db: Session, user_id: int, promoted_by_id: int) -> dict:
         return {"success": False, "reason": check.get("message", "Chưa đủ điều kiện"), "checks": check.get("checks")}
 
     user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        # check_tier_advancement can pass on a stale id; without this the next line
+        # writes to None and the endpoint answers 500.
+        return {"success": False, "reason": f"Không tìm thấy người dùng id={user_id}"}
     old_tier = getattr(user, "company_tier", 4)
     new_tier = old_tier - 1
     user.company_tier = new_tier

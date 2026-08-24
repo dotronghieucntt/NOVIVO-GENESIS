@@ -14,7 +14,9 @@ Khi không có Anthropic API key → TỰ ĐỘNG fallback sang Gemini.
 Người dùng chỉ cần Gemini key để hệ thống chạy được.
 """
 import asyncio
+import hashlib
 import logging
+import time
 from typing import Optional
 
 import anthropic
@@ -199,6 +201,66 @@ def _normalize_model_for_provider(model: str) -> str:
     return model
 
 
+# ─── AUTH CIRCUIT BREAKER ────────────────────────────────────────────────────
+# A rejected key (401/403) is not a transient error: it stays rejected until the
+# user edits it. Without this, every single AI call in the app paid a full
+# round-trip to the provider just to be refused, and only then fell back to
+# Gemini — invisible to the user, but a real delay on every generate. Remember
+# the rejection per key fingerprint and skip straight to the fallback until the
+# key changes, the window expires, or "Test Claude" in Settings succeeds.
+
+_AUTH_BLOCK_SECONDS = 15 * 60
+_auth_blocked_until: dict[str, float] = {}
+
+
+def _key_fingerprint(api_key: str) -> str:
+    return hashlib.sha256((api_key or "").encode()).hexdigest()[:16]
+
+
+def _is_auth_blocked(api_key: str) -> bool:
+    until = _auth_blocked_until.get(_key_fingerprint(api_key))
+    if until is None:
+        return False
+    if time.monotonic() >= until:
+        _auth_blocked_until.pop(_key_fingerprint(api_key), None)
+        return False
+    return True
+
+
+def _mark_auth_failed(api_key: str) -> None:
+    _auth_blocked_until[_key_fingerprint(api_key)] = time.monotonic() + _AUTH_BLOCK_SECONDS
+    logger.error(
+        "[claude_service] Anthropic key bị từ chối — tạm ngừng gọi Claude %d phút, "
+        "dùng Gemini thay thế. Vào Settings > Test Claude để kiểm tra lại key.",
+        _AUTH_BLOCK_SECONDS // 60,
+    )
+
+
+def clear_auth_block(api_key: str | None = None) -> None:
+    """Called after a successful key test / key change so Claude is retried at once."""
+    if api_key is None:
+        _auth_blocked_until.clear()
+    else:
+        _auth_blocked_until.pop(_key_fingerprint(api_key), None)
+
+
+def auth_status() -> dict:
+    """Provider health for Observability / Settings."""
+    key = _get_effective_key()
+    blocked = _is_auth_blocked(key)
+    remaining = 0
+    if blocked:
+        remaining = int(_auth_blocked_until.get(_key_fingerprint(key), 0) - time.monotonic())
+    return {
+        "configured": bool(key),
+        "provider": _get_effective_provider(),
+        "base_url": _get_effective_base_url(),
+        "key_rejected": blocked,
+        "retry_in_seconds": max(0, remaining),
+        "falling_back_to_gemini": bool(key) and blocked,
+    }
+
+
 def is_configured() -> bool:
     """Kiểm tra Anthropic API key đã được cấu hình chưa."""
     return bool(_get_effective_key())
@@ -243,9 +305,10 @@ async def generate_text(
         max_tokens = get_int("claude_max_tokens", 4096)
     model = _normalize_model_for_provider(model)
     api_key = _get_effective_key()
-    if not api_key:
+    if not api_key or _is_auth_blocked(api_key):
         gemini_model = _GEMINI_FALLBACK.get(model, "gemini-3.5-flash")
-        logger.info("[claude_service] Không có Anthropic key → fallback sang Gemini (%s)", gemini_model)
+        reason = "Không có Anthropic key" if not api_key else "Anthropic key đang bị từ chối"
+        logger.info("[claude_service] %s → fallback sang Gemini (%s)", reason, gemini_model)
         from services.gemini_service import generate_text as _gemini_gen
         return await _gemini_gen(prompt, model=gemini_model, temperature=temperature, system_instruction=system_instruction)
 
@@ -264,6 +327,8 @@ async def generate_text(
         response = await asyncio.to_thread(client.messages.create, timeout=60, **kwargs)
         return _extract_text(response)
     except anthropic.APIError as _prov_err:
+        if isinstance(_prov_err, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+            _mark_auth_failed(api_key)
         # MỌI lỗi provider (timeout / connection / 401 / 403 / 429 rate-limit / 5xx overload...)
         # → fallback Gemini. Triết lý docstring: người dùng chỉ cần Gemini key là hệ thống chạy được.
         # Không raise RuntimeError để router không trả 502 — caller nhận text từ Gemini.
@@ -288,9 +353,10 @@ async def generate_text_with_usage(
     """
     model = _normalize_model_for_provider(model)
     api_key = _get_effective_key()
-    if not api_key:
+    if not api_key or _is_auth_blocked(api_key):
         gemini_model = _GEMINI_FALLBACK.get(model, "gemini-3.5-flash")
-        logger.info("[claude_service] Không có Anthropic key → fallback sang Gemini (%s)", gemini_model)
+        reason = "Không có Anthropic key" if not api_key else "Anthropic key đang bị từ chối"
+        logger.info("[claude_service] %s → fallback sang Gemini (%s)", reason, gemini_model)
         from services.gemini_service import generate_text_with_usage as _gemini_gen
         return await _gemini_gen(prompt, model=gemini_model, temperature=temperature, system_instruction=system_instruction)
 
@@ -312,6 +378,8 @@ async def generate_text_with_usage(
         out_tok = response.usage.output_tokens
         return text, in_tok, out_tok
     except anthropic.APIError as _prov_err:
+        if isinstance(_prov_err, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+            _mark_auth_failed(api_key)
         gemini_model = _GEMINI_FALLBACK.get(model, "gemini-3.5-flash")
         logger.warning("[claude_service] Claude lỗi (%s: %s) → fallback sang Gemini (%s)", type(_prov_err).__name__, _prov_err, gemini_model)
         from services.gemini_service import generate_text_with_usage as _gemini_gen
