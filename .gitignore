@@ -72,3 +72,12 @@ backend/.tech_scan_date
 backend/backups/
 .playwright-mcp/
 frontend/tmp/
+
+# Watchdog runtime lock — trạng thái máy, không phải mã nguồn.
+.watchdog.pid
+# bin/ giữ file đã bỏ dùng; phần build output cũ trong đó vốn đã bị ignore sẵn.
+bin/stale-build-output/
+bin/logs/
+bin/logs-old/
+bin/old-databases/
+bin/backend-test-data/
