@@ -2,11 +2,11 @@
 Option Explicit
 
 Function IsAdministrator(sh)
-    Dim exec, output
+    ' sh.Run voi windowStyle=0 chay an hoan toan; sh.Exec se nhay cua so console den.
+    Dim code
     On Error Resume Next
-    Set exec = sh.Exec("cmd.exe /d /c fltmc")
-    output = exec.StdOut.ReadAll & exec.StdErr.ReadAll
-    IsAdministrator = (exec.ExitCode = 0)
+    code = sh.Run("cmd.exe /d /c fltmc >nul 2>&1", 0, True)
+    IsAdministrator = (Err.Number = 0 And code = 0)
     On Error GoTo 0
 End Function
 

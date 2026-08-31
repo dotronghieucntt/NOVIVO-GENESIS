@@ -8,6 +8,7 @@ import ctypes
 import logging
 import os
 import queue
+import shutil
 import signal
 import socket
 import subprocess
@@ -23,13 +24,32 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 import pystray
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = ROOT / "backend"
 FRONTEND_DIR = ROOT / "frontend"
 PYTHON = BACKEND_DIR / "venv" / "Scripts" / "python.exe"
-CLOUDFLARED = Path(r"C:\Program Files\cloudflared\cloudflared.exe")
+WATCHDOG_FILE = Path(__file__).resolve()
+TRAY_ICON_FILE = FRONTEND_DIR / "public" / "icon.ico"
+BOOT_TASK_NAME = "NOVIVO GENESIS Watchdog Boot"
+
+
+def _find_cloudflared() -> Path:
+    """cloudflared duoc cai o Program Files hoac Program Files (x86) tuy may."""
+    candidates = [
+        Path(r"C:\Program Files\cloudflared\cloudflared.exe"),
+        Path(r"C:\Program Files (x86)\cloudflared\cloudflared.exe"),
+        Path.home() / "cloudflared" / "cloudflared.exe",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    found = shutil.which("cloudflared")
+    return Path(found) if found else candidates[0]
+
+
+CLOUDFLARED = _find_cloudflared()
 TUNNEL_CONFIG = ROOT / ".cloudflared" / "genesis.yml"
 PUBLIC_URL = "https://genesis.novivo.net"
 BACKEND_URL = "http://127.0.0.1:8001/health"
@@ -124,6 +144,75 @@ def owns_port(pid: int, kind: str) -> bool:
     if kind == "frontend":
         return root in cmd and ("vite" in cmd or "npm" in cmd or "node" in cmd)
     return False
+
+
+def _powershell(script: str, timeout: int = 90) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=timeout, creationflags=CREATE_NO_WINDOW,
+    )
+
+
+def boot_task_installed() -> bool:
+    """Task chay luc boot (truoc man hinh dang nhap) da dang ky chua."""
+    script = (
+        f"if (Get-ScheduledTask -TaskName '{BOOT_TASK_NAME}' "
+        "-ErrorAction SilentlyContinue) { 'YES' } else { 'NO' }"
+    )
+    try:
+        return _powershell(script, timeout=30).stdout.strip() == "YES"
+    except Exception:
+        return False
+
+
+def install_boot_task() -> tuple[bool, str]:
+    """Dang ky Scheduled Task: trigger AtStartup, chay bang SYSTEM, quyen Highest.
+
+    Chay bang SYSTEM + AtStartup nghia la dich vu len ngay khi Windows khoi dong,
+    khong can doi bat ky ai dang nhap.
+    """
+    if not is_admin():
+        return False, "Can quyen Administrator de bat khoi dong cung Windows."
+    script = f"""
+$ErrorActionPreference = 'Stop'
+$action = New-ScheduledTaskAction -Execute '{PYTHON}' -Argument '"{WATCHDOG_FILE}" --headless' -WorkingDirectory '{ROOT}'
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName '{BOOT_TASK_NAME}' -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings `
+    -Description 'Runs NOVIVO GENESIS before Windows sign-in.' -Force | Out-Null
+'OK'
+"""
+    try:
+        result = _powershell(script)
+    except Exception as exc:
+        return False, f"Khong bat duoc khoi dong cung Windows: {exc}"
+    if result.stdout.strip().endswith("OK"):
+        return True, f"Da bat khoi dong cung Windows (task '{BOOT_TASK_NAME}', chay truoc man hinh dang nhap)."
+    return False, (result.stderr.strip() or result.stdout.strip() or "Register-ScheduledTask that bai")[:400]
+
+
+def remove_boot_task() -> tuple[bool, str]:
+    if not is_admin():
+        return False, "Can quyen Administrator de tat khoi dong cung Windows."
+    script = f"""
+$ErrorActionPreference = 'Stop'
+if (Get-ScheduledTask -TaskName '{BOOT_TASK_NAME}' -ErrorAction SilentlyContinue) {{
+    Unregister-ScheduledTask -TaskName '{BOOT_TASK_NAME}' -Confirm:$false
+}}
+'OK'
+"""
+    try:
+        result = _powershell(script)
+    except Exception as exc:
+        return False, f"Khong tat duoc khoi dong cung Windows: {exc}"
+    if result.stdout.strip().endswith("OK"):
+        return True, "Da tat khoi dong cung Windows."
+    return False, (result.stderr.strip() or result.stdout.strip() or "Unregister-ScheduledTask that bai")[:400]
 
 
 class SingleInstance:
@@ -337,8 +426,15 @@ class GenesisWatchdog:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.bind("<Unmap>", self._on_minimize)
         self.log_system("Watchdog ready. Cấu hình riêng: backend 8001, frontend 5174, tunnel metrics 20249.")
+        try:
+            self.root.iconbitmap(str(TRAY_ICON_FILE))
+        except Exception:
+            pass
         self.root.after(250, self._drain_logs)
         self.root.after(500, self.refresh_async)
+        self.root.after(700, self._sync_autostart_checkbox)
+        # Mo Watchdog la tu dung day du Backend -> Frontend -> Tunnel.
+        self.root.after(900, self.start_all)
 
     def _style(self) -> None:
         style = ttk.Style()
@@ -372,6 +468,15 @@ class GenesisWatchdog:
         self._button(actions, "Stop App", self.stop_all, COLORS["red"]).pack(side="left", padx=(0, 16))
         self._button(actions, "Refresh", self.refresh_async).pack(side="left")
         self._button(actions, "Open Genesis", lambda: webbrowser.open(PUBLIC_URL), COLORS["blue"]).pack(side="right")
+        self.autostart_var = tk.BooleanVar(value=False)
+        self.autostart_check = tk.Checkbutton(
+            actions, text="Khởi động cùng Windows (trước màn hình đăng nhập)",
+            variable=self.autostart_var, command=self._toggle_autostart,
+            bg=COLORS["bg"], fg=COLORS["text"], activebackground=COLORS["bg"],
+            activeforeground=COLORS["text"], selectcolor=COLORS["panel"],
+            font=("Segoe UI", 9), bd=0, highlightthickness=0, cursor="hand2",
+        )
+        self.autostart_check.pack(side="right", padx=(0, 20))
 
         cards = tk.Frame(self.root, bg=COLORS["bg"])
         cards.pack(fill="x", padx=10)
@@ -454,6 +559,32 @@ class GenesisWatchdog:
     def start_frontend(self): self._background(self.frontend.start)
     def stop_frontend(self): self._background(self.frontend.stop)
     def restart_frontend(self): self._background(self.frontend.restart)
+
+    def _sync_autostart_checkbox(self) -> None:
+        """Doc trang thai that tu Task Scheduler, khong dat cung gia tri."""
+        def work():
+            installed = boot_task_installed()
+            self.root.after(0, lambda: self._apply_autostart_state(installed))
+        self._background(work)
+
+    def _apply_autostart_state(self, installed: bool) -> None:
+        self.autostart_var.set(installed)
+        self.log_system(
+            f"Khởi động cùng Windows: {'ĐANG BẬT' if installed else 'đang tắt'} "
+            f"(task '{BOOT_TASK_NAME}')."
+        )
+
+    def _toggle_autostart(self) -> None:
+        wanted = self.autostart_var.get()
+
+        def work():
+            ok, message = install_boot_task() if wanted else remove_boot_task()
+            self.log_system(message)
+            if not ok:
+                # Tra checkbox ve dung trang thai thuc te khi thao tac that bai.
+                self.root.after(0, lambda: self.autostart_var.set(not wanted))
+                self.root.after(0, lambda: messagebox.showerror("NOVIVO GENESIS Watchdog", message))
+        self._background(work)
 
     def _find_tunnel_pid(self) -> int | None:
         if self.tunnel_process and self.tunnel_process.poll() is None:
@@ -574,11 +705,20 @@ class GenesisWatchdog:
 
     @staticmethod
     def _tray_image() -> Image.Image:
-        image = Image.new("RGBA", (64, 64), COLORS["bg"])
-        draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle((5, 5, 59, 59), radius=12, fill=COLORS["blue"])
-        draw.text((18, 15), "NG", fill="white", stroke_width=1)
-        return image
+        """Dung dung logo NOVIVO GENESIS cho tray de nhan dien ngay."""
+        try:
+            with Image.open(TRAY_ICON_FILE) as source:
+                return source.convert("RGBA").resize((64, 64), Image.LANCZOS)
+        except Exception:
+            image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(image)
+            draw.rounded_rectangle((2, 2, 62, 62), radius=14, fill=COLORS["blue"])
+            try:
+                font = ImageFont.truetype("segoeuib.ttf", 34)
+            except Exception:
+                font = ImageFont.load_default()
+            draw.text((32, 33), "NG", fill="white", font=font, anchor="mm")
+            return image
 
     def _start_tray(self) -> None:
         menu = pystray.Menu(

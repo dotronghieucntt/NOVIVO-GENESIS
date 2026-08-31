@@ -9,7 +9,12 @@ $TaskName = 'NOVIVO GENESIS Watchdog Boot'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Python = Join-Path $Root 'backend\venv\Scripts\python.exe'
 $Watchdog = Join-Path $Root 'backend\watchdog_tray.py'
-$Cloudflared = 'C:\Program Files\cloudflared\cloudflared.exe'
+$Cloudflared = @(
+    'C:\Program Files\cloudflared\cloudflared.exe',
+    'C:\Program Files (x86)\cloudflared\cloudflared.exe',
+    (Join-Path $env:USERPROFILE 'cloudflared\cloudflared.exe')
+) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+if (-not $Cloudflared) { $Cloudflared = 'C:\Program Files\cloudflared\cloudflared.exe' }
 $TunnelConfig = Join-Path $Root '.cloudflared\genesis.yml'
 
 function Test-Administrator {

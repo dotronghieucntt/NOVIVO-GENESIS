@@ -495,7 +495,7 @@ class WatchdogApp(tk.Tk):
 
     def apply_tunnel(self, data: dict) -> None:
         """Widget update only. Runs on the Tk main thread."""
-        self.tunnel_card.update_card(data["state"], data["text"], data["service_text"], "Metrics: 20241 / 20243", f"Last check: {now_text()}")
+        self.tunnel_card.update_card(data["state"], data["text"], data["service_text"], "Metrics: 20249", f"Last check: {now_text()}")
         self.log("tunnel", data["text"])
 
     def refresh_tunnel(self) -> None:
@@ -515,9 +515,9 @@ class WatchdogApp(tk.Tk):
         self.log("tunnel", message)
         if not ok:
             return
-        self.log("tunnel", "Starting user Cloudflared connector on metrics 20243...")
+        self.log("tunnel", "Starting user Cloudflared connector on metrics 20249...")
         try:
-            self.user_tunnel = subprocess.Popen([str(CLOUDFLARED_EXE), "tunnel", "--config", str(CLOUDFLARED_USER_CONFIG), "--metrics", "127.0.0.1:20243", "run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", bufsize=1, **hidden_startup_kwargs())
+            self.user_tunnel = subprocess.Popen([str(CLOUDFLARED_EXE), "tunnel", "--config", str(CLOUDFLARED_USER_CONFIG), "--metrics", "127.0.0.1:20249", "run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", bufsize=1, **hidden_startup_kwargs())
             threading.Thread(target=self.stream_tunnel_output, daemon=True).start()
             self.log("tunnel", f"User tunnel started with PID {self.user_tunnel.pid}.")
         except Exception as exc:
