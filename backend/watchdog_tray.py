@@ -55,7 +55,25 @@ PUBLIC_URL = "https://genesis.novivo.net"
 BACKEND_URL = "http://127.0.0.1:8001/health"
 FRONTEND_URL = "http://127.0.0.1:5174/"
 TUNNEL_URL = "http://127.0.0.1:20249/metrics"
-MUTEX_NAME = "Local\\NOVIVO_GENESIS_FULL_WATCHDOG_8001_5174_20249"
+# Global\\ chu KHONG phai Local\\: task chay luc boot dung tai khoan SYSTEM o
+# session 0, con giao dien o session cua nguoi dung. Mutex Local\\ tach rieng
+# theo session nen hai ben khong he thay nhau - ca hai cung giam sat mot cap
+# 8001/5174 va tranh nhau khoi dong lai.
+MUTEX_NAME = "Global\\NOVIVO_GENESIS_FULL_WATCHDOG_8001_5174_20249"
+# Giao dien giu co nay suot thoi gian no giam sat. Ban headless thay co thi
+# tu rut lui (dich vu con van chay), de nguoi dung mo dashboard len la dieu
+# khien duoc ngay thay vi bi bao "watchdog da chay".
+GUI_OWNER_MUTEX = "Global\\NOVIVO_GENESIS_WATCHDOG_GUI_OWNER"
+# Vai giay dau sau khi tien trinh khoi dong, Windows co the bao cua so la
+# "iconic" du nguoi dung khong bam gi. Trong khoang nay thi ep hien cua so lai
+# thay vi thu nho xuong tray - nguoi dung phai nhin thay giao dien roi tu quyet
+# dinh co thu nho hay khong.
+STARTUP_SHOW_SECONDS = 8.0
+
+# Nhan dien tren khay he thong: mau nen + ky tu rieng cua du an nay.
+TRAY_BADGE_LETTER = "G"
+TRAY_BADGE_COLOR = "#059669"  # xanh la
+
 TRAY_NAME = "NOVIVO GENESIS Watchdog [8001/5174]"
 HEADLESS_LOG = BACKEND_DIR / "logs" / "watchdog_boot.log"
 CREATE_NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -216,7 +234,8 @@ if (Get-ScheduledTask -TaskName '{BOOT_TASK_NAME}' -ErrorAction SilentlyContinue
 
 
 class SingleInstance:
-    def __init__(self):
+    def __init__(self, name: str = MUTEX_NAME):
+        self.name = name
         self.handle = None
 
     def acquire(self) -> bool:
@@ -224,12 +243,48 @@ class SingleInstance:
             return True
         kernel = ctypes.windll.kernel32
         kernel.CreateMutexW.restype = ctypes.c_void_p
-        self.handle = kernel.CreateMutexW(None, False, MUTEX_NAME)
-        return bool(self.handle) and kernel.GetLastError() != 183
+        self.handle = kernel.CreateMutexW(None, False, self.name)
+        if not self.handle:
+            return False
+        if kernel.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            kernel.CloseHandle(ctypes.c_void_p(self.handle))
+            self.handle = None
+            return False
+        return True
+
+    def acquire_within(self, seconds: float) -> bool:
+        """Cho ban dang giu mutex nha ra, toi da ``seconds`` giay.
+
+        Dung khi giao dien khoi dong sau mot lan boot: ban headless can vai
+        giay de thay co GUI_OWNER roi moi thoat.
+        """
+        deadline = time.time() + seconds
+        while True:
+            if self.acquire():
+                return True
+            if time.time() >= deadline:
+                return False
+            time.sleep(0.25)
 
     def close(self) -> None:
         if self.handle and os.name == "nt":
-            ctypes.windll.kernel32.CloseHandle(self.handle)
+            ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(self.handle))
+        self.handle = None
+
+
+def gui_owner_active() -> bool:
+    """True khi mot giao dien dang giu quyen giam sat tren may nay."""
+    if os.name != "nt":
+        return False
+    kernel = ctypes.windll.kernel32
+    kernel.OpenMutexW.restype = ctypes.c_void_p
+    # Chi THAM DO. Khong duoc CreateMutexW o day, lam vay chinh tien trinh nay
+    # se tao ra co khi no chua ton tai.
+    handle = kernel.OpenMutexW(0x00100000, False, GUI_OWNER_MUTEX)  # SYNCHRONIZE
+    if handle:
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+        return True
+    return False
 
 
 class Service:
@@ -371,6 +426,9 @@ class HeadlessSupervisor:
         logging.info("Headless supervisor khởi động PID=%s user=%s.", os.getpid(), os.environ.get("USERNAME", "?"))
         self.start_all()
         while not self.stop_event.wait(5):
+            if gui_owner_active():
+                logging.info("Giao dien da gianh quyen giam sat; ban headless rut lui.")
+                break
             self._drain_service_logs()
             self._ensure("backend", http_ok(BACKEND_URL)[0], self.backend.start)
             self._ensure("frontend", http_ok(FRONTEND_URL)[0], self.frontend.start)
@@ -430,6 +488,8 @@ class GenesisWatchdog:
             self.root.iconbitmap(str(TRAY_ICON_FILE))
         except Exception:
             pass
+        self._startup_show_until = time.monotonic() + STARTUP_SHOW_SECONDS
+        self.root.after(300, self._force_visible)
         self.root.after(250, self._drain_logs)
         self.root.after(500, self.refresh_async)
         self.root.after(700, self._sync_autostart_checkbox)
@@ -705,20 +765,27 @@ class GenesisWatchdog:
 
     @staticmethod
     def _tray_image() -> Image.Image:
-        """Dung dung logo NOVIVO GENESIS cho tray de nhan dien ngay."""
-        try:
-            with Image.open(TRAY_ICON_FILE) as source:
-                return source.convert("RGBA").resize((64, 64), Image.LANCZOS)
-        except Exception:
-            image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-            draw = ImageDraw.Draw(image)
-            draw.rounded_rectangle((2, 2, 62, 62), radius=14, fill=COLORS["blue"])
+        """Icon tray: nen xanh la + chu "G" cua GENESIS.
+
+        Khong dung logo NOVIVO nua: may nay chay nam watchdog, ba trong so do
+        deu ve logo rieng va o 16px tren taskbar thi trong nhu nhau. Moi
+        watchdog gio mang mot mau nen co dinh va mot ky tu: A cho ADSEND, C cho
+        CPM Network, L cho Clone Site, G day, P cho PoolDesk.
+        """
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle((2, 2, 62, 62), radius=14, fill=TRAY_BADGE_COLOR)
+        font = None
+        for name in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
             try:
-                font = ImageFont.truetype("segoeuib.ttf", 34)
+                font = ImageFont.truetype(name, 40)
+                break
             except Exception:
-                font = ImageFont.load_default()
-            draw.text((32, 33), "NG", fill="white", font=font, anchor="mm")
-            return image
+                continue
+        if font is None:
+            font = ImageFont.load_default()
+        draw.text((32, 31), TRAY_BADGE_LETTER, fill="white", font=font, anchor="mm")
+        return image
 
     def _start_tray(self) -> None:
         menu = pystray.Menu(
@@ -730,9 +797,32 @@ class GenesisWatchdog:
         self.tray_icon = pystray.Icon("novivo_genesis_watchdog", self._tray_image(), TRAY_NAME, menu)
         self.tray_icon.run_detached()
 
+    def _force_visible(self) -> None:
+        """Keo cua so len khi Windows tu thu nho no luc vua khoi dong.
+
+        Tu goi lai chinh no cho het khoang an han: Task Scheduler thu nho cua
+        so sau khi tien trinh da chay, nen kiem tra dung mot lan la truot.
+        """
+        if self.closing:
+            return
+        if time.monotonic() >= getattr(self, "_startup_show_until", 0.0):
+            return
+        try:
+            if self.root.state() == "iconic":
+                self.root.deiconify()
+                self.root.state("normal")
+                self.root.lift()
+        except tk.TclError:
+            return
+        self.root.after(400, self._force_visible)
+
     def _on_minimize(self, _event=None) -> None:
-        if not self.closing and self.root.state() == "iconic":
-            self.root.after(50, self.hide_to_tray)
+        if self.closing or self.root.state() != "iconic":
+            return
+        if time.monotonic() < getattr(self, "_startup_show_until", 0.0):
+            self.root.after(50, self._force_visible)
+            return
+        self.root.after(50, self.hide_to_tray)
 
     def hide_to_tray(self) -> None:
         if not self.closing:
@@ -799,8 +889,21 @@ def main(argv=None) -> int:
             ctypes.windll.user32.MessageBoxW(None, text, "NOVIVO GENESIS", 0x10)
         return 3
 
+    gui_owner = None
+    if not args.headless:
+        # Giành cờ TRƯỚC khi đụng tới mutex chính: bản headless chỉ rút lui khi
+        # nó thấy cờ này, nên đợi mutex mà chưa cắm cờ thì đợi mãi không xong.
+        gui_owner = SingleInstance(GUI_OWNER_MUTEX)
+        if not gui_owner.acquire():
+            if os.name == "nt":
+                ctypes.windll.user32.MessageBoxW(None, "NOVIVO GENESIS Watchdog đã chạy.", "NOVIVO GENESIS", 0x40)
+            return 2
+
     instance = SingleInstance()
-    if not instance.acquire():
+    acquired = instance.acquire_within(20.0) if gui_owner else instance.acquire()
+    if not acquired:
+        if gui_owner:
+            gui_owner.close()
         if not args.headless and os.name == "nt":
             ctypes.windll.user32.MessageBoxW(None, "NOVIVO GENESIS Watchdog đã chạy.", "NOVIVO GENESIS", 0x40)
         return 2
@@ -817,6 +920,8 @@ def main(argv=None) -> int:
         return 0
     finally:
         instance.close()
+        if gui_owner:
+            gui_owner.close()
 
 
 if __name__ == "__main__":
