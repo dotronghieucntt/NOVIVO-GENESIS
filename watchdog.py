@@ -240,7 +240,8 @@ class WatchdogApp(tk.Tk):
         self.health_lock = threading.Lock()
         npm_command = "npm.cmd" if os.name == "nt" else "npm"
         self.backend = ManagedProcess("Backend", [str(BACKEND_PYTHON), "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8001"], BACKEND_DIR, BACKEND_URL, BACKEND_URL)
-        self.frontend = ManagedProcess("Frontend", [npm_command, "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"], FRONTEND_DIR, FRONTEND_URL, FRONTEND_URL)
+        # bao-mat-20261104: production serves the built dist/ via `vite preview` (run `npm run build` after frontend changes).
+        self.frontend = ManagedProcess("Frontend", [npm_command, "run", "preview", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"], FRONTEND_DIR, FRONTEND_URL, FRONTEND_URL)
         self.user_tunnel: subprocess.Popen | None = None
         self.configure_styles()
         self.build_ui()

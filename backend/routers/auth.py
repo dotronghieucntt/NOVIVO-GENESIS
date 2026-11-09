@@ -67,6 +67,15 @@ class TokenOut(BaseModel):
 
 @router.post("/token", response_model=TokenOut)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    # bao-mat-20261104: local password login is disabled unless explicitly enabled.
+    # The app UI authenticates via NOVIVO SSO; this public endpoint was a brute-force
+    # target (and the seeded admin used a fixed default password).
+    from config import settings as _settings
+    if not _settings.LOCAL_PASSWORD_LOGIN_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Đăng nhập bằng mật khẩu nội bộ đã tắt. Hãy đăng nhập qua tài khoản NOVIVO.",
+        )
     user = db.query(User).filter(User.username == form.username).first()
     if not user or not verify_password(form.password, user.hashed_password):
         raise HTTPException(

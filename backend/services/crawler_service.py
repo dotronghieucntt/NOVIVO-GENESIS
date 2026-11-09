@@ -80,6 +80,15 @@ async def crawl_site(
     Crawl start_url and all sub-pages within the same domain.
     Returns list of {'url': str, 'title': str, 'content': str}.
     """
+    # bao-mat-20261104: chặn SSRF — start_url có thể do người dùng dán vào (Link
+    # Tracker). Dùng cùng lớp chặn với comment_fetcher_service: kiểm tra sớm, và
+    # transport chỉ mở socket tới IP public đã resolve (áp cho MỌI chặng redirect,
+    # vì mỗi kết nối mới đều đi qua connect_tcp của transport).
+    from services.comment_fetcher_service import _guarded_transport, _is_public_url
+    if not await asyncio.to_thread(_is_public_url, start_url):
+        logger.warning("Crawl blocked (non-public URL): %s", start_url)
+        return []
+
     origin = urlparse(start_url)
     domain = origin.netloc
 
@@ -103,6 +112,7 @@ async def crawl_site(
         timeout=httpx.Timeout(20.0, connect=8.0),
         follow_redirects=True,
         headers=headers,
+        transport=_guarded_transport(),
     ) as client:
         while queue and len(visited) < max_pages:
             url, depth = queue.pop(0)

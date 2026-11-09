@@ -8,21 +8,27 @@ import http from 'http'
 // never makes a direct TCP connection to port 8001, eliminating
 // ERR_CONNECTION_REFUSED from the browser console.
 function backendHealthPlugin() {
+  const healthMiddleware = (req, res) => {
+    let sent = false
+    const send = (online) => {
+      if (sent) return
+      sent = true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ online }))
+    }
+    const probe = http.get('http://127.0.0.1:8001/health', { timeout: 2000 }, () => send(true))
+    probe.on('error', () => send(false))
+    probe.on('timeout', () => { probe.destroy(); send(false) })
+  }
   return {
     name: 'backend-health-probe',
     configureServer(server) {
-      server.middlewares.use('/novivo-genesis-health', (req, res) => {
-        let sent = false
-        const send = (online) => {
-          if (sent) return
-          sent = true
-          res.writeHead(200, { 'Content-Type': 'application/json' })
-          res.end(JSON.stringify({ online }))
-        }
-        const probe = http.get('http://127.0.0.1:8001/health', { timeout: 2000 }, () => send(true))
-        probe.on('error', () => send(false))
-        probe.on('timeout', () => { probe.destroy(); send(false) })
-      })
+      server.middlewares.use('/novivo-genesis-health', healthMiddleware)
+    },
+    // bao-mat-20261104: production is served by `vite preview` (built dist/), which
+    // inherits server.proxy + server.allowedHosts but not configureServer hooks.
+    configurePreviewServer(server) {
+      server.middlewares.use('/novivo-genesis-health', healthMiddleware)
     },
   }
 }

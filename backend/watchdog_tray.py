@@ -365,7 +365,10 @@ class HeadlessSupervisor:
             BACKEND_DIR, BACKEND_URL, 8001,
         )
         self.frontend = Service(
-            "Frontend", ["npm.cmd", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
+            # bao-mat-20261104: serve the BUILT app (frontend/dist) with `vite preview`
+            # instead of the dev server (dev exposed /src, /@fs, /__open-in-editor).
+            # After changing frontend code run `npm run build` in frontend/.
+            "Frontend", ["npm.cmd", "run", "preview", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
             FRONTEND_DIR, FRONTEND_URL, 5174,
         )
         self.tunnel_process: subprocess.Popen | None = None
@@ -470,7 +473,10 @@ class GenesisWatchdog:
             BACKEND_DIR, BACKEND_URL, 8001,
         )
         self.frontend = Service(
-            "Frontend", ["npm.cmd", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
+            # bao-mat-20261104: serve the BUILT app (frontend/dist) with `vite preview`
+            # instead of the dev server (dev exposed /src, /@fs, /__open-in-editor).
+            # After changing frontend code run `npm run build` in frontend/.
+            "Frontend", ["npm.cmd", "run", "preview", "--", "--host", "127.0.0.1", "--port", "5174", "--strictPort"],
             FRONTEND_DIR, FRONTEND_URL, 5174,
         )
         self.tunnel_process: subprocess.Popen | None = None

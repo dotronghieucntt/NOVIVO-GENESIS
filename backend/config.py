@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION_USE_RANDOM_32_CHARS"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    # Local username/password login (/api/auth/token). The UI signs in through the
+    # NOVIVO SSO (api.novivo.net), so this stays OFF in production; set
+    # LOCAL_PASSWORD_LOGIN_ENABLED=true in .env only for offline/dev use.
+    LOCAL_PASSWORD_LOGIN_ENABLED: bool = False
 
     # Gemini AI
     GEMINI_API_KEY: str = ""

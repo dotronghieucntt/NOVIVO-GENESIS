@@ -30,14 +30,19 @@ _TRANSCRIPT_CAP = 12_000  # ký tự — cap token cho AI
 # ──────────────────────────────────────────────
 
 def detect_platform(url: str) -> str:
-    u = (url or "").lower()
-    if "youtube.com" in u or "youtu.be" in u:
+    # bao-mat-20261104: so khớp theo HOSTNAME (nhãn domain), không theo chuỗi con
+    # của cả URL — "http://127.0.0.1:8080/?youtube.com" từng bị coi là youtube và
+    # đẩy sang yt-dlp (extractor generic sẽ GET thẳng URL nội bộ).
+    from urllib.parse import urlparse
+    from services.comment_fetcher_service import _host_matches
+    host = (urlparse(url or "").hostname or "").lower()
+    if _host_matches(host, ("youtube.com", "youtu.be")):
         return "youtube"
-    if "tiktok.com" in u:
+    if _host_matches(host, ("tiktok.com",)):
         return "tiktok"
-    if "facebook.com" in u or "fb.watch" in u or "fb.com" in u:
+    if _host_matches(host, ("facebook.com", "fb.watch", "fb.com")):
         return "facebook"
-    if "instagram.com" in u:
+    if _host_matches(host, ("instagram.com",)):
         return "instagram"
     return "article"
 
@@ -131,7 +136,11 @@ def _clean_caption(raw: str, ext: str) -> str:
 def _fetch_caption_url(url: str, ext: str) -> str | None:
     try:
         import httpx
-        r = httpx.get(url, timeout=20.0)
+        from services.comment_fetcher_service import _is_public_url
+        if not _is_public_url(url):  # bao-mat-20261104: chặn SSRF
+            logger.warning("[LinkTracker] caption URL bị chặn (không public): %s", url)
+            return None
+        r = httpx.get(url, timeout=20.0, follow_redirects=False)
         if r.status_code < 400:
             return _clean_caption(r.text, ext)
     except Exception as e:
@@ -157,6 +166,12 @@ async def _crawl_article(url: str) -> dict | None:
 async def fetch_content(url: str) -> dict:
     """Trả {platform, title, transcript, info} hoặc raise. Graceful: trả metadata tối thiểu nếu fetch fail."""
     platform = detect_platform(url)
+    # bao-mat-20261104: không fetch URL trỏ vào mạng nội bộ (SSRF) — kể cả link cũ
+    # đã lưu trước khi có lớp chặn (reanalyze / chu kỳ tự động).
+    from services.comment_fetcher_service import _is_public_url
+    if not await asyncio.to_thread(_is_public_url, url):
+        logger.warning("[LinkTracker] URL bị chặn (không public): %s", url)
+        return {"platform": platform, "title": None, "transcript": None, "info": {"blocked": "non-public URL"}}
     result: dict | None = None
     if platform != "article":
         # yt-dlp sync → chạy trong thread

@@ -38,6 +38,11 @@ async def create_link(
 ):
     if not body.url or not body.url.strip().startswith(("http://", "https://")):
         raise HTTPException(400, "URL không hợp lệ")
+    # bao-mat-20261104: chặn SSRF — chỉ nhận URL trỏ tới địa chỉ public.
+    import asyncio
+    from services.comment_fetcher_service import _is_public_url
+    if not await asyncio.to_thread(_is_public_url, body.url.strip()):
+        raise HTTPException(400, "URL phải trỏ tới địa chỉ public (không nhận localhost / mạng nội bộ)")
     if body.kind not in ("own", "competitor", "script"):
         raise HTTPException(400, "kind phải là own / competitor / script")
     try:

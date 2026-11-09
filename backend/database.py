@@ -3,7 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from config import settings
 
 
@@ -44,8 +44,19 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
+class RequestSession(Session):
+    """Phiên của request (get_db) — y hệt Session, chỉ khác tên lớp.
+
+    Nhật ký thao tác 04/11/2026 (core/audit.py) chỉ nghe lớp này: thay đổi qua phiên của
+    request là việc của người; tác vụ nền mở SessionLocal() riêng là việc của máy.
+    """
+
+
+RequestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=RequestSession)
+
+
 def get_db():
-    db = SessionLocal()
+    db = RequestSessionLocal()
     try:
         yield db
     finally:

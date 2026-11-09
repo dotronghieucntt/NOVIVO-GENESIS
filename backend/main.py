@@ -82,20 +82,26 @@ async def lifespan(app: FastAPI):
 
 
 def _seed_admin():
-    """Create default admin if none exists."""
+    """Create default admin if none exists.
+
+    bao-mat-20261104: the bootstrap admin is SSO-only (no local password). It used
+    to be seeded with the fixed password "Admin@123", reachable through the public
+    /api/auth/token. Admins sign in through NOVIVO SSO (role admin/superadmin/manager).
+    """
+    from core.security import SSO_ONLY_PASSWORD_SENTINEL
     db = SessionLocal()
     try:
         if not db.query(User).filter(User.role == UserRole.admin).first():
             admin = User(
                 username="admin",
                 email="admin@company.com",
-                hashed_password=get_password_hash("Admin@123"),
+                hashed_password=SSO_ONLY_PASSWORD_SENTINEL,
                 full_name="Administrator",
                 role=UserRole.admin,
             )
             db.add(admin)
             db.commit()
-            print("[OK] Default admin created: admin / Admin@123 -- CHANGE THIS PASSWORD!")
+            print("[OK] Default admin created (SSO-only, no local password)")
     finally:
         db.close()
 
@@ -719,6 +725,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Nhật ký thao tác NOVIVO AUDIT (nhật ký thao tác 04/11/2026): middleware ASGI + nghe ORM
+# của phiên request. Chỉ bật khi chạy uvicorn/exe; xem core/audit.py.
+from core import audit as _novivo_audit  # noqa: E402
+_novivo_audit.install(app)
 
 app.include_router(auth_router)
 app.include_router(planning_router)
