@@ -117,23 +117,57 @@ def http_ok(url: str, timeout: float = 2.0) -> tuple[bool, int | None]:
 
 
 def port_pid(port: int) -> int | None:
+    # 17/11: KHONG dung Get-NetTCPConnection. May hub co ~4.600 ket noi TCP; moi lan goi WMI (WmiPrvSE)
+    # phai GetObject tung ket noi (~4.000 thao tac, ~8 s), vong 5 s x 3 cong lam WmiPrvSE an ~17 nhan -> ca may lag.
+    # netstat doc thang bang ket noi cua he dieu hanh (~0,15 s), khong qua WMI.
     if os.name != "nt":
         return None
-    command = (
-        f"Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue "
-        "| Select-Object -ExpandProperty OwningProcess -First 1"
-    )
-    result = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
-        capture_output=True, text=True, creationflags=CREATE_NO_WINDOW,
-    )
-    value = result.stdout.strip()
-    return int(value) if value.isdigit() else None
+    try:
+        out = subprocess.run(
+            ["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, errors="replace",
+            timeout=30, creationflags=CREATE_NO_WINDOW,
+        ).stdout
+    except Exception:
+        return None
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0] != "TCP" or parts[3] != "LISTENING":
+            continue
+        try:
+            if int(parts[1].rsplit(":", 1)[1]) == port and int(parts[4]) > 0:
+                return int(parts[4])
+        except ValueError:
+            continue
+    return None
+
+
+def _process_start(pid: int) -> int | None:
+    """Gio tao tien trinh (FILETIME) - de cache dong lenh khong lay nham khi PID bi cap lai."""
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        created, exited, k_time, u_time = (ctypes.c_ulonglong() for _ in range(4))
+        ok = kernel.GetProcessTimes(ctypes.c_void_p(handle), ctypes.byref(created), ctypes.byref(exited),
+                                    ctypes.byref(k_time), ctypes.byref(u_time))
+        return created.value if ok else None
+    finally:
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+_CMDLINE_CACHE: dict[tuple[int, int], str] = {}
 
 
 def command_line(pid: int) -> str:
+    # Dong lenh khong doi suot doi tien trinh -> nho theo (PID, gio tao); vong refresh 5 s khong con
+    # moi lan bat powershell + hoi WMI chi de doc lai dong lenh cua tunnel.
     if os.name != "nt":
         return ""
+    start = _process_start(pid)
+    if start is not None and (pid, start) in _CMDLINE_CACHE:
+        return _CMDLINE_CACHE[(pid, start)]
     script = (
         f"Get-CimInstance Win32_Process -Filter 'ProcessId={pid}' "
         "| Select-Object -ExpandProperty CommandLine"
@@ -142,7 +176,12 @@ def command_line(pid: int) -> str:
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True, text=True, creationflags=CREATE_NO_WINDOW,
     )
-    return result.stdout.strip()
+    value = result.stdout.strip()
+    if start is not None and value:
+        if len(_CMDLINE_CACHE) > 64:
+            _CMDLINE_CACHE.clear()
+        _CMDLINE_CACHE[(pid, start)] = value
+    return value
 
 
 def kill_tree(pid: int) -> None:
